@@ -1,5 +1,6 @@
 package com.descope.model.magiclink;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -17,6 +18,8 @@ public class LoginOptions {
   private Map<String, String> templateOptions;
   private boolean revokeOtherSessions;
   private String[] revokeOtherSessionsTypes;
+  // Not a wire field: callers pass it as the bearer or a request field
+  @JsonIgnore
   private String jwt;
   private String locale;
   private String templateId;
@@ -41,6 +44,7 @@ public class LoginOptions {
     this.jwt = jwt;
   }
 
+  @JsonIgnore
   public boolean isJWTRequired() {
     return this.isStepup() || this.isMfa();
   }

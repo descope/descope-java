@@ -1,5 +1,6 @@
 package com.descope.model.magiclink.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Map;
 import lombok.AllArgsConstructor;
@@ -14,8 +15,9 @@ import lombok.NoArgsConstructor;
 public class UpdateEmailRequest {
   private String email;
   private String loginId;
-  @JsonProperty("URI")
+  @JsonProperty("redirectUrl")
   private String uri;
+  @JsonIgnore
   private boolean crossDevice;
   @JsonProperty("addToLoginIDs")
   private boolean addToLoginIds;

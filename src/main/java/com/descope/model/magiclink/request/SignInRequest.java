@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class SignInRequest {
 
-  @JsonProperty("URI")
+  @JsonProperty("redirectUrl")
   private String uri;
 
   private String loginId;

@@ -116,6 +116,11 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
     throw ServerCommonException.invalidArgument("bearerToken");
   }
 
+  // The body is required, so send {} when there are no options
+  static Object bodyOf(Object options) {
+    return options != null ? options : Collections.emptyMap();
+  }
+
   Token validateJWT(String jwt) {
     return JwtUtils.getToken(jwt, client);
   }
@@ -125,7 +130,7 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
     ApiProxy apiProxy = getApiProxy(refreshToken);
     URI refreshTokenLinkURL = composeRefreshTokenLinkURL();
 
-    JWTResponse jwtResponse = apiProxy.post(refreshTokenLinkURL, null, JWTResponse.class);
+    JWTResponse jwtResponse = apiProxy.post(refreshTokenLinkURL, Collections.emptyMap(), JWTResponse.class);
     return getAuthenticationInfo(jwtResponse);
   }
 

@@ -215,7 +215,7 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     }
     ApiProxy apiProxy = getApiProxy(refreshToken);
     URI logOutURL = composeLogOutLinkURL();
-    apiProxy.post(logOutURL, null, JWTResponse.class);
+    apiProxy.post(logOutURL, Collections.emptyMap(), JWTResponse.class);
   }
 
   @Override
@@ -225,7 +225,7 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     }
     ApiProxy apiProxy = getApiProxy(refreshToken);
     URI logOutAllURL = composeLogOutAllLinkURL();
-    apiProxy.post(logOutAllURL, null, JWTResponse.class);
+    apiProxy.post(logOutAllURL, Collections.emptyMap(), JWTResponse.class);
   }
 
   @Override

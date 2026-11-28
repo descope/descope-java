@@ -17,7 +17,7 @@ public class SignUpRequest {
   private String loginId;
   private User user;
 
-  @JsonProperty("URI")
+  @JsonProperty("redirectUrl")
   private String uri;
   private SignUpOptions loginOptions;
   private String phone;

@@ -26,9 +26,12 @@ class OAuthServiceImpl extends AuthenticationServiceImpl implements OAuthService
 
   protected String startWithUrl(String url, String provider, String redirectURL, LoginOptions loginOptions,
       Map<String, String> authParams) throws DescopeException {
+    if (StringUtils.isBlank(provider)) {
+      throw ServerCommonException.invalidArgument("provider");
+    }
     Map<String, String> params = mapOf("provider", provider);
     if (StringUtils.isNotBlank(redirectURL)) {
-      params.put("redirectURL", redirectURL);
+      params.put("redirectUrl", redirectURL);
     }
     URI oauthURL = getQueryParamUri(url, params);
     ApiProxy apiProxy;
@@ -41,7 +44,7 @@ class OAuthServiceImpl extends AuthenticationServiceImpl implements OAuthService
     } else {
       apiProxy = getApiProxy();
     }
-    OAuthResponse res = apiProxy.post(oauthURL, loginOptions, OAuthResponse.class);
+    OAuthResponse res = apiProxy.post(oauthURL, bodyOf(loginOptions), OAuthResponse.class);
     url = res.getUrl();
     String resUrl = appendQueryParams(url, authParams);
     return resUrl;

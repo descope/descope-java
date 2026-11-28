@@ -53,11 +53,12 @@ class SSOServiceProviderImpl extends AuthenticationServiceImpl implements SSOSer
     }
     Map<String, String> request = mapOf("tenant", tenant);
     if (StringUtils.isNotBlank(redirectUrl)) {
-      request.put("redirectURL", redirectUrl);
+      request.put("redirectUrl", redirectUrl);
     }
     if (StringUtils.isNotBlank(prompt)) {
       request.put("prompt", prompt);
     }
+    // Read by the gateway's tenant middleware, not the SAMLRequest message
     if (StringUtils.isNotBlank(ssoId)) {
       request.put("ssoId", ssoId);
     }
@@ -76,7 +77,8 @@ class SSOServiceProviderImpl extends AuthenticationServiceImpl implements SSOSer
     } else {
       apiProxy = getApiProxy();
     }
-    return apiProxy.post(getQueryParamUri(COMPOSE_SSO_START_LINK, request), loginOptions, OAuthResponse.class).getUrl();
+    return apiProxy.post(getQueryParamUri(COMPOSE_SSO_START_LINK, request), bodyOf(loginOptions),
+        OAuthResponse.class).getUrl();
   }
 
   @Override

@@ -38,7 +38,7 @@ class SSOServiceProviderImplTest {
     URI uri = captureStart(() -> ssoService.start("tenant-id", "https://app.example/callback", "login", options),
         options);
     assertThat(uri.getPath()).isEqualTo("/v1/auth/sso/authorize");
-    assertThat(uri.getRawQuery()).contains("tenant=tenant-id", "redirectURL=https%3A%2F%2Fapp.example%2Fcallback",
+    assertThat(uri.getRawQuery()).contains("tenant=tenant-id", "redirectUrl=https%3A%2F%2Fapp.example%2Fcallback",
         "prompt=login").doesNotContain("ssoId=", "loginHint=");
 
     uri = captureStart(() -> ssoService.start("tenant-id", null, null, options, "refresh-token"), options);
@@ -53,7 +53,7 @@ class SSOServiceProviderImplTest {
 
     assertThat(uri.getRawQuery()).contains("tenant=tenant-id", "ssoId=connection%2Fid",
         "loginHint=user%2Bname%40example.com");
-    assertThat(uri.getRawQuery()).doesNotContain("redirectURL=", "prompt=");
+    assertThat(uri.getRawQuery()).doesNotContain("redirectUrl=", "prompt=");
   }
 
   @Test

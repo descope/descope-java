@@ -231,7 +231,7 @@ class OTPServiceImpl extends AuthenticationServiceImpl implements OTPService {
     if (SMS.equals(deliveryMethod) || VOICE.equals(deliveryMethod)) {
       return SignUpRequest.builder().phone(user.getPhone()).build();
     } else if (WHATSAPP.equals(deliveryMethod)) {
-      return SignUpRequest.builder().whatsApp(user.getPhone()).build();
+      return SignUpRequest.builder().phone(user.getPhone()).build();
     } else {
       return SignUpRequest.builder().email(user.getEmail()).build();
     }
