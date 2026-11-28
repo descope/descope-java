@@ -273,8 +273,10 @@ class AuthzServiceImpl extends ManagementsBase implements AuthzService {
         "namespace", namespace);
     ResourcesResponse resp = apiProxy.post(getUri(MANAGEMENT_AUTHZ_RE_TARGET_WITH_RELATION), request,
         ResourcesResponse.class);
-    List<Relation> relations =
-        new ArrayList<>(resp != null && resp.getResources() != null ? resp.getResources().size() : 0);
+    if (resp == null || resp.getResources() == null) {
+      return new ArrayList<>();
+    }
+    List<Relation> relations = new ArrayList<>(resp.getResources().size());
     for (String resource : resp.getResources()) {
       relations.add(Relation.builder().resource(resource).target(target)
           .relationDefinition(relationDefinition).namespace(namespace).build());

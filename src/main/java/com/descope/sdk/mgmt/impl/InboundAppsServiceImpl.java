@@ -62,6 +62,10 @@ public class InboundAppsServiceImpl extends ManagementsBase implements InboundAp
       throw ServerCommonException.invalidArgument("request.name");
     }
 
+    if (StringUtils.isBlank(request.getLoginPageUrl())) {
+      throw ServerCommonException.invalidArgument("request.loginPageUrl");
+    }
+
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(getUri(MANAGEMENT_INBOUND_UPDATE_APP), request, Void.class);
   }

@@ -1,7 +1,7 @@
 package com.descope.model.user.request;
 
 import com.descope.enums.UserStatus;
-import com.descope.utils.InstantToMillisSerializer;
+import com.descope.utils.InstantToMillisStringSerializer;
 import com.fasterxml.jackson.databind.annotation.JsonSerialize;
 import java.time.Instant;
 import java.util.List;
@@ -17,7 +17,13 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UserSearchRequest {
   List<String> tenantIds;
-  List<String> roles; // Roles should not be used unless you have the role IDs
+  /**
+   * Ignored by the server, which has no role ID filter.
+   *
+   * @deprecated Use {@link #roleNames}.
+   */
+  @Deprecated
+  List<String> roles;
   List<String> roleNames; // Search by role names
   @Builder.Default
   Integer limit = 0;
@@ -33,16 +39,16 @@ public class UserSearchRequest {
   List<String> userIds;
   List<String> ssoAppIds;
   /** Retrieve only users created after the given time. */
-  @JsonSerialize(using = InstantToMillisSerializer.class)
+  @JsonSerialize(using = InstantToMillisStringSerializer.class)
   Instant fromCreatedTime;
   /** Retrieve only users created before the given time. */
-  @JsonSerialize(using = InstantToMillisSerializer.class)
+  @JsonSerialize(using = InstantToMillisStringSerializer.class)
   Instant toCreatedTime;
   /** Retrieve only users updated after the given time. */
-  @JsonSerialize(using = InstantToMillisSerializer.class)
+  @JsonSerialize(using = InstantToMillisStringSerializer.class)
   Instant fromModifiedTime;
   /** Retrieve only users updated before the given time. */
-  @JsonSerialize(using = InstantToMillisSerializer.class)
+  @JsonSerialize(using = InstantToMillisStringSerializer.class)
   Instant toModifiedTime;
   Map<String, RolesList> tenantRoleIds;
   Map<String, RolesList> tenantRoleNames;

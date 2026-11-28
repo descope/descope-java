@@ -2,6 +2,7 @@ package com.descope.model.tenant;
 
 import com.descope.enums.TenantAuthType;
 import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -26,5 +27,6 @@ public class TenantSettings {
   String inactivityTimeUnit;
   @JsonAlias({"JITDisabled"})
   Boolean jitDisabled;
+  @JsonFormat(with = JsonFormat.Feature.READ_UNKNOWN_ENUM_VALUES_AS_NULL)
   TenantAuthType authType; // authType can be either "oidc" or "saml"
 }

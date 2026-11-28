@@ -1,5 +1,6 @@
 package com.descope.model.ssoapp;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -29,5 +30,6 @@ public class SSOApplicationSAMLSettings {
   private String defaultRelayState;
   private Boolean forceAuthentication;
   private String idpLogoutUrl;
+  @JsonAlias({"logoutRedirectUrl"})
   private String logoutRedirectURL;
 }

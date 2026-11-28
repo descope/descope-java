@@ -32,8 +32,8 @@ public class UserSearchRequestTest {
         "{\"tenantIds\":[\"tenant1\"],\"roles\":[\"role1\"],\"roleNames\":[\"rolename1\"],\"limit\":0,\"page\":0,"
         + "\"withTestUser\":null,"
         + "\"testUsersOnly\":null,\"customAttributes\":null,\"statuses\":null,\"emails\":null,\"phones\":null,"
-        + "\"loginIds\":null,\"userIds\":null,\"ssoAppIds\":null,\"fromCreatedTime\":%d,\"toCreatedTime\":%d,"
-        + "\"fromModifiedTime\":%d,\"toModifiedTime\":%d,"
+        + "\"loginIds\":null,\"userIds\":null,\"ssoAppIds\":null,\"fromCreatedTime\":\"%d\",\"toCreatedTime\":\"%d\","
+        + "\"fromModifiedTime\":\"%d\",\"toModifiedTime\":\"%d\","
         + "\"tenantRoleIds\":null,\"tenantRoleNames\":null,"
         + "\"lockReasons\":null,\"tempLockReasons\":null,\"text\":null}",
         expectedMillis, expectedMillis, expectedMillis, expectedMillis);

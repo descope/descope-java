@@ -35,6 +35,7 @@ public interface ProjectService {
    *  - This action is supported only with a pro license or above.
    *  - Users, tenants and access keys are not cloned.
    *  - Secrets, keys and tokens are not stripped from the exported data.
+   *  - The route is not part of the published SDK API spec.
    *
    * @return An object containing the exported JSON files payload.
    * @throws DescopeException - error upon failure
@@ -46,6 +47,7 @@ public interface ProjectService {
    * current configuration.
    *  - This action is supported only with a pro license or above.
    *  - Secrets, keys and tokens are not overwritten unless overwritten in the input.
+   *  - The route is not part of the published SDK API spec.
    *
    * @param files The raw JSON dictionary of files, in the same format as the one returned by calls to export.
    */

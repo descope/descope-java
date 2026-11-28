@@ -121,7 +121,8 @@ class InboundAppsServiceImplTest {
     doReturn(Void.class).when(apiProxy).post(any(), any(), any());
     try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
       mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
-      inboundAppsService.updateApplication(InboundAppRequest.builder().id("a").name("n1").build());
+      inboundAppsService.updateApplication(
+          InboundAppRequest.builder().id("a").name("n1").loginPageUrl("https://example.com").build());
     }
   }
 

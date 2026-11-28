@@ -15,6 +15,7 @@ import com.descope.model.audit.AuditWebhook;
 import com.descope.model.client.Client;
 import com.descope.proxy.ApiProxy;
 import com.descope.sdk.mgmt.AuditService;
+import com.fasterxml.jackson.annotation.JsonFormat;
 import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
@@ -106,7 +107,9 @@ class AuditServiceImpl extends ManagementsBase implements AuditService {
     List<String> tenants;
     boolean noTenants;
     String text;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     long from;
+    @JsonFormat(shape = JsonFormat.Shape.STRING)
     long to;
   }
 

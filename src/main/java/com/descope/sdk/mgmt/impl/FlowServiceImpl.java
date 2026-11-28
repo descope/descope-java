@@ -19,6 +19,7 @@ import com.descope.model.flow.Theme;
 import com.descope.model.flow.ThemeResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.sdk.mgmt.FlowService;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.collections4.CollectionUtils;
@@ -33,7 +34,7 @@ class FlowServiceImpl extends ManagementsBase implements FlowService {
   @Override
   public FlowsResponse listFlows() throws DescopeException {
     ApiProxy apiProxy = getApiProxy();
-    return apiProxy.post(getUri(FLOW_LIST_LINK), null, FlowsResponse.class);
+    return apiProxy.post(getUri(FLOW_LIST_LINK), Collections.emptyMap(), FlowsResponse.class);
   }
 
   @Override

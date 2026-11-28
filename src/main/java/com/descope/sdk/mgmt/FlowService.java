@@ -24,7 +24,9 @@ public interface FlowService {
 
   FlowResponse importFlow(String flowID, Flow flow, List<Screen> screens) throws DescopeException;
 
+  /** Uses the deprecated v1 theme export route. */
   Theme exportTheme() throws DescopeException;
 
+  /** Uses the deprecated v1 theme import route. */
   Theme importTheme(Theme theme) throws DescopeException;
 }

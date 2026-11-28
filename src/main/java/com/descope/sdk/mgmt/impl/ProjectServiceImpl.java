@@ -38,7 +38,7 @@ class ProjectServiceImpl extends ManagementsBase implements ProjectService {
   @Override
   public NewProjectResponse cloneProject(String name, ProjectTag tag) throws DescopeException {
     ApiProxy apiProxy = getApiProxy();
-    Map<String, Object> request = mapOf("name", name, "tag", tag);
+    Map<String, Object> request = mapOf("name", name, "environment", tag);
     NewProjectResponse resp = apiProxy.post(getUri(MANAGEMENT_PROJECT_CLONE), request, NewProjectResponse.class);
     return resp;
   }

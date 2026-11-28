@@ -206,7 +206,7 @@ class TenantServiceImpl extends ManagementsBase implements TenantService {
     }
 
     Map<String, Object> req = mapOf("tenantId", request.getTenantId());
-    addIfNotNull(req, "expireTime", request.getExpireDuration());
+    addIfNotNull(req, "expireTime", String.valueOf(request.getExpireDuration()));
     addIfNotNull(req, "ssoId", request.getSsoId());
     addIfNotNull(req, "email", request.getEmail());
     addIfNotNull(req, "templateId", request.getTemplateId());
