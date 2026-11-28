@@ -1,5 +1,6 @@
 package com.descope.model.customattributes;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -15,7 +16,8 @@ public class CustomAttribute {
   private int type;
   private List<CustomAttributeOption> options;
   private String displayName;
-  // google.protobuf.Any in the API
+  // Any on read, Value on create; not sent
+  @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
   private Object defaultValue;
   private List<String> viewPermissions;
   private List<String> editPermissions;

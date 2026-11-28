@@ -1,5 +1,6 @@
 package com.descope.model.ssoapp;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
 import lombok.AllArgsConstructor;
@@ -92,5 +93,6 @@ public class SAMLApplicationRequest {
    * Optional Target URL to which the user will be redirected upon logout completion.
    */
   @JsonProperty("logoutRedirectUrl")
+  @JsonAlias({"logoutRedirectURL"})
   private String logoutRedirectURL;
 }

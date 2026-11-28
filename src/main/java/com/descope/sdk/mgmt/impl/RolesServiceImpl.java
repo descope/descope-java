@@ -19,6 +19,7 @@ import com.descope.model.roles.RoleSearchOptions;
 import com.descope.model.roles.RoleUpdateRequest;
 import com.descope.proxy.ApiProxy;
 import com.descope.sdk.mgmt.RolesService;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.collections4.CollectionUtils;
@@ -54,7 +55,12 @@ class RolesServiceImpl extends ManagementsBase implements RolesService {
     if (CollectionUtils.isEmpty(roles)) {
       throw ServerCommonException.invalidArgument("roles");
     }
-    Map<String, Object> request = mapOf("roles", roles);
+    // createdTime is not a create field
+    List<Role> toCreate = new ArrayList<>(roles.size());
+    for (Role r : roles) {
+      toCreate.add(new Role(r.getName(), r.getTenantId(), r.getDescription(), r.getPermissionNames(), null));
+    }
+    Map<String, Object> request = mapOf("roles", toCreate);
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(getUri(MANAGEMENT_ROLES_CREATE_BATCH_LINK), request, RoleResponse.class);
   }
