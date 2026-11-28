@@ -791,6 +791,7 @@ try {
             .build(),
 			InviteOptions.builder()
 				.inviteUrl("https://my-app.com/invite")
+				.locale("en") // optional, the invite message locale
                 .build());
 } catch (DescopeException de) {
     // Handle the error
@@ -883,6 +884,14 @@ try {
 // Remove a user's TOTP seed (forces re-enrollment)
 try {
     us.removeTOTPSeed("desmond@descope.com");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Remove a user's recovery codes, or some of their trusted devices
+try {
+    us.removeRecoveryCodes("desmond@descope.com");
+    us.removeTrustedDevices("desmond@descope.com", Arrays.asList("<device-id>"));
 } catch (DescopeException de) {
     // Handle the error
 }

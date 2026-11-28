@@ -705,6 +705,25 @@ public interface UserService {
   void removeAllPasskeys(String loginId) throws DescopeException;
 
   /**
+   * Remove the recovery codes of the user with the given login ID or user ID.
+   *
+   * @param loginIdOrUserId The user's login ID or user ID is required.
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  void removeRecoveryCodes(String loginIdOrUserId) throws DescopeException;
+
+  /**
+   * Remove trusted devices of the user with the given login ID or user ID.
+   *
+   * @param loginIdOrUserId The user's login ID or user ID is required.
+   * @param deviceIds The IDs of the trusted devices to remove, at least one is required.
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  void removeTrustedDevices(String loginIdOrUserId, List<String> deviceIds) throws DescopeException;
+
+  /**
    * Remove a single registered passkey, identified by its credential ID, for the user with the
    * given login ID.
    *

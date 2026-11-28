@@ -88,6 +88,7 @@ public class Routes {
   public static class ManagementEndPoints {
     // User
     public static final String CREATE_USER_LINK = "/v1/mgmt/user/create";
+    public static final String CREATE_TEST_USER_LINK = "/v1/mgmt/user/create/test";
     public static final String CREATE_USERS_BATCH_LINK = "/v1/mgmt/user/create/batch";
     public static final String PATCH_USER_LINK = "/v1/mgmt/user/patch";
     public static final String UPDATE_USER_LINK = "/v1/mgmt/user/update";
@@ -334,5 +335,7 @@ public class Routes {
     public static final String USER_REMOVE_PASSKEY_LINK = "/v1/mgmt/user/passkey/delete";
     public static final String USER_LIST_PASSKEYS_LINK = "/v1/mgmt/user/passkeys/list";
     public static final String USER_REMOVE_TOTP_SEED_LINK = "/v1/mgmt/user/totp/delete";
+    public static final String USER_REMOVE_RECOVERY_CODES_LINK = "/v1/mgmt/user/recovery-codes/delete";
+    public static final String USER_REMOVE_TRUSTED_DEVICES_LINK = "/v1/mgmt/user/trusteddevices/remove";
   }
 }

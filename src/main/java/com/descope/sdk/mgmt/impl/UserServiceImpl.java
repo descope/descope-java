@@ -1,6 +1,7 @@
 package com.descope.sdk.mgmt.impl;
 
 import static com.descope.literals.Routes.ManagementEndPoints.COMPOSE_OTP_FOR_TEST_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.CREATE_TEST_USER_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.CREATE_USERS_BATCH_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.CREATE_USER_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.DELETE_ALL_TEST_USERS_LINK;
@@ -29,10 +30,12 @@ import static com.descope.literals.Routes.ManagementEndPoints.USER_HISTORY_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_LIST_PASSKEYS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_ALL_PASSKEYS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_PASSKEY_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_RECOVERY_CODES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_ROLES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_SSO_APPS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_TENANT_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_TOTP_SEED_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_TRUSTED_DEVICES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_SEARCH_ALL_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_SET_ACTIVE_PASSWORD_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_SET_PASSWORD_LINK;
@@ -94,6 +97,7 @@ import java.util.Map;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
+// Sends proto names (loginId, displayName) where the spec has identifier/name; the gateway accepts both
 class UserServiceImpl extends ManagementsBase implements UserService {
 
   UserServiceImpl(Client client) {
@@ -135,7 +139,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
     Map<String, Object> req = mapOf("loginId", loginId, "invite", false);
     request.setTest(true);
     req.putAll(request.toMap());
-    URI createUserUri = composeCreateUserUri();
+    URI createUserUri = getUri(CREATE_TEST_USER_LINK);
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(createUserUri, req, UserResponseDetails.class);
   }
@@ -154,6 +158,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
       addIfNotNull(req, "sendMail", options.getSendEmail());
       addIfNotNull(req, "templateId", options.getTemplateId());
       addIfNotNull(req, "templateOptions", options.getTemplateOptions());
+      addIfNotBlank(req, "locale", options.getLocale());
     }
     req.putAll(request.toMap());
     URI createUserUri = composeCreateUserUri();
@@ -176,6 +181,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
       addIfNotNull(req, "sendMail", options.getSendEmail());
       addIfNotNull(req, "templateId", options.getTemplateId());
       addIfNotNull(req, "templateOptions", options.getTemplateOptions());
+      addIfNotBlank(req, "locale", options.getLocale());
     }
     URI createUsersUri = composeCreateBatchUsersUri();
     ApiProxy apiProxy = getApiProxy();
@@ -256,7 +262,35 @@ class UserServiceImpl extends ManagementsBase implements UserService {
       throw ServerCommonException.invalidArgument("Login ID");
     }
     ApiProxy apiProxy = getApiProxy();
+    // credentialId is a server-side guard only; single passkeys go through removePasskey
     apiProxy.post(getUri(USER_REMOVE_ALL_PASSKEYS_LINK), mapOf("loginId", loginId), Void.class);
+  }
+
+  @Override
+  public void removeRecoveryCodes(String loginIdOrUserId) throws DescopeException {
+    if (StringUtils.isBlank(loginIdOrUserId)) {
+      throw ServerCommonException.invalidArgument("Login ID or User ID");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(USER_REMOVE_RECOVERY_CODES_LINK), mapOf("identifier", loginIdOrUserId), Void.class);
+  }
+
+  @Override
+  public void removeTrustedDevices(String loginIdOrUserId, List<String> deviceIds) throws DescopeException {
+    if (StringUtils.isBlank(loginIdOrUserId)) {
+      throw ServerCommonException.invalidArgument("Login ID or User ID");
+    }
+    if (CollectionUtils.isEmpty(deviceIds)) {
+      throw ServerCommonException.invalidArgument("Device IDs");
+    }
+    for (String id : deviceIds) {
+      if (StringUtils.isBlank(id)) {
+        throw ServerCommonException.invalidArgument("Device IDs");
+      }
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(USER_REMOVE_TRUSTED_DEVICES_LINK),
+        mapOf("identifier", loginIdOrUserId, "deviceIds", deviceIds), Void.class);
   }
 
   @Override
@@ -662,7 +696,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
       throw ServerCommonException.invalidArgument("Password");
     }
     URI setPasswordUri = composeSetTemporaryPasswordUri();
-    Map<String, Object> request = mapOf("loginId", loginId, "password", password, "setActive", false);
+    Map<String, Object> request = mapOf("loginId", loginId, "password", password);
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(setPasswordUri, request, Void.class);
   }
@@ -676,7 +710,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
       throw ServerCommonException.invalidArgument("Password");
     }
     URI setPasswordUri = composeSetActivePasswordUri();
-    Map<String, Object> request = mapOf("loginId", loginId, "password", password, "setActive", true);
+    Map<String, Object> request = mapOf("loginId", loginId, "password", password);
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(setPasswordUri, request, Void.class);
   }
