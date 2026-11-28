@@ -32,4 +32,17 @@ public class OutboundAppToken {
   private Instant lastRefreshTime;
   private String lastRefreshError;
   private List<String> scopes;
+  private String tenantId;
+  private String grantedBy;
+  private String externalIdentifier;
+  @JsonSerialize(using = InstantToMillisSerializer.class)
+  @JsonDeserialize(using = EpochSecondsToInstantDeserializer.class)
+  private Instant refreshTokenExpiry;
+
+  public OutboundAppToken(String id, String appId, String userId, String tokenSub, String accessToken,
+      String accessTokenType, Instant accessTokenExpiry, boolean hasRefreshToken, String refreshToken,
+      Instant lastRefreshTime, String lastRefreshError, List<String> scopes) {
+    this(id, appId, userId, tokenSub, accessToken, accessTokenType, accessTokenExpiry, hasRefreshToken,
+        refreshToken, lastRefreshTime, lastRefreshError, scopes, null, null, null, null);
+  }
 }

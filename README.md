@@ -1710,7 +1710,9 @@ try {
         FetchOutboundAppUserTokenRequest.builder()
             .appId("app-id") // required
             .userId("user-id") // required
-            .scopes(Arrays.asList("read", "write")) // required, at least one scope
+            // .scopes(Arrays.asList("read", "write"))
+            // .tenantId("tenant-id")
+            // .externalIdentifier("external-id")
             // .options(
             //     FetchOutboundAppTokenOptions.builder() // optional
             //         .withRefreshToken(false)
@@ -1867,6 +1869,7 @@ try {
     );
     scim = outboundAppsService.setSCIMEnabled("app-id", true);
     scim = outboundAppsService.loadSCIMConfiguration("app-id");
+    outboundAppsService.deleteSCIMConfiguration("app-id");
 } catch (DescopeException de) {
     // Handle the error
 }

@@ -202,4 +202,12 @@ public interface OutboundAppsService {
    * @throws DescopeException in case of errors
    */
   OutboundSCIMConfiguration loadSCIMConfiguration(String appId) throws DescopeException;
+
+  /**
+   * Delete the outbound SCIM configuration of an outbound application.
+   *
+   * @param appId required application ID
+   * @throws DescopeException in case of errors
+   */
+  void deleteSCIMConfiguration(String appId) throws DescopeException;
 }

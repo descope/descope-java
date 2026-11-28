@@ -15,4 +15,10 @@ public class FetchOutboundAppTenantTokenRequest {
   private String tenantId;
   private List<String> scopes; // Required for by-scopes endpoint; optional for latest endpoint
   private FetchOutboundAppTokenOptions options;
+  private String externalIdentifier;
+
+  public FetchOutboundAppTenantTokenRequest(String appId, String tenantId, List<String> scopes,
+      FetchOutboundAppTokenOptions options) {
+    this(appId, tenantId, scopes, options, null);
+  }
 }

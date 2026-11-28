@@ -20,6 +20,7 @@ import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUN
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_UPLOAD_USER_API_KEY;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_UPLOAD_USER_TOKEN;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_CREATE;
+import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_DELETE;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_LOAD;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_SET_ENABLED;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_UPDATE;
@@ -58,6 +59,7 @@ import com.descope.sdk.mgmt.OutboundAppsService;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import lombok.SneakyThrows;
@@ -80,7 +82,13 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
       throw ServerCommonException.invalidArgument("request.name");
     }
     ApiProxy apiProxy = getApiProxy();
-    return apiProxy.post(getUri(MANAGEMENT_OUTBOUND_APP_CREATE_LINK), request, OutboundAppCreateResponse.class);
+    OutboundAppCreateResponse res =
+        apiProxy.post(getUri(MANAGEMENT_OUTBOUND_APP_CREATE_LINK), request, OutboundAppCreateResponse.class);
+    // The server returns the id inside app
+    if (res != null && res.getId() == null && res.getApp() != null) {
+      res.setId(res.getApp().getId());
+    }
+    return res;
   }
 
   @Override
@@ -95,7 +103,7 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
       throw ServerCommonException.invalidArgument("request.name");
     }
     ApiProxy apiProxy = getApiProxy();
-    apiProxy.post(getUri(MANAGEMENT_OUTBOUND_APP_UPDATE_LINK), request, Void.class);
+    apiProxy.post(getUri(MANAGEMENT_OUTBOUND_APP_UPDATE_LINK), mapOf("app", request), Void.class);
   }
 
   @Override
@@ -108,12 +116,15 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
   }
 
   @Override
+  @SneakyThrows
   public OutboundApp loadApplication(String id) throws DescopeException {
     if (StringUtils.isBlank(id)) {
       throw ServerCommonException.invalidArgument("id");
     }
     ApiProxy apiProxy = getApiProxy();
-    return apiProxy.get(getQueryParamUri(MANAGEMENT_OUTBOUND_APP_LOAD_LINK, mapOf("id", id)), OutboundApp.class);
+    String path = MANAGEMENT_OUTBOUND_APP_LOAD_LINK + "/" + URLEncoder.encode(id, "UTF-8").replace("+", "%20");
+    OutboundAppResponse res = apiProxy.get(getUri(path), OutboundAppResponse.class);
+    return res.getApp();
   }
 
   @Override
@@ -135,9 +146,6 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
     }
     if (StringUtils.isBlank(request.getUserId())) {
       throw ServerCommonException.invalidArgument("userId");
-    }
-    if (CollectionUtils.isEmpty(request.getScopes())) {
-      throw ServerCommonException.invalidArgument("scopes");
     }
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(getUri(MANAGEMENT_FETCH_OUTBOUND_APP_USER_TOKEN), request, 
@@ -167,7 +175,8 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
       throw ServerCommonException.invalidArgument("id");
     }
     ApiProxy apiProxy = getApiProxy();
-    apiProxy.delete(getUri(MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKEN_BY_ID), mapOf("id", id), Void.class);
+    apiProxy.delete(getQueryParamUri(MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKEN_BY_ID, mapOf("id", id)), null,
+        Void.class);
   }
 
   @Override
@@ -182,7 +191,10 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
       throw ServerCommonException.invalidArgument("userId");
     }
     ApiProxy apiProxy = getApiProxy();
-    apiProxy.delete(getUri(MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKENS), request, Void.class);
+    Map<String, String> params = new LinkedHashMap<>();
+    params.put("appId", request.getAppId());
+    params.put("userId", request.getUserId());
+    apiProxy.delete(getQueryParamUri(MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKENS, params), null, Void.class);
   }
 
   @Override
@@ -400,5 +412,14 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
     String path = MANAGEMENT_OUTBOUND_SCIM_LOAD + URLEncoder.encode(appId, "UTF-8").replace("+", "%20");
     OutboundSCIMConfigurationResponse res = apiProxy.get(getUri(path), OutboundSCIMConfigurationResponse.class);
     return res.getConfiguration();
+  }
+
+  @Override
+  public void deleteSCIMConfiguration(String appId) throws DescopeException {
+    if (StringUtils.isBlank(appId)) {
+      throw ServerCommonException.invalidArgument("appId");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(MANAGEMENT_OUTBOUND_SCIM_DELETE), mapOf("appId", appId), Void.class);
   }
 }
