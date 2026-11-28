@@ -20,6 +20,7 @@ import java.util.Set;
 import java.util.function.Supplier;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
+import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.input.TeeInputStream;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -107,7 +108,11 @@ abstract class AbstractProxyImpl {
                 final ObjectMapper objectMapper = new ObjectMapper()
                     .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
                 final ByteArrayOutputStream bs = new ByteArrayOutputStream();
+                final boolean voidSuccess = isVoid(returnClz) && res.getCode() >= 200 && res.getCode() <= 299;
                 if (res.getEntity() == null) {
+                  if (voidSuccess) {
+                    return null;
+                  }
                   throw ServerCommonException.genericServerError(
                     "Empty response", String.valueOf(res.getCode()), "");
                 }
@@ -148,6 +153,11 @@ abstract class AbstractProxyImpl {
                       bs.toString(), String.valueOf(res.getCode()), bs.toString());
                   }
                 }
+                if (voidSuccess) {
+                  // google.protobuf.Empty may come back as an empty body or {}
+                  IOUtils.consume(tee);
+                  return null;
+                }
                 try {
                   R rr = returnClz != null
                       ? objectMapper.readValue(tee, returnClz)
@@ -177,6 +187,10 @@ abstract class AbstractProxyImpl {
         }
       }
     }
+  }
+
+  private static boolean isVoid(Class<?> returnClz) {
+    return returnClz == Void.class || returnClz == void.class;
   }
 
   private void addHeaders(ClassicHttpRequest req) {
@@ -239,6 +253,17 @@ abstract class AbstractProxyImpl {
   @SneakyThrows
   protected <B, R> R patch(URI uri, B body, Class<R> returnClz) {
     final ClassicRequestBuilder builder = ClassicRequestBuilder.patch(uri);
+    if (body != null) {
+      final ObjectMapper objectMapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
+      final byte[] payload = objectMapper.writeValueAsBytes(body);
+      builder.setEntity(new ByteArrayEntity(payload, ContentType.APPLICATION_JSON));
+    }
+    return exchange(builder.build(), returnClz, null);
+  }
+
+  @SneakyThrows
+  protected <B, R> R put(URI uri, B body, Class<R> returnClz) {
+    final ClassicRequestBuilder builder = ClassicRequestBuilder.put(uri);
     if (body != null) {
       final ObjectMapper objectMapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
       final byte[] payload = objectMapper.writeValueAsBytes(body);
