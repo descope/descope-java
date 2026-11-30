@@ -1,6 +1,7 @@
 package com.descope.model.mgmt;
 
 import com.descope.sdk.mgmt.AccessKeyService;
+import com.descope.sdk.mgmt.AgenticService;
 import com.descope.sdk.mgmt.AuditService;
 import com.descope.sdk.mgmt.AuthzService;
 import com.descope.sdk.mgmt.DescoperService;
@@ -46,4 +47,5 @@ public class ManagementServices {
   InboundAppsService inboundAppsService;
   UserCustomAttributesService userCustomAttributesService;
   DescoperService descoperService;
+  AgenticService agenticService;
 }

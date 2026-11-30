@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage Agentic Identities and Governance](#manage-agentic-identities-and-governance)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -2186,6 +2187,92 @@ try {
 try {
     DescopersResponse res = ds.listDescopers();
     // res.getDescopers(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### Manage Agentic Identities and Governance
+
+You can search, revoke, block and unblock agentic identities, and manage Agentic Governance Suite access requests and settings:
+
+```java
+AgenticService as = descopeClient.getManagementServices().getAgenticService();
+
+// Search agentic identities (consents granted to agentic apps). All criteria are optional.
+try {
+    SearchAgenticIdentitiesResponse res = as.searchAgenticIdentities(SearchAgenticIdentitiesRequest.builder()
+        .userId("user-id")
+        .clientId("client-id")
+        .resourceId("resource-id")
+        .page(0)
+        .limit(10)
+        .build());
+    // res.getIdentities(), res.getTotal(); each identity's getConsent().getId() is its consent ID
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Revoke agentic identities and their consents. At least one of userId, clientId, resourceId or consentId is required.
+// Only a user ID revokes all of the user's agentic identities across MCP servers.
+try {
+    RevokeAgenticIdentitiesResponse res = as.revokeAgenticIdentities(RevokeAgenticIdentitiesRequest.builder()
+        .userId("user-id")
+        .build());
+    // res.getRevoked()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Block or unblock XAA (ID-JAG) agentic identities by consent ID (up to 100). A change can take up to 5 minutes to apply.
+try {
+    XaaAgenticIdentitiesResponse res = as.blockXaaAgenticIdentities(Arrays.asList("consent-id"));
+    // res.getIdentities() are the updated identities, res.getSkippedConsentIds() the ones not updated
+    as.unblockXaaAgenticIdentities(Arrays.asList("consent-id"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load and update the Agentic Governance Suite settings. Only the fields that are set are changed.
+try {
+    AgenticGovernanceSettings settings = as.loadGovernanceSettings();
+    settings = as.updateGovernanceSettings(AgenticGovernanceSettings.builder().autoApproval(true).build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create an access request on behalf of a console user in your company
+try {
+    GovernanceAccessRequest req = as.createGovernanceAccessRequest(CreateGovernanceAccessRequestRequest.builder()
+        .requestorUserId("console-user-id") // required
+        .clientName("My Agent")
+        .clientType("agent")
+        .grantTypes(Arrays.asList(GovernanceGrantType.CLIENT_CREDENTIALS))
+        .targets(Arrays.asList(GovernanceAccessRequestTarget.builder()
+            .name("My API")
+            .kind("resource")
+            .scopes(Arrays.asList("read"))
+            .build()))
+        .justification("Nightly reports")
+        .build());
+    // req.getId(), req.getStatus()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load, search and resolve access requests
+try {
+    GovernanceAccessRequest req = as.getGovernanceAccessRequest("request-id");
+    SearchGovernanceAccessRequestsResponse res = as.searchGovernanceAccessRequests(
+        SearchGovernanceAccessRequestsRequest.builder()
+            .text("My Agent")
+            .sort(Arrays.asList(GovernanceSortField.builder().field("createdTime").desc(true).build()))
+            .limit(10)
+            .build());
+    // res.getRequests(), res.getTotal()
+    // Approve or deny a pending request, with an optional note
+    req = as.resolveGovernanceAccessRequest("request-id", "approve", "Approved for the reports team");
 } catch (DescopeException de) {
     // Handle the error
 }
