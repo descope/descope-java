@@ -311,6 +311,16 @@ public class Routes {
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
     public static final String MANAGEMENT_DESCOPER_LIST_LINK = "/v1/mgmt/descoper/list";
 
+    // Policies
+    public static final String MANAGEMENT_POLICY_RULE_CREATE_LINK = "/v1/mgmt/policies/rule/create";
+    public static final String MANAGEMENT_POLICY_RULE_UPDATE_LINK = "/v1/mgmt/policies/rule/update";
+    public static final String MANAGEMENT_POLICY_RULE_DELETE_LINK = "/v1/mgmt/policies/rule/delete";
+    public static final String MANAGEMENT_POLICY_RULE_LOAD_LINK = "/v1/mgmt/policies/rule/load";
+    public static final String MANAGEMENT_POLICY_RULE_SEARCH_LINK = "/v1/mgmt/policies/rule/search";
+    public static final String MANAGEMENT_POLICY_RULE_REORDER_LINK = "/v1/mgmt/policies/rule/reorder";
+    public static final String MANAGEMENT_POLICY_SETTINGS_LOAD_LINK = "/v1/mgmt/policies/settings/load";
+    public static final String MANAGEMENT_POLICY_SETTINGS_UPDATE_LINK = "/v1/mgmt/policies/settings/update";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 
