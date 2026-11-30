@@ -306,6 +306,10 @@ public class Routes {
     public static final String MANAGEMENT_INBOUND_DELETE_CONSENT = "/v1/mgmt/thirdparty/consents/delete";
     public static final String MANAGEMENT_INBOUND_DELETE_TENANT_CONSENT = "/v1/mgmt/thirdparty/consents/delete/tenant";
     public static final String MANAGEMENT_INBOUND_SEARCH_CONSENT = "/v1/mgmt/thirdparty/consents/search";
+    public static final String MANAGEMENT_INBOUND_DELETE_APPS = "/v1/mgmt/thirdparty/app/delete/batch";
+    public static final String MANAGEMENT_INBOUND_ADD_SECRET = "/v1/mgmt/thirdparty/app/secret/add";
+    public static final String MANAGEMENT_INBOUND_REVOKE_SECRET = "/v1/mgmt/thirdparty/app/secret/revoke";
+    public static final String MANAGEMENT_INBOUND_CREATE_CONSENT = "/v1/mgmt/thirdparty/consents/create";
 
     // Descoper
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
