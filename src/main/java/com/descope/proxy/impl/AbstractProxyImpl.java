@@ -104,6 +104,10 @@ abstract class AbstractProxyImpl {
                     && currentRetryIdx < retryDelaysMs.length) {
                   throw new RetryableStatusException(res.getCode());
                 }
+                // google.protobuf.Empty may come back as no body, an empty body or {}
+                if (isVoid(returnClz) && res.getCode() >= 200 && res.getCode() <= 299) {
+                  return null;
+                }
                 final ObjectMapper objectMapper = new ObjectMapper()
                     .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
                 final ByteArrayOutputStream bs = new ByteArrayOutputStream();
@@ -179,6 +183,10 @@ abstract class AbstractProxyImpl {
     }
   }
 
+  private static boolean isVoid(Class<?> returnClz) {
+    return returnClz == Void.class || returnClz == void.class;
+  }
+
   private void addHeaders(ClassicHttpRequest req) {
     req.addHeader("Content-Type", "application/json");
     if (StringUtils.isNotBlank(authHeaderKey)) {
@@ -239,6 +247,17 @@ abstract class AbstractProxyImpl {
   @SneakyThrows
   protected <B, R> R patch(URI uri, B body, Class<R> returnClz) {
     final ClassicRequestBuilder builder = ClassicRequestBuilder.patch(uri);
+    if (body != null) {
+      final ObjectMapper objectMapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
+      final byte[] payload = objectMapper.writeValueAsBytes(body);
+      builder.setEntity(new ByteArrayEntity(payload, ContentType.APPLICATION_JSON));
+    }
+    return exchange(builder.build(), returnClz, null);
+  }
+
+  @SneakyThrows
+  protected <B, R> R put(URI uri, B body, Class<R> returnClz) {
+    final ClassicRequestBuilder builder = ClassicRequestBuilder.put(uri);
     if (body != null) {
       final ObjectMapper objectMapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
       final byte[] payload = objectMapper.writeValueAsBytes(body);

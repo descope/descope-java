@@ -2,6 +2,7 @@ package com.descope.proxy.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
@@ -18,15 +19,18 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.concurrent.atomic.AtomicReference;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.core5.http.ClassicHttpRequest;
 import org.apache.hc.core5.http.ClassicHttpResponse;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.HttpClientResponseHandler;
+import org.apache.hc.core5.http.io.entity.EntityUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -213,7 +217,104 @@ class AbstractProxyImplTest {
     }
   }
 
+  @Test
+  void testVoidReturnAcceptsEmptyBody() throws IOException {
+    final CloseableHttpClient mockClient = clientReturning(successResponse(""), null);
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
+      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      assertNull(proxy.post(URI.create("http://localhost/test"), null, Void.class));
+    }
+  }
+
+  @Test
+  void testVoidReturnAcceptsEmptyObjectBody() throws IOException {
+    final CloseableHttpClient mockClient = clientReturning(successResponse("{}"), null);
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
+      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      assertNull(proxy.post(URI.create("http://localhost/test"), null, Void.class));
+    }
+  }
+
+  @Test
+  void testVoidReturnAcceptsMissingEntity() throws IOException {
+    final ClassicHttpResponse response = mock(ClassicHttpResponse.class);
+    org.mockito.Mockito.when(response.getCode()).thenReturn(200);
+    // getEntity() unstubbed returns null, like a 204 with no body
+    final CloseableHttpClient mockClient = clientReturning(response, null);
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
+      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      assertNull(proxy.post(URI.create("http://localhost/test"), null, Void.class));
+    }
+  }
+
+  @Test
+  void testVoidReturnStillThrowsOnErrorStatus() throws IOException {
+    final ClassicHttpResponse response = mock(ClassicHttpResponse.class);
+    org.mockito.Mockito.when(response.getCode()).thenReturn(500);
+    final CloseableHttpClient mockClient = clientReturning(response, null);
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
+      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      assertThrows(DescopeException.class,
+          () -> proxy.post(URI.create("http://localhost/test"), null, Void.class));
+    }
+  }
+
+  @Test
+  void testNonVoidReturnRejectsEmptyBody() throws IOException {
+    final CloseableHttpClient mockClient = clientReturning(successResponse(""), null);
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
+      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      // Non-Void return type, so an empty body must still fail
+      assertThrows(DescopeException.class,
+          () -> proxy.post(URI.create("http://localhost/test"), null, Map.class));
+    }
+  }
+
+  @Test
+  void testPutSendsBodyAndParsesResponse() throws Exception {
+    final AtomicReference<ClassicHttpRequest> captured = new AtomicReference<>();
+    final CloseableHttpClient mockClient = clientReturning(successResponse("{\"id\":\"r1\"}"), captured);
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
+      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      final Map<?, ?> result = proxy.put(URI.create("http://localhost/v1/mgmt/test"),
+          Collections.singletonMap("name", "n1"), Map.class);
+      assertEquals("r1", result.get("id"));
+    }
+    assertEquals("PUT", captured.get().getMethod());
+    assertEquals("{\"name\":\"n1\"}", EntityUtils.toString(captured.get().getEntity()));
+  }
+
+  @Test
+  void testPutAcceptsEmptyBodyForVoid() throws IOException {
+    final CloseableHttpClient mockClient = clientReturning(successResponse(""), null);
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
+      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      assertNull(proxy.put(URI.create("http://localhost/test"), null, Void.class));
+    }
+  }
+
   // --- helpers ---
+
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private CloseableHttpClient clientReturning(ClassicHttpResponse response,
+      AtomicReference<ClassicHttpRequest> captured) throws IOException {
+    final CloseableHttpClient mockClient = mock(CloseableHttpClient.class);
+    doAnswer(inv -> {
+      if (captured != null) {
+        captured.set(inv.getArgument(0));
+      }
+      HttpClientResponseHandler handler = (HttpClientResponseHandler) inv.getArgument(1);
+      return handler.handleResponse(response);
+    }).when(mockClient).execute(any(ClassicHttpRequest.class), any(HttpClientResponseHandler.class));
+    return mockClient;
+  }
 
   private ClassicHttpResponse retryableResponse(int statusCode) {
     ClassicHttpResponse response = mock(ClassicHttpResponse.class);
