@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage Dynamic Registration Templates](#manage-dynamic-registration-templates)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -2186,6 +2187,72 @@ try {
 try {
     DescopersResponse res = ds.listDescopers();
     // res.getDescopers(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### Manage Dynamic Registration Templates
+
+You can create, update, load and delete dynamic registration templates, which hold the client defaults that MCP resources can use for dynamic client registration:
+
+```java
+ResourceService rs = descopeClient.getManagementServices().getResourceService();
+
+// Create a template. The name is required.
+try {
+    DynamicRegistrationTemplate t = rs.createDynamicRegistrationTemplate(DynamicRegistrationTemplateCreate.builder()
+        .name("My Template")
+        .description("Defaults for MCP clients")
+        .loginPageURL("https://example.com/login")
+        .sessionSettings(ThirdPartyApplicationSessionSettings.builder()
+            .enabled(true)
+            .refreshTokenExpiration(30)
+            .refreshTokenExpirationUnit(SessionTimeUnit.DAYS)
+            .sessionTokenExpiration(10)
+            .sessionTokenExpirationUnit(SessionTimeUnit.MINUTES)
+            .build())
+        .skipConsentScreen(false)
+        .forceAddAllAuthorizationInfo(false)
+        .tags(Arrays.asList("tag1"))
+        .fallbackClientLogo("https://example.com/logo.png")
+        .build());
+    // t.getId(), t.getVersion(), t.getCreatedTime()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a template. The id and name are required.
+try {
+    DynamicRegistrationTemplate t = rs.updateDynamicRegistrationTemplate(DynamicRegistrationTemplate.builder()
+        .id("template-id")
+        .name("My Template")
+        .loginPageURL("https://example.com/new-login")
+        .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a template by ID
+try {
+    DynamicRegistrationTemplate t = rs.loadDynamicRegistrationTemplate("template-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load all templates
+try {
+    DynamicRegistrationTemplatesResponse res = rs.loadAllDynamicRegistrationTemplates();
+    // res.getTemplates(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete a template, or several. This action is irreversible.
+try {
+    rs.deleteDynamicRegistrationTemplate("template-id");
+    rs.deleteDynamicRegistrationTemplates(Arrays.asList("template-id-1", "template-id-2"));
 } catch (DescopeException de) {
     // Handle the error
 }

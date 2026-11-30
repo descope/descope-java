@@ -14,6 +14,7 @@ import com.descope.sdk.mgmt.OutboundAppsService;
 import com.descope.sdk.mgmt.PasswordSettingsService;
 import com.descope.sdk.mgmt.PermissionService;
 import com.descope.sdk.mgmt.ProjectService;
+import com.descope.sdk.mgmt.ResourceService;
 import com.descope.sdk.mgmt.RolesService;
 import com.descope.sdk.mgmt.SsoApplicationService;
 import com.descope.sdk.mgmt.SsoService;
@@ -46,4 +47,5 @@ public class ManagementServices {
   InboundAppsService inboundAppsService;
   UserCustomAttributesService userCustomAttributesService;
   DescoperService descoperService;
+  ResourceService resourceService;
 }
