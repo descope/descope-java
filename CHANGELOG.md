@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.9.0](https://github.com/descope/descope-java/compare/java-sdk-1.8.0...java-sdk-1.9.0) (2026-11-30)
+
+
+### Features
+
+* **mgmt:** add outbound app templates, token uploads and SCIM config ([#527](https://github.com/descope/descope-java/issues/527)) ([3ea1005](https://github.com/descope/descope-java/commit/3ea1005a1e2614b98441579d2fe39fa906519038))
+
 ## [1.8.0](https://github.com/descope/descope-java/compare/java-sdk-1.7.0...java-sdk-1.8.0) (2026-11-30)
 
 
