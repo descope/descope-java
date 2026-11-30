@@ -29,10 +29,10 @@ public class PolicyRule {
   private List<PolicyRuleGrant> grants;
   // AND-ed, at most 255
   private List<PolicyRuleCondition> conditions;
-  private Integer createdTime;
-  private Integer modifiedTime;
+  private Long createdTime;
+  private Long modifiedTime;
   // Server-assigned 1-based position, changed only by reorder
   private Integer evaluationOrder;
   // Epoch seconds, 0 means never
-  private Integer expireTime;
+  private Long expireTime;
 }

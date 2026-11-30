@@ -124,7 +124,7 @@ class PolicyServiceImplTest {
             .scopes(Arrays.asList("s")).allowedAudiences(Arrays.asList("aud")).allScopes(true).build()))
         .conditions(Collections.singletonList(
             PolicyRuleCondition.builder().key("k").operator("in").value(Arrays.asList("v1", "v2")).build()))
-        .expireTime(4)
+        .expireTime(4L)
         .build();
   }
 
@@ -172,10 +172,10 @@ class PolicyServiceImplTest {
     assertEquals("k", r.getConditions().get(0).getKey());
     assertEquals("in", r.getConditions().get(0).getOperator());
     assertEquals(Arrays.asList("v1", "v2"), r.getConditions().get(0).getValue());
-    assertEquals(1, r.getCreatedTime());
-    assertEquals(2, r.getModifiedTime());
+    assertEquals(1L, r.getCreatedTime());
+    assertEquals(2L, r.getModifiedTime());
     assertEquals(3, r.getEvaluationOrder());
-    assertEquals(4, r.getExpireTime());
+    assertEquals(4L, r.getExpireTime());
   }
 
   private static void assertInvalidRule(Consumer<PolicyRule> call) {

@@ -2225,7 +2225,7 @@ try {
             .operator("in")
             .value(Arrays.asList("US", "CA"))
             .build()))
-        .expireTime(0) // never expires
+        .expireTime(0L) // never expires
         .build());
 } catch (DescopeException de) {
     // Handle the error
