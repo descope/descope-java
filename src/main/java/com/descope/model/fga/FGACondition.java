@@ -14,4 +14,14 @@ public class FGACondition {
   private String name;
   private List<FGAConditionParam> params;
   private String expression;
+  private boolean builtin;
+  private String checkedExpr;
+  // Matches FGACheckInfo true/false conditions; renumbered on schema change
+  private Integer id;
+
+  public FGACondition(String name, List<FGAConditionParam> params, String expression) {
+    this.name = name;
+    this.params = params;
+    this.expression = expression;
+  }
 }

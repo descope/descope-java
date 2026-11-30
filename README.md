@@ -1646,9 +1646,66 @@ AuthzService authz = descopeClient.getManagementServices().getAuthzService();
 List<String> targets = authz.whoCanAccess("doc1", "viewer", "document", context);
 List<Relation> relationsForTarget = authz.whatCanTargetAccess("user123", context);
 
+// Ask for the path that allowed each check and the conditions it evaluated
+FGACheckOptions options = FGACheckOptions.builder().computePaths(true).listConditions(true).build();
+try {
+    List<FGACheckResult> results = fs.check(relations, context, options);
+    for (FGACheckResult result : results) {
+        FGACheckInfo info = result.getInfo();
+        // info.getPath() - the relations between the target and the resource
+        // info.getTrueConditions() and info.getFalseConditions() - IDs of the conditions
+        // (FGACondition.getId()) that evaluated true or false
+        // info.getSchemaVersion() - the schema version the check ran against
+    }
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Give each checked relation its own context; relations without one use the shared context
+List<FGACheckTuple> checkTuples = Arrays.asList(
+    new FGACheckTuple(new FGARelation("doc1", "document", "viewer", "user123", "user"),
+        Collections.singletonMap("ip", "10.0.0.1")),
+    new FGACheckTuple(new FGARelation("doc1", "document", "viewer", "user456", "user"), null)
+);
+
+try {
+    List<FGACheckResult> results = fs.checkTuples(checkTuples, context, null);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Delete relations
 try {
     fs.deleteRelations(relations);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete all relations in the project
+try {
+    fs.deleteAllRelations();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load the mappable schema and resources for a tenant, with up to 10 resources per type
+try {
+    FGAMappableSchema mappable = fs.loadMappableSchema("tenant-id", 10L);
+    // Do something with mappable.getSchema() and mappable.getMappableResources()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Search the mappable resources for a tenant
+List<FGAMappableResourceQuery> queries = Arrays.asList(
+    new FGAMappableResourceQuery("document", Arrays.asList("doc"))
+);
+
+try {
+    List<FGAMappableResources> found = fs.searchMappableResources("tenant-id", queries, 5L);
+    for (FGAMappableResources byType : found) {
+        // Do something with byType.getType() and byType.getResources()
+    }
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1685,7 +1742,7 @@ try {
 
 If you run an FGA cache (authzcache) instance, set `fgaCacheUrl` on the config, or the
 `DESCOPE_FGA_CACHE_URL` env var, and the calls it serves are sent there instead of the Descope base URL:
-`saveSchema`, `createRelations`, `deleteRelations` and `check` on the FGA service, plus `whoCanAccess` and
+`saveSchema`, `createRelations`, `deleteRelations`, `check` and `checkTuples` on the FGA service, plus `whoCanAccess` and
 `whatCanTargetAccess` on the authz service. Every other call, including `loadSchema`, `dryRunSchema` and the
 resource details calls, stays on the base URL. Leave it unset to send everything to the base URL.
 

@@ -1,32 +1,50 @@
 package com.descope.sdk.mgmt.impl;
 
+import static com.descope.utils.CollectionUtils.mapOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.descope.enums.FGACheckPathStepType;
 import com.descope.exception.RateLimitExceededException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.client.Client;
+import com.descope.model.client.SdkInfo;
 import com.descope.model.fga.FGACheckInfo;
+import com.descope.model.fga.FGACheckOptions;
+import com.descope.model.fga.FGACheckPathStep;
 import com.descope.model.fga.FGACheckResponse;
 import com.descope.model.fga.FGACheckResponse.FGACheckResponseTuple;
 import com.descope.model.fga.FGACheckResult;
+import com.descope.model.fga.FGACheckTuple;
 import com.descope.model.fga.FGACondition;
 import com.descope.model.fga.FGAConditionParam;
 import com.descope.model.fga.FGALoadSchemaResponse;
 import com.descope.model.fga.FGALoadSchemaResponse.FGALoadSchemaConditions;
+import com.descope.model.fga.FGAMappableResource;
+import com.descope.model.fga.FGAMappableResourceQuery;
+import com.descope.model.fga.FGAMappableResources;
+import com.descope.model.fga.FGAMappableSchema;
+import com.descope.model.fga.FGANode;
+import com.descope.model.fga.FGANodeExpression;
 import com.descope.model.fga.FGARelation;
+import com.descope.model.fga.FGARelationDefinition;
 import com.descope.model.fga.FGAResourceDetails;
 import com.descope.model.fga.FGAResourceIdentifier;
 import com.descope.model.fga.FGASchema;
+import com.descope.model.fga.FGASchemaDefinition;
 import com.descope.model.fga.FGASchemaDryDeletes;
 import com.descope.model.fga.FGASchemaDryRunResponse;
 import com.descope.model.mgmt.ManagementServices;
@@ -35,17 +53,30 @@ import com.descope.proxy.impl.ApiProxyBuilder;
 import com.descope.sdk.TestUtils;
 import com.descope.sdk.mgmt.FGAService;
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.core5.http.ClassicHttpRequest;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.io.HttpClientResponseHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.api.function.Executable;
 import org.junitpioneer.jupiter.RetryingTest;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -368,6 +399,235 @@ class FGAServiceImplTest {
 
       verify(apiProxy).post(any(), any(), eq(Void.class));
     }
+  }
+
+  private static final String HTTP_PROJECT_ID = "P123456789012345678901234567";
+  private static final String HTTP_MGMT_KEY = "some-management-key";
+
+  private static FGAService httpService() {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(HTTP_PROJECT_ID)
+        .managementKey(HTTP_MGMT_KEY)
+        .sdkInfo(SdkInfo.builder().name("java").build())
+        .build();
+    return ManagementServiceBuilder.buildServices(client).getFgaService();
+  }
+
+  // Runs the call against a mocked HTTP client and returns the request it sent.
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private static ClassicHttpRequest captureRequest(String responseBody, Runnable call) throws IOException {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+    doAnswer(inv -> {
+      ClassicHttpResponse response = mock(ClassicHttpResponse.class);
+      when(response.getCode()).thenReturn(200);
+      HttpEntity entity = mock(HttpEntity.class);
+      // Void calls never read the body
+      lenient().when(entity.getContent())
+          .thenReturn(new ByteArrayInputStream(responseBody.getBytes(StandardCharsets.UTF_8)));
+      lenient().when(response.getEntity()).thenReturn(entity);
+      return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
+    }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      call.run();
+    }
+    ClassicHttpRequest request = captor.getValue();
+    assertEquals("Bearer " + HTTP_PROJECT_ID + ":" + HTTP_MGMT_KEY,
+        request.getFirstHeader("Authorization").getValue());
+    return request;
+  }
+
+  private static Map<?, ?> requestBody(ClassicHttpRequest request) throws IOException {
+    ByteArrayOutputStream bs = new ByteArrayOutputStream();
+    request.getEntity().writeTo(bs);
+    return new ObjectMapper().readValue(bs.toByteArray(), Map.class);
+  }
+
+  private static void assertInvalid(String name, Executable call) {
+    ServerCommonException thrown = assertThrows(ServerCommonException.class, call);
+    assertEquals("The " + name + " argument is invalid", thrown.getMessage());
+  }
+
+  private static final String CHECK_RESPONSE_JSON = "{\"schemaVersion\":\"v-abc-123\",\"tuples\":[{\"allowed\":true,"
+      + "\"tuple\":{\"resource\":\"doc1\",\"resourceType\":\"doc\",\"relation\":\"viewer\",\"target\":\"user1\","
+      + "\"targetType\":\"user\"},\"info\":{\"direct\":true,\"conditional\":true,\"missingContext\":[\"ip\"],"
+      + "\"conditionalErr\":\"err\",\"factUsed\":true,\"trueConditions\":[1,2],\"falseConditions\":[3],"
+      + "\"error\":{\"status\":400,\"message\":\"m\"},"
+      + "\"path\":{\"steps\":[{\"stepType\":\"RELATION\",\"permission\":\"view\",\"tuple\":{\"resource\":\"doc1\","
+      + "\"resourceType\":\"doc\",\"relation\":\"owner\",\"target\":\"user1\",\"targetType\":\"user\"},"
+      + "\"subPaths\":[{\"steps\":[{\"stepType\":\"SOMETHING_NEW\"}]}]}]}}}],\"unknownField\":1}";
+
+  @Test
+  void testCheckWithOptions() throws Exception {
+    FGARelation relation = new FGARelation("doc1", "doc", "viewer", "user1", "user");
+    Map<String, Object> context = new HashMap<>();
+    context.put("ip", "1.2.3.4");
+    FGACheckOptions options = FGACheckOptions.builder().computePaths(true).listConditions(true).build();
+    AtomicReference<List<FGACheckResult>> results = new AtomicReference<>();
+
+    ClassicHttpRequest request = captureRequest(CHECK_RESPONSE_JSON,
+        () -> results.set(httpService().check(Arrays.asList(relation), context, options)));
+
+    assertEquals("POST", request.getMethod());
+    assertEquals("https://api.descope.com/v1/mgmt/fga/check", request.getUri().toString());
+    Map<?, ?> body = requestBody(request);
+    assertEquals(Arrays.asList(mapOf("resource", "doc1", "resourceType", "doc", "relation", "viewer",
+        "target", "user1", "targetType", "user")), body.get("tuples"));
+    assertEquals(context, body.get("context"));
+    assertEquals(true, body.get("computePaths"));
+    assertEquals(true, body.get("listConditions"));
+    assertFalse(body.containsKey("checkTuples"));
+
+    FGACheckResult result = results.get().get(0);
+    assertTrue(result.isAllowed());
+    assertEquals(relation, result.getRelation());
+    FGACheckInfo info = result.getInfo();
+    assertTrue(info.isDirect());
+    assertTrue(info.isConditional());
+    assertTrue(info.isFactUsed());
+    assertEquals(Arrays.asList("ip"), info.getMissingContext());
+    assertEquals("err", info.getConditionalErr());
+    assertEquals(Arrays.asList(1, 2), info.getTrueConditions());
+    assertEquals(Arrays.asList(3), info.getFalseConditions());
+    assertEquals("v-abc-123", info.getSchemaVersion());
+    FGACheckPathStep step = info.getPath().getSteps().get(0);
+    assertEquals(FGACheckPathStepType.RELATION, step.getStepType());
+    assertEquals("view", step.getPermission());
+    assertEquals(new FGARelation("doc1", "doc", "owner", "user1", "user"), step.getTuple());
+    assertEquals("SOMETHING_NEW", step.getSubPaths().get(0).getSteps().get(0).getStepType().getValue());
+  }
+
+  @Test
+  void testCheck_OptionsNotSentWhenOff() throws Exception {
+    FGARelation relation = new FGARelation("doc1", "doc", "viewer", "user1", "user");
+    ClassicHttpRequest request = captureRequest("{\"tuples\":[{\"allowed\":true}]}",
+        () -> httpService().check(Arrays.asList(relation), null, new FGACheckOptions()));
+    Map<?, ?> body = requestBody(request);
+    assertEquals(Collections.singleton("tuples"), body.keySet());
+
+    AtomicReference<List<FGACheckResult>> results = new AtomicReference<>();
+    request = captureRequest("{\"tuples\":[{\"allowed\":true}]}",
+        () -> results.set(httpService().check(Arrays.asList(relation))));
+    assertEquals(Collections.singleton("tuples"), requestBody(request).keySet());
+    assertNull(results.get().get(0).getInfo().getSchemaVersion());
+  }
+
+  @Test
+  void testCheckTuples() throws Exception {
+    FGAService service = httpService();
+    assertInvalid("check tuples list", () -> service.checkTuples(null, null, null));
+    assertInvalid("check tuples list", () -> service.checkTuples(Collections.emptyList(), null, null));
+
+    FGARelation relation = new FGARelation("doc1", "doc", "viewer", "user1", "user");
+    Map<String, Object> tupleContext = new HashMap<>();
+    tupleContext.put("ip", "5.6.7.8");
+    Map<String, Object> context = new HashMap<>();
+    context.put("ip", "1.2.3.4");
+    List<FGACheckTuple> checkTuples = Arrays.asList(new FGACheckTuple(relation, tupleContext));
+    AtomicReference<List<FGACheckResult>> results = new AtomicReference<>();
+
+    ClassicHttpRequest request = captureRequest(CHECK_RESPONSE_JSON, () -> results.set(service.checkTuples(
+        checkTuples, context, FGACheckOptions.builder().listConditions(true).build())));
+
+    assertEquals("POST", request.getMethod());
+    assertEquals("https://api.descope.com/v1/mgmt/fga/check", request.getUri().toString());
+    Map<?, ?> body = requestBody(request);
+    assertEquals(Arrays.asList(mapOf("tuple", mapOf("resource", "doc1", "resourceType", "doc",
+        "relation", "viewer", "target", "user1", "targetType", "user"), "context", tupleContext)),
+        body.get("checkTuples"));
+    assertEquals(context, body.get("context"));
+    assertEquals(true, body.get("listConditions"));
+    assertFalse(body.containsKey("tuples"));
+    assertFalse(body.containsKey("computePaths"));
+
+    assertTrue(results.get().get(0).isAllowed());
+    assertEquals("v-abc-123", results.get().get(0).getInfo().getSchemaVersion());
+  }
+
+  @Test
+  void testDeleteAllRelations() throws Exception {
+    ClassicHttpRequest request = captureRequest("{}", () -> httpService().deleteAllRelations());
+    assertEquals("DELETE", request.getMethod());
+    assertEquals("https://api.descope.com/v1/mgmt/fga/relations", request.getUri().toString());
+  }
+
+  private static final String MAPPABLE_RESOURCES_JSON = "[{\"type\":\"doc\",\"resources\":[{\"resource\":\"doc1\","
+      + "\"displayName\":\"Doc 1\"}]}]";
+
+  private static void assertMappableResources(List<FGAMappableResources> resources) {
+    assertEquals(1, resources.size());
+    assertEquals("doc", resources.get(0).getType());
+    assertEquals(new FGAMappableResource("doc1", "Doc 1"), resources.get(0).getResources().get(0));
+  }
+
+  @Test
+  void testLoadMappableSchema() throws Exception {
+    FGAService service = httpService();
+    assertInvalid("tenantId", () -> service.loadMappableSchema(null));
+    assertInvalid("tenantId", () -> service.loadMappableSchema("", 10L));
+
+    String json = "{\"schema\":{\"name\":\"s\",\"namespaces\":[{\"name\":\"doc\",\"relationDefinitions\":[{"
+        + "\"name\":\"viewer\",\"complexDefinition\":{\"nType\":\"union\",\"children\":[{\"nType\":\"child\","
+        + "\"expression\":{\"neType\":\"self\",\"relationDefinition\":\"rd\",\"relationDefinitionNamespace\":\"rdn\","
+        + "\"targetRelationDefinition\":\"trd\",\"targetRelationDefinitionNamespace\":\"trdn\"}}]}}]}],"
+        + "\"conditions\":[{\"name\":\"c\",\"params\":[{\"name\":\"ip\",\"type\":\"string\"}],\"expression\":\"e\","
+        + "\"builtin\":true,\"checkedExpr\":\"ce\",\"id\":7}]},\"mappableResources\":" + MAPPABLE_RESOURCES_JSON + "}";
+    AtomicReference<FGAMappableSchema> result = new AtomicReference<>();
+
+    ClassicHttpRequest request = captureRequest(json, () -> result.set(service.loadMappableSchema("t1", 10L)));
+
+    assertEquals("GET", request.getMethod());
+    assertEquals("/v1/mgmt/fga/mappable/schema", request.getUri().getPath());
+    String query = request.getUri().getRawQuery();
+    assertTrue(query.contains("tenantId=t1"));
+    assertTrue(query.contains("resourcesLimit=10"));
+
+    FGASchemaDefinition schema = result.get().getSchema();
+    assertEquals("s", schema.getName());
+    FGARelationDefinition rd = schema.getNamespaces().get(0).getRelationDefinitions().get(0);
+    assertEquals("doc", schema.getNamespaces().get(0).getName());
+    assertEquals("viewer", rd.getName());
+    assertEquals("union", rd.getComplexDefinition().getNType());
+    FGANode child = rd.getComplexDefinition().getChildren().get(0);
+    assertEquals("child", child.getNType());
+    assertEquals(new FGANodeExpression("self", "rd", "rdn", "trd", "trdn"), child.getExpression());
+    FGACondition condition = schema.getConditions().get(0);
+    assertEquals("c", condition.getName());
+    assertEquals(new FGAConditionParam("ip", "string"), condition.getParams().get(0));
+    assertEquals("e", condition.getExpression());
+    assertTrue(condition.isBuiltin());
+    assertEquals("ce", condition.getCheckedExpr());
+    assertEquals(Integer.valueOf(7), condition.getId());
+    assertMappableResources(result.get().getMappableResources());
+
+    request = captureRequest("{}", () -> service.loadMappableSchema("t1"));
+    assertEquals("tenantId=t1", request.getUri().getRawQuery());
+  }
+
+  @Test
+  void testSearchMappableResources() throws Exception {
+    FGAService service = httpService();
+    assertInvalid("tenantId", () -> service.searchMappableResources(null, null, null));
+    assertInvalid("tenantId", () -> service.searchMappableResources(" ", null, 5L));
+
+    List<FGAMappableResourceQuery> queries = Arrays.asList(new FGAMappableResourceQuery("doc", Arrays.asList("do")));
+    AtomicReference<List<FGAMappableResources>> result = new AtomicReference<>();
+
+    ClassicHttpRequest request = captureRequest("{\"mappableResources\":" + MAPPABLE_RESOURCES_JSON + "}",
+        () -> result.set(service.searchMappableResources("t1", queries, 5L)));
+
+    assertEquals("POST", request.getMethod());
+    assertEquals("https://api.descope.com/v1/mgmt/fga/mappable/resources", request.getUri().toString());
+    assertEquals(mapOf("tenantId", "t1", "resourcesQueries",
+        Arrays.asList(mapOf("type", "doc", "queries", Arrays.asList("do"))), "resourcesLimit", "5"),
+        requestBody(request));
+    assertMappableResources(result.get());
+
+    request = captureRequest("{}", () -> result.set(service.searchMappableResources("t1", null, null)));
+    assertEquals(mapOf("tenantId", "t1"), requestBody(request));
+    assertTrue(result.get().isEmpty());
   }
 
   @RetryingTest(value = 3, suspendForMs = 30000, onExceptions = RateLimitExceededException.class)
