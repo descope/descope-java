@@ -20,7 +20,6 @@ import java.util.Set;
 import java.util.function.Supplier;
 import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
-import org.apache.commons.io.IOUtils;
 import org.apache.commons.io.input.TeeInputStream;
 import org.apache.commons.lang3.StringUtils;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
@@ -155,7 +154,6 @@ abstract class AbstractProxyImpl {
                 }
                 if (voidSuccess) {
                   // google.protobuf.Empty may come back as an empty body or {}
-                  IOUtils.consume(tee);
                   return null;
                 }
                 try {
