@@ -144,9 +144,25 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
     if (StringUtils.isNotBlank(jwtResponse.getRefreshJwt())) {
       refreshToken = validateAndCreateToken(jwtResponse.getRefreshJwt());
     }
-    return new AuthenticationInfo(
+    AuthenticationInfo authenticationInfo = new AuthenticationInfo(
         sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
         jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly());
+    authenticationInfo.setCookieDomain(jwtResponse.getCookieDomain());
+    authenticationInfo.setCookiePath(jwtResponse.getCookiePath());
+    authenticationInfo.setCookieMaxAge(jwtResponse.getCookieMaxAge());
+    authenticationInfo.setCookieExpiration(jwtResponse.getCookieExpiration());
+    authenticationInfo.setCookieName(jwtResponse.getCookieName());
+    authenticationInfo.setSessionCookieName(jwtResponse.getSessionCookieName());
+    authenticationInfo.setSessionCookieDomain(jwtResponse.getSessionCookieDomain());
+    authenticationInfo.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
+    authenticationInfo.setExternalToken(jwtResponse.getExternalToken());
+    authenticationInfo.setTenantSSOID(jwtResponse.getTenantSSOID());
+    authenticationInfo.setTrustedDeviceJwt(jwtResponse.getTrustedDeviceJwt());
+    authenticationInfo.setUnsavedSSO(jwtResponse.getUnsavedSSO());
+    authenticationInfo.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
+    authenticationInfo.setUserCreationDeferred(jwtResponse.getUserCreationDeferred());
+    authenticationInfo.setExternalPasskey(jwtResponse.getExternalPasskey());
+    return authenticationInfo;
   }
 
   @SuppressWarnings("unchecked")

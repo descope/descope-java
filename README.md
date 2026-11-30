@@ -75,9 +75,10 @@ These sections show how to use the SDK to perform various authentication/authori
 5. [SSO/SAML](#ssosaml)
 6. [TOTP Authentication](#totp-authentication)
 7. [Passwords](#passwords)
-8. [Session Validation](#session-validation)
-9. [Roles & Permission Validation](#roles--permission-validation)
-10. [Logging Out](#logging-out)
+8. [WebAuthn (Passkeys)](#webauthn-passkeys)
+9. [Session Validation](#session-validation)
+10. [Roles & Permission Validation](#roles--permission-validation)
+11. [Logging Out](#logging-out)
 
 ## Management Functions
 
@@ -495,6 +496,60 @@ try {
 }
 
 ```
+
+### WebAuthn (Passkeys)
+
+The server side of a WebAuthn ceremony has two steps: a start call returns a transaction ID and the options to pass
+to the browser's `navigator.credentials.create` or `navigator.credentials.get`, and a finish call sends back the
+browser's response. `origin` is the page's `document.location.origin`.
+
+```java
+WebAuthnService ws = descopeClient.getAuthenticationServices().getWebAuthnService();
+
+// Optional: tune the browser ceremony. Every field is optional
+PasskeyOptions passkeyOptions = PasskeyOptions.builder()
+    .authenticatorSelection(PasskeyAuthenticatorSelection.builder()
+        .authenticatorAttachment(PasskeyAuthenticatorAttachment.PLATFORM)
+        .residentKey(PasskeyResidentKey.REQUIRED)
+        .userVerification(PasskeyUserVerification.REQUIRED)
+        .build())
+    .attestation(PasskeyAttestation.NONE)
+    .userVerification(PasskeyUserVerification.PREFERRED)
+    .build();
+
+try {
+    // Sign up a new user
+    WebAuthnTransactionResponse start = ws.signUpStart(loginId, user, origin);
+    // Or with sign up options, passkey options and a label for the new passkey
+    start = ws.signUpStart(loginId, user, origin, SignUpOptions.builder().build(), passkeyOptions, "My laptop");
+    // Pass start.getOptions() to navigator.credentials.create, then send back its response
+    AuthenticationInfo info = ws.signUpFinish(new WebAuthnFinishRequest(start.getTransactionId(), browserResponse));
+
+    // Sign in an existing user. The refresh token is needed only for step-up or MFA login options
+    start = ws.signInStart(loginId, origin, null, null);
+    start = ws.signInStart(loginId, origin, refreshToken, LoginOptions.builder().mfa(true).build(), passkeyOptions);
+    // Pass start.getOptions() to navigator.credentials.get, then send back its response
+    info = ws.signInFinish(new WebAuthnFinishRequest(start.getTransactionId(), browserResponse));
+
+    // Sign in, or sign up when the user doesn't exist. start.isCreate() says which finish call to use
+    start = ws.signUpOrInStart(loginId, origin);
+    start = ws.signUpOrInStart(loginId, origin, null, null, "<sso-app-id>", passkeyOptions, "My laptop");
+
+    // Add a passkey to a signed-in user
+    start = ws.updateUserDeviceStart(loginId, origin, refreshToken);
+    ws.updateUserDeviceFinish(new WebAuthnFinishRequest(start.getTransactionId(), browserResponse));
+
+    // Or add it with mfa, and get one session that merges the user's earlier factors with the new passkey
+    start = ws.updateUserDeviceStart(loginId, origin, refreshToken, passkeyOptions, true, "My laptop");
+    info = ws.updateUserDeviceFinishWithSession(new WebAuthnFinishRequest(start.getTransactionId(), browserResponse));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+The returned `AuthenticationInfo` also carries the cookie settings and other details the server returned, such as
+`getCookieDomain()`, `getCookiePath()`, `getCookieMaxAge()`, `getCookieExpiration()` and `getTenantSSOID()`.
 
 ### Session Validation
 
