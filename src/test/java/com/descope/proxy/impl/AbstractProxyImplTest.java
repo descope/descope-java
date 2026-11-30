@@ -14,6 +14,7 @@ import com.descope.exception.DescopeException;
 import com.descope.exception.ErrorCode;
 import com.descope.exception.UserConflictException;
 import com.descope.model.client.SdkInfo;
+import com.descope.model.webauthn.WebAuthnUpdateFinishResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
@@ -272,6 +273,18 @@ class AbstractProxyImplTest {
       // Non-Void return type, so an empty body must still fail
       assertThrows(DescopeException.class,
           () -> proxy.post(URI.create("http://localhost/test"), null, Map.class));
+    }
+  }
+
+  @Test
+  void testWebAuthnUpdateFinishEmptyObjectHasNoJwt() throws IOException {
+    final CloseableHttpClient mockClient = clientReturning(successResponse("{}"), null);
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
+      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      final WebAuthnUpdateFinishResponse res =
+          proxy.post(URI.create("http://localhost/test"), null, WebAuthnUpdateFinishResponse.class);
+      assertNull(res.getJwt());
     }
   }
 

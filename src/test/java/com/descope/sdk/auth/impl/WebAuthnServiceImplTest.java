@@ -502,7 +502,7 @@ public class WebAuthnServiceImplTest {
   void testSignInFinishReturnsAllResponseFields() {
     WebAuthnService service = serviceWithAuthManagementKey();
     Captured captured = new Captured();
-    AuthenticationInfo info = runCaptured(fullJwtResponse(), captured,
+    final AuthenticationInfo info = runCaptured(fullJwtResponse(), captured,
         () -> service.signInFinish(new WebAuthnFinishRequest("t1", "r")));
     assertEquals("/v1/auth/webauthn/signin/finish", captured.uri.getPath());
     assertEquals("Bearer " + AUTH_PROJECT_ID + ":" + AUTH_MANAGEMENT_KEY, captured.header);
@@ -524,7 +524,7 @@ public class WebAuthnServiceImplTest {
   void testUpdateUserDeviceFinishWithSession() {
     WebAuthnService service = serviceWithAuthManagementKey();
     Captured captured = new Captured();
-    AuthenticationInfo info = runCaptured(new WebAuthnUpdateFinishResponse(fullJwtResponse()), captured,
+    final AuthenticationInfo info = runCaptured(new WebAuthnUpdateFinishResponse(fullJwtResponse()), captured,
         () -> service.updateUserDeviceFinishWithSession(new WebAuthnFinishRequest("t1", "r")));
     assertEquals("/v1/auth/webauthn/update/finish", captured.uri.getPath());
     assertEquals("Bearer " + AUTH_PROJECT_ID + ":" + AUTH_MANAGEMENT_KEY, captured.header);
