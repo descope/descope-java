@@ -311,6 +311,11 @@ public class Routes {
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
     public static final String MANAGEMENT_DESCOPER_LIST_LINK = "/v1/mgmt/descoper/list";
 
+    // Management Key
+    public static final String MANAGEMENT_MANAGEMENT_KEY_LINK = "/v1/mgmt/managementkey";
+    public static final String MANAGEMENT_MANAGEMENT_KEY_DELETE_LINK = "/v1/mgmt/managementkey/delete";
+    public static final String MANAGEMENT_MANAGEMENT_KEY_SEARCH_LINK = "/v1/mgmt/managementkey/search";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 

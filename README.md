@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage Management Keys](#manage-management-keys)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -2186,6 +2187,69 @@ try {
 try {
     DescopersResponse res = ds.listDescopers();
     // res.getDescopers(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### Manage Management Keys
+
+You can create, load, update, delete and search management keys using another management key:
+
+```java
+ManagementKeyService mks = descopeClient.getManagementServices().getManagementKeyService();
+
+// Create a management key. Only one kind of roles is granted:
+// company roles, otherwise project roles, otherwise tag roles.
+try {
+    ManagementKeyCreateResponse res = mks.createManagementKey("my-key",
+        ManagementKeyReBac.builder()
+            .projectRoles(Arrays.asList(ManagementKeyProjectRole.builder()
+                .projectIds(Arrays.asList("project-id"))
+                .roles(Arrays.asList("role-name"))
+                .build()))
+            .build(),
+        ManagementKeyCreateOptions.builder() // optional, can be null
+            .description("my key")
+            .expiresIn(3600L) // seconds
+            .permittedIps(Arrays.asList("10.0.0.0/8"))
+            .build());
+    // res.getCleartext() is the key's secret, returned only once; res.getKey()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a management key by ID
+try {
+    ManagementKey key = mks.loadManagementKey("key-id");
+    // key.getName(), key.getStatus(), key.getReBac(), key.getExpireTime()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a management key. Every field is reset when not provided,
+// except reBac, which keeps the key's current roles when null.
+try {
+    ManagementKey key = mks.updateManagementKey("key-id", "my-key", "my key", ManagementKeyStatus.INACTIVE,
+        ManagementKeyUpdateOptions.builder()
+            .permittedIps(Arrays.asList("10.0.0.0/8"))
+            .reBac(ManagementKeyReBac.builder().companyRoles(Arrays.asList("role-name")).build())
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete management keys. This action is irreversible.
+try {
+    int deleted = mks.deleteManagementKeys(Arrays.asList("key-id-1", "key-id-2"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Search all management keys
+try {
+    List<ManagementKey> keys = mks.searchManagementKeys();
 } catch (DescopeException de) {
     // Handle the error
 }
