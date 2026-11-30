@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Analytics](#analytics)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -1555,6 +1556,29 @@ try {
             .name("My Audit Webhook")
             .url("https://my-app.com/audit-hook")
             .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+### Analytics
+
+You can search analytics, the summarized audit data, grouped by time period and by the fields you choose. Analytics search is limited to the last 12 months.
+
+```java
+AnalyticsService ans = descopeClient.getManagementServices().getAnalyticsService();
+// Count successful logins per day and method in the last 30 days
+try {
+    AnalyticsSearchResponse resp = ans.search(AnalyticsSearchRequest.builder()
+            .from(Instant.now().minus(Duration.ofDays(30)))
+            .to(Instant.now())
+            .actions(Arrays.asList("LoginSucceed"))
+            .groupByMethod(true)
+            .groupByCreated(AnalyticsGroupByCreated.DAY)
+            .build());
+    for (AnalyticRecord r : resp.getAnalytics()) {
+        // r.getCreated(), r.getMethod(), r.getCnt()
+    }
 } catch (DescopeException de) {
     // Handle the error
 }
