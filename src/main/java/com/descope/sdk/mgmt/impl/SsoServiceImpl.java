@@ -1,5 +1,6 @@
 package com.descope.sdk.mgmt.impl;
 
+import static com.descope.literals.Routes.ManagementEndPoints.SSO_CONFIGURE_AUTH_TYPE_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.SSO_CONFIGURE_MAPPING_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.SSO_CONFIGURE_METADATA_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.SSO_CONFIGURE_OIDC_SETTINGS_LINK;
@@ -10,10 +11,14 @@ import static com.descope.literals.Routes.ManagementEndPoints.SSO_DELETE_SETTING
 import static com.descope.literals.Routes.ManagementEndPoints.SSO_GET_ALL_SETTINGS_V2_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.SSO_GET_SETTINGS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.SSO_GET_SETTINGS_V2_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.SSO_NEW_SETTINGS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.SSO_RECALCULATE_MAPPINGS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.SSO_REDIRECT_URL_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.SSO_XAA_ALL_SETTINGS_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.SSO_XAA_SETTINGS_LINK;
 import static com.descope.utils.CollectionUtils.mapOf;
 
+import com.descope.enums.TenantAuthType;
 import com.descope.exception.DescopeException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.client.Client;
@@ -25,11 +30,17 @@ import com.descope.model.sso.SSOSAMLSettings;
 import com.descope.model.sso.SSOSAMLSettingsByMetadata;
 import com.descope.model.sso.SSOSettingsResponse;
 import com.descope.model.sso.SSOTenantSettingsResponse;
+import com.descope.model.sso.XAAAllSettingsResponse;
+import com.descope.model.sso.XAASettings;
+import com.descope.model.sso.XAASettingsResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.sdk.mgmt.SsoService;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import lombok.AllArgsConstructor;
+import lombok.Getter;
 import org.apache.commons.lang3.StringUtils;
 
 class SsoServiceImpl extends ManagementsBase implements SsoService {
@@ -69,6 +80,12 @@ class SsoServiceImpl extends ManagementsBase implements SsoService {
   @Override
   public void configureSAMLSettings(String tenantId, SSOSAMLSettings settings, String redirectUrl, List<String> domains)
       throws DescopeException {
+    configureSAMLSettings(tenantId, settings, redirectUrl, domains, null);
+  }
+
+  @Override
+  public void configureSAMLSettings(String tenantId, SSOSAMLSettings settings, String redirectUrl, List<String> domains,
+      String ssoId) throws DescopeException {
     if (StringUtils.isBlank(tenantId)) {
       throw ServerCommonException.invalidArgument("TenantId");
     }
@@ -86,6 +103,9 @@ class SsoServiceImpl extends ManagementsBase implements SsoService {
     }
     Map<String, Object> req = mapOf("tenantId", tenantId, "redirectUrl", redirectUrl, "domains", domains,
         "settings", settings);
+    if (StringUtils.isNotBlank(ssoId)) {
+      req.put("ssoId", ssoId);
+    }
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(getUri(SSO_CONFIGURE_SAML_SETTINGS_LINK), req, Void.class);
   }
@@ -93,6 +113,12 @@ class SsoServiceImpl extends ManagementsBase implements SsoService {
   @Override
   public void configureSAMLSettingsByMetadata(String tenantId, SSOSAMLSettingsByMetadata settings, String redirectUrl,
       List<String> domains) throws DescopeException {
+    configureSAMLSettingsByMetadata(tenantId, settings, redirectUrl, domains, null);
+  }
+
+  @Override
+  public void configureSAMLSettingsByMetadata(String tenantId, SSOSAMLSettingsByMetadata settings, String redirectUrl,
+      List<String> domains, String ssoId) throws DescopeException {
     if (StringUtils.isBlank(tenantId)) {
       throw ServerCommonException.invalidArgument("TenantId");
     }
@@ -104,12 +130,21 @@ class SsoServiceImpl extends ManagementsBase implements SsoService {
     }
     Map<String, Object> req = mapOf("tenantId", tenantId, "redirectUrl", redirectUrl, "domains", domains,
         "settings", settings);
+    if (StringUtils.isNotBlank(ssoId)) {
+      req.put("ssoId", ssoId);
+    }
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(getUri(SSO_CONFIGURE_SAML_SETTINGS_BY_MD_LINK), req, Void.class);    
   }
 
   @Override
   public void configureOIDCSettings(String tenantId, SSOOIDCSettings settings, List<String> domains)
+      throws DescopeException {
+    configureOIDCSettings(tenantId, settings, domains, null);
+  }
+
+  @Override
+  public void configureOIDCSettings(String tenantId, SSOOIDCSettings settings, List<String> domains, String ssoId)
       throws DescopeException {
     if (StringUtils.isBlank(tenantId)) {
       throw ServerCommonException.invalidArgument("TenantId");
@@ -118,16 +153,27 @@ class SsoServiceImpl extends ManagementsBase implements SsoService {
       throw ServerCommonException.invalidArgument("settings");
     }
     Map<String, Object> req = mapOf("tenantId", tenantId, "domains", domains, "settings", settings);
+    if (StringUtils.isNotBlank(ssoId)) {
+      req.put("ssoId", ssoId);
+    }
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(getUri(SSO_CONFIGURE_OIDC_SETTINGS_LINK), req, Void.class);        
   }
 
   @Override
   public void deleteSettings(String tenantId) throws DescopeException {
+    deleteSettings(tenantId, null);
+  }
+
+  @Override
+  public void deleteSettings(String tenantId, String ssoId) throws DescopeException {
     if (StringUtils.isBlank(tenantId)) {
       throw ServerCommonException.invalidArgument("TenantId");
     }
     Map<String, String> request = mapOf("tenantId", tenantId);
+    if (StringUtils.isNotBlank(ssoId)) {
+      request.put("ssoId", ssoId);
+    }
     ApiProxy apiProxy = getApiProxy();
     apiProxy.delete(getQueryParamUri(SSO_DELETE_SETTINGS_LINK, request), null, Void.class);
   }
@@ -158,6 +204,98 @@ class SsoServiceImpl extends ManagementsBase implements SsoService {
     }
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(getUri(SSO_RECALCULATE_MAPPINGS_LINK), req, Void.class);
+  }
+
+  @Override
+  public void configureAuthType(String tenantId, TenantAuthType authType, String ssoId) throws DescopeException {
+    if (StringUtils.isBlank(tenantId)) {
+      throw ServerCommonException.invalidArgument("TenantId");
+    }
+    if (authType == null) {
+      throw ServerCommonException.invalidArgument("authType");
+    }
+    Map<String, Object> req = mapOf("tenantId", tenantId, "authType", authType.getValue());
+    if (StringUtils.isNotBlank(ssoId)) {
+      req.put("ssoId", ssoId);
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(SSO_CONFIGURE_AUTH_TYPE_LINK), req, Void.class);
+  }
+
+  @Override
+  public SSOTenantSettingsResponse newSettings(String tenantId, String ssoId, String displayName)
+      throws DescopeException {
+    if (StringUtils.isBlank(tenantId)) {
+      throw ServerCommonException.invalidArgument("TenantId");
+    }
+    if (StringUtils.isBlank(displayName)) {
+      throw ServerCommonException.invalidArgument("displayName");
+    }
+    Map<String, Object> req = mapOf("tenantId", tenantId, "displayName", displayName);
+    if (StringUtils.isNotBlank(ssoId)) {
+      req.put("ssoId", ssoId);
+    }
+    ApiProxy apiProxy = getApiProxy();
+    return apiProxy.post(getUri(SSO_NEW_SETTINGS_LINK), req, SSOTenantSettingsResponse.class);
+  }
+
+  @Override
+  public XAASettingsResponse loadXAASettings(String tenantId, String ssoId) throws DescopeException {
+    if (StringUtils.isBlank(tenantId)) {
+      throw ServerCommonException.invalidArgument("TenantId");
+    }
+    Map<String, String> params = mapOf("tenantId", tenantId);
+    if (StringUtils.isNotBlank(ssoId)) {
+      params.put("ssoId", ssoId);
+    }
+    ApiProxy apiProxy = getApiProxy();
+    return apiProxy.get(getQueryParamUri(SSO_XAA_SETTINGS_LINK, params), XAASettingsResponse.class);
+  }
+
+  @Override
+  public List<XAASettingsResponse> loadAllXAASettings(String tenantId) throws DescopeException {
+    if (StringUtils.isBlank(tenantId)) {
+      throw ServerCommonException.invalidArgument("TenantId");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    XAAAllSettingsResponse res = apiProxy.get(getQueryParamUri(SSO_XAA_ALL_SETTINGS_LINK,
+        mapOf("tenantId", tenantId)), XAAAllSettingsResponse.class);
+    return res == null ? null : res.getXaaSettings();
+  }
+
+  @Override
+  public void configureXAASettings(String tenantId, XAASettings settings, String ssoId) throws DescopeException {
+    if (StringUtils.isBlank(tenantId)) {
+      throw ServerCommonException.invalidArgument("TenantId");
+    }
+    if (settings == null) {
+      throw ServerCommonException.invalidArgument("settings");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(SSO_XAA_SETTINGS_LINK),
+        new XAASettingsRequest(tenantId, StringUtils.isNotBlank(ssoId) ? ssoId : null, settings), Void.class);
+  }
+
+  @Override
+  public void deleteXAASettings(String tenantId, String ssoId) throws DescopeException {
+    if (StringUtils.isBlank(tenantId)) {
+      throw ServerCommonException.invalidArgument("TenantId");
+    }
+    Map<String, String> params = mapOf("tenantId", tenantId);
+    if (StringUtils.isNotBlank(ssoId)) {
+      params.put("ssoId", ssoId);
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.delete(getQueryParamUri(SSO_XAA_SETTINGS_LINK, params), null, Void.class);
+  }
+
+  @Getter
+  @AllArgsConstructor
+  private static class XAASettingsRequest {
+    private final String tenantId;
+    private final String ssoId;
+    @JsonUnwrapped
+    private final XAASettings settings;
   }
 
   // DEPRECATED METHODS

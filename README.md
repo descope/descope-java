@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage SSO Applications](#manage-sso-applications)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -1153,6 +1154,151 @@ try {
 // Recalculate the role/attribute mappings for a tenant's SSO configuration
 try {
     ss.recalculateSSOMappings(tenantId, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+A tenant can have several SSO configurations. The configure and delete methods above take an optional `ssoId` as their last argument to work on one of them; without it they work on the tenant's default configuration.
+
+```java
+// Create a new SSO configuration for a tenant. The ssoId is optional and generated when empty.
+try {
+    SSOTenantSettingsResponse created = ss.newSettings(tenantId, "sso-config-id", "My SSO Configuration");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Configure or delete the settings of a specific SSO configuration
+try {
+    ss.configureOIDCSettings(tenantId, oidcSettings, domains, "sso-config-id");
+    ss.configureSAMLSettings(tenantId, manualSettings, redirectUrl, domains, "sso-config-id");
+    ss.configureSAMLSettingsByMetadata(tenantId, metadataSettings, redirectUrl, domains, "sso-config-id");
+    ss.deleteSettings(tenantId, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Set the authentication type of an SSO configuration without changing its stored settings.
+// NONE disables it until it is set back to SAML or OIDC.
+try {
+    ss.configureAuthType(tenantId, TenantAuthType.NONE, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+#### Cross-App Access (XAA)
+
+Each SSO configuration can trust identity providers for Cross-App Access (ID-JAG). Pass `null` as the `ssoId` for the tenant's default configuration.
+
+```java
+// Configure the Cross-App Access settings of an SSO configuration
+XAASettings xaaSettings = XAASettings.builder()
+    .enabled(true)
+    .settings(JWTBearerSettings.builder()
+        .issuers(Collections.singletonMap("https://idp.com", JWTBearerIssuerSettings.builder()
+            .jwksUri("https://idp.com/jwks")
+            .signAlgorithm(JWTBearerSignAlgorithm.RS256)
+            .jitDisabled(true) // Optional - only sign in users who already exist
+            .build()))
+        .build())
+    // Shared with the configuration's SAML, OIDC and SCIM settings
+    .roleMappings(Arrays.asList(new RoleMapping(Arrays.asList("IdP Group"), "Tenant Role")))
+    .build();
+try {
+    ss.configureXAASettings(tenantId, xaaSettings, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load the Cross-App Access settings of one SSO configuration, or of all of them
+try {
+    XAASettingsResponse xaa = ss.loadXAASettings(tenantId, "sso-config-id");
+    String audience = xaa.getAudience(); // The audience a requesting app must present in its ID-JAG token
+    List<XAASettingsResponse> allXaa = ss.loadAllXAASettings(tenantId);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete the Cross-App Access settings of an SSO configuration
+try {
+    ss.deleteXAASettings(tenantId, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+### Manage SSO Applications
+
+You can manage the SSO applications Descope serves as an identity provider.
+
+```java
+SsoApplicationService sas = descopeClient.getManagementServices().getSsoApplicationService();
+
+// Create an OIDC application. Every field but the name is optional.
+try {
+    String appId = sas.createOIDCApplication(OIDCApplicationRequest.builder()
+        .name("My OIDC App")
+        .loginPageUrl("https://my-app.com/login")
+        .clientType(SSOAppClientType.CONFIDENTIAL)
+        .approvedRedirectUrls(Arrays.asList("https://my-app.com/callback"))
+        .defaultAudience(SSOAppAudience.CLIENT_ID)
+        .logoutPropagation(SSOAppLogoutPropagation.ALL_APPS)
+        .customAttributes(Collections.singletonMap("department", "Engineering"))
+        .assignedRoleIds(Arrays.asList("role-id"))
+        .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create a SAML application with single logout
+try {
+    String appId = sas.createSAMLApplication(SAMLApplicationRequest.builder()
+        .name("My SAML App")
+        .loginPageUrl("https://my-app.com/login")
+        .useMetadataInfo(true)
+        .metadataUrl("https://sp.com/metadata")
+        .defaultSignatureAlgorithm(SAMLSignatureAlgorithm.SHA256)
+        .singleLogoutEnabled(true)
+        .spSingleLogoutBinding(SAMLSingleLogoutBinding.REDIRECT)
+        .singleLogoutScope(SAMLSingleLogoutScope.SESSION)
+        .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create or update a WS-Federation application. An update replaces all its fields.
+WSFedApplicationRequest wsfedApp = WSFedApplicationRequest.builder()
+    .name("My WS-Fed App")
+    .loginPageUrl("https://my-app.com/login")
+    .realm("urn:my-app")
+    .replyUrl("https://my-app.com/wsfed")
+    .build();
+try {
+    String appId = sas.createWSFedApplication(wsfedApp);
+    wsfedApp.setId(appId);
+    sas.updateWSFedApplication(wsfedApp);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Manage named secrets of an application
+try {
+    SSOApplicationAddSecretResponse added = sas.addApplicationSecret("app-id", "secret-name", null); // never expires
+    String cleartext = added.getCleartext(); // Returned only once
+    String revealed = sas.getApplicationSecret("app-id", "secret-name");
+    List<SSOApplicationSecret> remaining = sas.revokeApplicationSecret("app-id", "secret-name");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Manage the custom attributes of SSO applications
+try {
+    List<SSOApplicationCustomAttribute> attributes = sas.createCustomAttributes(Arrays.asList(
+        SSOApplicationCustomAttribute.builder().name("department").type(1).displayName("Department").build()));
+    attributes = sas.loadCustomAttributes();
+    attributes = sas.deleteCustomAttributes(Arrays.asList("department"));
 } catch (DescopeException de) {
     // Handle the error
 }
