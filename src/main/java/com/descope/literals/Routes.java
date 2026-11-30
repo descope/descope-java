@@ -311,6 +311,10 @@ public class Routes {
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
     public static final String MANAGEMENT_DESCOPER_LIST_LINK = "/v1/mgmt/descoper/list";
 
+    // Session Classification
+    public static final String MANAGEMENT_SESSION_CLASSIFICATION_LINK = "/v1/mgmt/sessionclassification";
+    public static final String MANAGEMENT_SESSION_CLASSIFICATION_ALL_LINK = "/v1/mgmt/sessionclassification/all";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 
