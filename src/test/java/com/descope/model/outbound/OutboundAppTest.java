@@ -3,6 +3,9 @@ package com.descope.model.outbound;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.descope.enums.OutboundAppAccessType;
+import com.descope.enums.OutboundAppPrompt;
+import com.descope.enums.OutboundAppType;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;

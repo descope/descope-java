@@ -1,6 +1,5 @@
-package com.descope.model.outbound;
+package com.descope.enums;
 
-import com.descope.enums.OpenEnum;
 import com.fasterxml.jackson.annotation.JsonCreator;
 
 public final class OutboundAppPrompt extends OpenEnum {

@@ -1,5 +1,7 @@
 package com.descope.model.outbound;
 
+import com.descope.enums.OutboundAppAccessType;
+import com.descope.enums.OutboundAppPrompt;
 import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
