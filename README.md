@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage SCIM Keys](#manage-scim-keys)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -2186,6 +2187,64 @@ try {
 try {
     DescopersResponse res = ds.listDescopers();
     // res.getDescopers(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### Manage SCIM Keys
+
+You can create, rotate, load, revoke and activate the SCIM access keys of a tenant. Omitting the ssoId targets the
+tenant's default SSO configuration, not every configuration (except when loading keys).
+
+```java
+ScimService ss = descopeClient.getManagementServices().getScimService();
+
+// Create a SCIM access key. Existing SCIM keys for the same SSO configuration stay valid.
+try {
+    SCIMAccessKeyResponse res = ss.createKey(SCIMAccessKeyCreateRequest.builder()
+        .tenantId("tenant-id") // required
+        .ssoId("sso-id")
+        .name("My SCIM key")
+        .description("Provisioning from my identity provider")
+        .expireTime(0L) // epoch seconds; 0 or null means the key never expires
+        .build());
+    // Configure res.getCleartext() (returned only once) and res.getScimUrl() in the identity provider
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Rotate: create a new key and revoke the existing SCIM keys for the same SSO configuration
+try {
+    SCIMAccessKeyResponse res = ss.rotateKey(SCIMAccessKeyRotateRequest.builder()
+        .tenantId("tenant-id") // required
+        .ssoId("sso-id")
+        .revokeMode(ScimKeyRevokeMode.DEACTIVATE) // DELETE (the default) or DEACTIVATE
+        .build());
+    // res.getCleartext(), res.getScimUrl(), res.getRevokedKeyIds()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load the SCIM keys of a tenant; pass null as the ssoId to load them across every SSO configuration
+try {
+    List<SCIMAccessKey> keys = ss.loadKeys("tenant-id", "sso-id");
+    // keys.get(0).getKey(), keys.get(0).getSsoId()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Revoke every SCIM key of a tenant's SSO configuration. DEACTIVATE keeps them so they can be activated later.
+try {
+    List<String> revokedKeyIds = ss.revokeKeys("tenant-id", "sso-id", ScimKeyRevokeMode.DEACTIVATE);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Activate specific deactivated SCIM keys (up to 100)
+try {
+    List<String> activatedKeyIds = ss.activateKeys("tenant-id", "sso-id", Arrays.asList("key-id"));
 } catch (DescopeException de) {
     // Handle the error
 }

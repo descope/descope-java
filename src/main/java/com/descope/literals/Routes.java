@@ -311,6 +311,13 @@ public class Routes {
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
     public static final String MANAGEMENT_DESCOPER_LIST_LINK = "/v1/mgmt/descoper/list";
 
+    // SCIM
+    public static final String MANAGEMENT_SCIM_KEY_LINK = "/v1/mgmt/scim/key";
+    public static final String MANAGEMENT_SCIM_KEY_CREATE_LINK = "/v1/mgmt/scim/key/create";
+    public static final String MANAGEMENT_SCIM_KEY_ROTATE_LINK = "/v1/mgmt/scim/key/rotate";
+    public static final String MANAGEMENT_SCIM_KEY_REVOKE_LINK = "/v1/mgmt/scim/key/revoke";
+    public static final String MANAGEMENT_SCIM_KEY_ACTIVATE_LINK = "/v1/mgmt/scim/key/activate";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 

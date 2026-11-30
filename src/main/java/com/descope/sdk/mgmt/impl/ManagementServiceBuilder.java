@@ -58,6 +58,7 @@ public class ManagementServiceBuilder {
         .inboundAppsService(new InboundAppsServiceImpl(client))
         .userCustomAttributesService(new UserCustomAttributesServiceImpl(client))
         .descoperService(new DescoperServiceImpl(client))
+        .scimService(new ScimServiceImpl(client))
         .build();
   }
 
