@@ -25,13 +25,17 @@ import com.descope.model.outbound.FetchOutboundAppUserTokenRequest;
 import com.descope.model.outbound.FetchOutboundAppUserTokenResponse;
 import com.descope.model.outbound.LoadAllOutboundApplicationsResponse;
 import com.descope.model.outbound.OutboundApp;
-import com.descope.model.outbound.OutboundAppConstants;
+import com.descope.model.outbound.OutboundAppAccessType;
 import com.descope.model.outbound.OutboundAppCreateResponse;
+import com.descope.model.outbound.OutboundAppPrompt;
 import com.descope.model.outbound.OutboundAppRequest;
 import com.descope.model.outbound.OutboundAppTemplateOverrides;
 import com.descope.model.outbound.OutboundAppTenantTokenUploadItem;
 import com.descope.model.outbound.OutboundAppToken;
+import com.descope.model.outbound.OutboundAppTokenEndpointAuthMethod;
+import com.descope.model.outbound.OutboundAppTokenEndpointAuthSigningAlg;
 import com.descope.model.outbound.OutboundAppTokenUploadFailure;
+import com.descope.model.outbound.OutboundAppType;
 import com.descope.model.outbound.OutboundAppURLParam;
 import com.descope.model.outbound.OutboundAppUserTokenUploadItem;
 import com.descope.model.outbound.OutboundSCIMConfiguration;
@@ -414,14 +418,14 @@ class OutboundAppsServiceImplTest {
     assertEquals("dr", app.getDefaultRedirectUrl());
     assertEquals("cd", app.getCallbackDomain());
     assertEquals(true, app.getPkce());
-    assertEquals(OutboundAppConstants.ACCESS_TYPE_OFFLINE, app.getAccessType());
-    assertEquals(Arrays.asList(OutboundAppConstants.PROMPT_CONSENT), app.getPrompt());
-    assertEquals(OutboundAppConstants.APP_TYPE_OAUTH, app.getAppType());
+    assertEquals(OutboundAppAccessType.OFFLINE, app.getAccessType());
+    assertEquals(Arrays.asList(OutboundAppPrompt.CONSENT), app.getPrompt());
+    assertEquals(OutboundAppType.OAUTH, app.getAppType());
     assertEquals(true, app.getUseDcr());
     assertEquals("dcr", app.getDcrUrl());
     assertEquals("t1", app.getTenantId());
-    assertEquals(OutboundAppConstants.TOKEN_ENDPOINT_AUTH_METHOD_PRIVATE_KEY_JWT, app.getTokenEndpointAuthMethod());
-    assertEquals(OutboundAppConstants.TOKEN_ENDPOINT_AUTH_SIGNING_ALG_RS512, app.getTokenEndpointAuthSigningAlg());
+    assertEquals(OutboundAppTokenEndpointAuthMethod.PRIVATE_KEY_JWT, app.getTokenEndpointAuthMethod());
+    assertEquals(OutboundAppTokenEndpointAuthSigningAlg.RS512, app.getTokenEndpointAuthSigningAlg());
     assertEquals(true, app.getUseNonce());
   }
 
@@ -447,14 +451,14 @@ class OutboundAppsServiceImplTest {
             .defaultRedirectUrl("dr")
             .callbackDomain("cd")
             .pkce(true)
-            .accessType(OutboundAppConstants.ACCESS_TYPE_OFFLINE)
-            .prompt(Arrays.asList(OutboundAppConstants.PROMPT_CONSENT))
-            .appType(OutboundAppConstants.APP_TYPE_OAUTH)
+            .accessType(OutboundAppAccessType.OFFLINE)
+            .prompt(Arrays.asList(OutboundAppPrompt.CONSENT))
+            .appType(OutboundAppType.OAUTH)
             .useDcr(true)
             .dcrUrl("dcr")
             .tenantId("t1")
-            .tokenEndpointAuthMethod(OutboundAppConstants.TOKEN_ENDPOINT_AUTH_METHOD_PRIVATE_KEY_JWT)
-            .tokenEndpointAuthSigningAlg(OutboundAppConstants.TOKEN_ENDPOINT_AUTH_SIGNING_ALG_RS512)
+            .tokenEndpointAuthMethod(OutboundAppTokenEndpointAuthMethod.PRIVATE_KEY_JWT)
+            .tokenEndpointAuthSigningAlg(OutboundAppTokenEndpointAuthSigningAlg.RS512)
             .useNonce(true)
             .build())));
     assertEquals("POST", request.getMethod());
@@ -496,7 +500,7 @@ class OutboundAppsServiceImplTest {
             .clientSecret("cs")
             .tenantId("t1")
             .overrides(OutboundAppTemplateOverrides.builder().name("n").pkce(false)
-                .accessType(OutboundAppConstants.ACCESS_TYPE_ONLINE).build())
+                .accessType(OutboundAppAccessType.ONLINE).build())
             .build())));
     assertEquals("POST", request.getMethod());
     assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/app/create/bytemplate"));

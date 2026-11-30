@@ -27,19 +27,15 @@ public class OutboundApp {
   private String defaultRedirectUrl;
   private String callbackDomain;
   private Boolean pkce;
-  // See OutboundAppConstants.ACCESS_TYPE_*
-  private String accessType;
-  // See OutboundAppConstants.PROMPT_*
-  private List<String> prompt;
-  // See OutboundAppConstants.APP_TYPE_*
-  private String appType;
+  private OutboundAppAccessType accessType;
+  private List<OutboundAppPrompt> prompt;
+  private OutboundAppType appType;
   private Boolean useDcr;
   private String dcrUrl;
   private String tenantId;
-  // See OutboundAppConstants.TOKEN_ENDPOINT_AUTH_METHOD_*
-  private String tokenEndpointAuthMethod;
-  // See OutboundAppConstants.TOKEN_ENDPOINT_AUTH_SIGNING_ALG_*; used with private_key_jwt
-  private String tokenEndpointAuthSigningAlg;
+  private OutboundAppTokenEndpointAuthMethod tokenEndpointAuthMethod;
+  // Used with private_key_jwt
+  private OutboundAppTokenEndpointAuthSigningAlg tokenEndpointAuthSigningAlg;
   private Boolean useNonce;
 
   public OutboundApp(String id, String name) {
