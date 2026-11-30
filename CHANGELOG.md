@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.10.0](https://github.com/descope/descope-java/compare/java-sdk-1.9.0...java-sdk-1.10.0) (2026-11-30)
+
+
+### Features
+
+* **mgmt:** add descoper management ([#546](https://github.com/descope/descope-java/issues/546)) ([e39ab8d](https://github.com/descope/descope-java/commit/e39ab8d1ceb14533de54757e7e913c53fa8b7eaf))
+
 ## [1.9.0](https://github.com/descope/descope-java/compare/java-sdk-1.8.0...java-sdk-1.9.0) (2026-11-30)
 
 
