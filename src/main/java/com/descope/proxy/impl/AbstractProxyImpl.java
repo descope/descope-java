@@ -104,14 +104,14 @@ abstract class AbstractProxyImpl {
                     && currentRetryIdx < retryDelaysMs.length) {
                   throw new RetryableStatusException(res.getCode());
                 }
+                // google.protobuf.Empty may come back as no body, an empty body or {}
+                if (isVoid(returnClz) && res.getCode() >= 200 && res.getCode() <= 299) {
+                  return null;
+                }
                 final ObjectMapper objectMapper = new ObjectMapper()
                     .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
                 final ByteArrayOutputStream bs = new ByteArrayOutputStream();
-                final boolean voidSuccess = isVoid(returnClz) && res.getCode() >= 200 && res.getCode() <= 299;
                 if (res.getEntity() == null) {
-                  if (voidSuccess) {
-                    return null;
-                  }
                   throw ServerCommonException.genericServerError(
                     "Empty response", String.valueOf(res.getCode()), "");
                 }
@@ -151,10 +151,6 @@ abstract class AbstractProxyImpl {
                     throw ServerCommonException.genericServerError(
                       bs.toString(), String.valueOf(res.getCode()), bs.toString());
                   }
-                }
-                // google.protobuf.Empty may come back as an empty body or {}
-                if (voidSuccess) {
-                  return null;
                 }
                 try {
                   R rr = returnClz != null
