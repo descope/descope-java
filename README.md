@@ -1558,6 +1558,22 @@ try {
 } catch (DescopeException de) {
     // Handle the error
 }
+
+// Create or update an audit webhook connector by name
+try {
+    as.setAuditWebhook(AuditWebhook.builder()
+            .name("My Audit Webhook")
+            .url("https://my-app.com/audit-hook")
+            .authentication(AuditWebhookAuthentication.builder().bearerToken("my-token").build())
+            .filters(Arrays.asList(AuditWebhookFilter.builder()
+                    .filterType("actions")
+                    .operator("includes")
+                    .values(Arrays.asList("LoginSucceed"))
+                    .build()))
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
 ```
 
 ### FGA (Fine-Grained Authorization)
