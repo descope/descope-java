@@ -152,8 +152,8 @@ abstract class AbstractProxyImpl {
                       bs.toString(), String.valueOf(res.getCode()), bs.toString());
                   }
                 }
+                // google.protobuf.Empty may come back as an empty body or {}
                 if (voidSuccess) {
-                  // google.protobuf.Empty may come back as an empty body or {}
                   return null;
                 }
                 try {
