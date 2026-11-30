@@ -11,6 +11,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import lombok.ToString;
 
 @Data
 @Builder
@@ -85,6 +86,7 @@ public class OIDCApplicationRequest {
   /**
    * Optional, on create only: imports an existing OIDC client secret. Empty means it is generated.
    */
+  @ToString.Exclude
   private String clientSecret;
   /**
    * Default audience of issued tokens, for applications with a clientType. Empty means both the project ID and

@@ -215,6 +215,7 @@ public class SsoApplicationServiceImplTest {
     assertEquals("confidential", body.get("clientType"));
     assertEquals("cid", body.get("clientId"));
     assertEquals("csecret", body.get("clientSecret"));
+    assertFalse(OIDCApplicationRequest.builder().clientSecret("csecret").build().toString().contains("csecret"));
     assertEquals("clientId", body.get("defaultAudience"));
     assertEquals(Arrays.asList("app2"), body.get("trustedAppIds"));
     assertEquals("empty", body.get("trustedAppsAudience"));
@@ -340,7 +341,8 @@ public class SsoApplicationServiceImplTest {
     AtomicReference<SSOApplication> res = new AtomicReference<>();
     ClassicHttpRequest request = captureRequest("{\"id\":\"app1\",\"name\":\"n\",\"appType\":\"wsfed\","
         + "\"templateId\":\"tmpl\",\"customSettings\":{\"loginPageUrl\":\"https://app.com/login\","
-        + "\"sessionSettings\":{\"enabled\":true,\"refreshTokenExpiration\":3,\"refreshTokenExpirationUnit\":\"days\"}},"
+        + "\"sessionSettings\":{\"enabled\":true,\"refreshTokenExpiration\":3,"
+        + "\"refreshTokenExpirationUnit\":\"days\"}},"
         + "\"wsfedSettings\":{\"realm\":\"urn:realm\",\"replyUrl\":\"https://rp.com/reply\",\"idpLogoutUrl\":\"lo\","
         + "\"replyAllowedCallbacks\":[\"https://rp.com/*\"],\"attributeMapping\":[{\"name\":\"n\"}]},"
         + "\"trustedAppIds\":[\"app2\"],\"customAttributes\":{\"k\":\"v\"},"
@@ -400,6 +402,7 @@ public class SsoApplicationServiceImplTest {
     assertEquals(mapOf("appId", "app1", "name", "n1", "expireTime", 100), requestBody(request));
     assertSecret(res.get().getMeta());
     assertEquals("secret", res.get().getCleartext());
+    assertFalse(res.get().toString().contains("secret"));
     // an unset expiration is left out
     request = captureRequest("{}", () -> res.set(service.addApplicationSecret("app1", "n1", null)));
     assertEquals(mapOf("appId", "app1", "name", "n1"), requestBody(request));
