@@ -243,6 +243,7 @@ class AbstractProxyImplTest {
   void testVoidReturnAcceptsMissingEntity() throws IOException {
     final ClassicHttpResponse response = mock(ClassicHttpResponse.class);
     org.mockito.Mockito.when(response.getCode()).thenReturn(200);
+    // getEntity() unstubbed returns null, like a 204 with no body
     final CloseableHttpClient mockClient = clientReturning(response, null);
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
       mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
