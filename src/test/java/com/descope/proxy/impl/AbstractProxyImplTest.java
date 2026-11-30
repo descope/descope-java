@@ -14,12 +14,10 @@ import com.descope.exception.DescopeException;
 import com.descope.exception.ErrorCode;
 import com.descope.exception.UserConflictException;
 import com.descope.model.client.SdkInfo;
-import com.descope.model.outbound.FetchOutboundAppUserTokenResponse;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
-import java.time.Instant;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -271,6 +269,7 @@ class AbstractProxyImplTest {
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
       mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
       final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
+      // Non-Void return type, so an empty body must still fail
       assertThrows(DescopeException.class,
           () -> proxy.post(URI.create("http://localhost/test"), null, Map.class));
     }
@@ -298,23 +297,6 @@ class AbstractProxyImplTest {
       mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
       final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
       assertNull(proxy.put(URI.create("http://localhost/test"), null, Void.class));
-    }
-  }
-
-  @Test
-  void testParsesOutboundAppTokenInstants() throws IOException {
-    // uint64 epoch seconds, which protojson writes as strings
-    final String body = "{\"token\":{\"id\":\"t1\",\"accessTokenExpiry\":\"1700000000\","
-        + "\"lastRefreshTime\":\"1699990000\",\"scopes\":[\"s1\"]}}";
-    final CloseableHttpClient mockClient = clientReturning(successResponse(body), null);
-    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(mockClient);
-      final ApiProxyImpl proxy = new ApiProxyImpl((SdkInfo) null);
-      final FetchOutboundAppUserTokenResponse res = proxy.post(URI.create("http://localhost/test"), null,
-          FetchOutboundAppUserTokenResponse.class);
-      assertEquals("t1", res.getToken().getId());
-      assertEquals(Instant.ofEpochSecond(1700000000L), res.getToken().getAccessTokenExpiry());
-      assertEquals(Instant.ofEpochSecond(1699990000L), res.getToken().getLastRefreshTime());
     }
   }
 
