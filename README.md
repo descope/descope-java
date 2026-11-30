@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage Lists](#manage-lists)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -2186,6 +2187,86 @@ try {
 try {
     DescopersResponse res = ds.listDescopers();
     // res.getDescopers(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### Manage Lists
+
+You can create, load, update, import, delete and clear lists of IPs, texts or JSON data, and add, remove and check their items:
+
+```java
+ListService ls = descopeClient.getManagementServices().getListService();
+
+// Create a list. The name must be unique in the project.
+// Data is a list of strings for texts and ips lists, and an object for json lists.
+try {
+    DescopeList list = ls.createList("blocked-ips", "IPs to block", ListType.IPS, Arrays.asList("1.1.1.1"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a list. All fields override the stored list.
+try {
+    DescopeList list = ls.updateList("list-id", "blocked-ips", "IPs to block", ListType.IPS,
+        Arrays.asList("1.1.1.1", "2.2.2.2"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a list by ID or by name, or load all lists
+try {
+    DescopeList list = ls.loadList("list-id");
+    DescopeList byName = ls.loadListByName("blocked-ips");
+    List<DescopeList> lists = ls.loadAllLists();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Import lists, creating or updating them by their ID
+try {
+    ls.importLists(Arrays.asList(DescopeList.builder()
+        .id("list-id")
+        .name("allowed-domains")
+        .type(ListType.TEXTS)
+        .data(Arrays.asList("example.com"))
+        .build()));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add, remove and check IPs in an ips list
+try {
+    ls.addIps("list-id", Arrays.asList("3.3.3.3"));
+    ls.removeIps("list-id", Arrays.asList("1.1.1.1"));
+    boolean exists = ls.checkIp("list-id", "3.3.3.3");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add, remove and check texts in a texts list
+try {
+    ls.addTexts("list-id", Arrays.asList("example.org"));
+    ls.removeTexts("list-id", Arrays.asList("example.com"));
+    boolean exists = ls.checkText("list-id", "example.org");
+    // Up to 100 texts: true if any is in the list, or only if all are when matchAll is true
+    boolean all = ls.checkTexts("list-id", Arrays.asList("example.org", "example.net"), true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Clear a list's data, keeping its name, description and type
+try {
+    ls.clearList("list-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete a list. This action is irreversible.
+try {
+    ls.deleteList("list-id");
 } catch (DescopeException de) {
     // Handle the error
 }

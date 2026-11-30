@@ -311,6 +311,22 @@ public class Routes {
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
     public static final String MANAGEMENT_DESCOPER_LIST_LINK = "/v1/mgmt/descoper/list";
 
+    // List
+    public static final String MANAGEMENT_LIST_CREATE_LINK = "/v1/mgmt/list";
+    public static final String MANAGEMENT_LIST_UPDATE_LINK = "/v1/mgmt/list/update";
+    public static final String MANAGEMENT_LIST_DELETE_LINK = "/v1/mgmt/list/delete";
+    public static final String MANAGEMENT_LIST_LOAD_LINK = "/v1/mgmt/list/";
+    public static final String MANAGEMENT_LIST_LOAD_BY_NAME_LINK = "/v1/mgmt/list/name/";
+    public static final String MANAGEMENT_LIST_LOAD_ALL_LINK = "/v1/mgmt/list/all";
+    public static final String MANAGEMENT_LIST_IMPORT_LINK = "/v1/mgmt/list/import";
+    public static final String MANAGEMENT_LIST_ADD_IPS_LINK = "/v1/mgmt/list/ip/add";
+    public static final String MANAGEMENT_LIST_REMOVE_IPS_LINK = "/v1/mgmt/list/ip/remove";
+    public static final String MANAGEMENT_LIST_CHECK_IP_LINK = "/v1/mgmt/list/ip/check";
+    public static final String MANAGEMENT_LIST_ADD_TEXTS_LINK = "/v1/mgmt/list/text/add";
+    public static final String MANAGEMENT_LIST_REMOVE_TEXTS_LINK = "/v1/mgmt/list/text/remove";
+    public static final String MANAGEMENT_LIST_CHECK_TEXT_LINK = "/v1/mgmt/list/text/check";
+    public static final String MANAGEMENT_LIST_CLEAR_LINK = "/v1/mgmt/list/clear";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 
