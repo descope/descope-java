@@ -19,7 +19,8 @@ public interface ResourceService {
       throws DescopeException;
 
   /**
-   * Update an existing dynamic registration template.
+   * Update an existing dynamic registration template. To change only some fields, load the template with
+   * {@link #loadDynamicRegistrationTemplate(String)}, change them and pass it back.
    *
    * @param template The template to update, with a required id and name
    * @return The updated template

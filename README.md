@@ -2224,12 +2224,11 @@ try {
 }
 
 // Update a template. The id and name are required.
+// To change only some fields, load the template, change them and pass it back.
 try {
-    DynamicRegistrationTemplate t = rs.updateDynamicRegistrationTemplate(DynamicRegistrationTemplate.builder()
-        .id("template-id")
-        .name("My Template")
-        .loginPageURL("https://example.com/new-login")
-        .build());
+    DynamicRegistrationTemplate existing = rs.loadDynamicRegistrationTemplate("template-id");
+    existing.setLoginPageURL("https://example.com/new-login");
+    DynamicRegistrationTemplate t = rs.updateDynamicRegistrationTemplate(existing);
 } catch (DescopeException de) {
     // Handle the error
 }
