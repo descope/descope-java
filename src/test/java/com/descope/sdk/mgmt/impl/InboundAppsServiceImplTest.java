@@ -555,13 +555,12 @@ class InboundAppsServiceImplTest {
     ClassicHttpRequest request = captureRequest("{}", () -> service.updateApplication(req));
     assertEquals("POST", request.getMethod());
     assertEquals("/v1/mgmt/thirdparty/app/update", request.getUri().getPath());
-    Map<?, ?> expected = mapOf("id", "aid", "name", "n", "loginPageUrl", "lp");
     Map<Object, Object> body = new HashMap<>(requestBody(request));
     assertEquals("privateKeyJwt", body.remove("clientAuthMethod"));
     assertEquals(Arrays.asList(mapOf("keySource", "jwks", "jwksUri", "ju")), body.remove("clientAssertions"));
     assertEquals(Arrays.asList("t"), body.remove("tags"));
     assertEquals(false, body.remove("cibaEnabled"));
-    assertEquals(expected, body);
+    assertEquals(mapOf("id", "aid", "name", "n", "loginPageUrl", "lp"), body);
 
     request = captureRequest("{}", () -> service.patchApplication(InboundAppRequest.builder().id("aid")
         .refreshTokenDisabled(false).createdBy("").build()));
