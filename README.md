@@ -97,6 +97,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 12. [Manage Outbound Applications](#manage-outbound-applications)
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
+15. [Manage Descopers](#manage-descopers)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -2115,6 +2116,76 @@ try {
 
     // Update the current project's settings to mirror those in the exported data
     ps.importProject(files);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### Manage Descopers
+
+You can create, load, update, delete and list descopers, the console users of your company:
+
+```java
+DescoperService ds = descopeClient.getManagementServices().getDescoperService();
+
+// Create descopers. Each needs a loginId (an email for now) and rbac.
+// Tags are referred to by name, without the company ID prefix.
+try {
+    DescopersResponse res = ds.createDescopers(Arrays.asList(
+        DescoperCreate.builder()
+            .loginId("someone@example.com")
+            .attributes(DescoperAttributes.builder()
+                .displayName("Someone")
+                .email("someone@example.com")
+                .phone("+15555555555")
+                .build())
+            .sendInvite(true)
+            .rbac(DescoperRBAC.builder()
+                .isCompanyAdmin(false)
+                .tags(Arrays.asList(DescoperTagRole.builder()
+                    .tags(Arrays.asList("my-tag"))
+                    .role(DescoperRole.DEVELOPER) // required
+                    .build()))
+                .projects(Arrays.asList(DescoperProjectRole.builder()
+                    .projectIds(Arrays.asList("project-id"))
+                    .role(DescoperRole.ADMIN) // required
+                    .build()))
+                .build())
+            .build()));
+    // res.getDescopers(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a descoper by ID
+try {
+    Descoper d = ds.loadDescoper("descoper-id");
+    // d.getAttributes(), d.getRbac(), d.getStatus(), d.getLoginIds()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a descoper. Every field that is set overrides the current value; pass null to leave attributes or rbac as is.
+try {
+    Descoper d = ds.updateDescoper("descoper-id",
+        DescoperAttributes.builder().displayName("New Name").build(),
+        DescoperRBAC.builder().isCompanyAdmin(true).build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete a descoper. This action is irreversible.
+try {
+    ds.deleteDescoper("descoper-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// List all descopers
+try {
+    DescopersResponse res = ds.listDescopers();
+    // res.getDescopers(), res.getTotal()
 } catch (DescopeException de) {
     // Handle the error
 }
