@@ -140,7 +140,6 @@ public class UserServiceWireFormatTest {
         .verifiedRecoveryEmail(true)
         .recoveryPhone("+12025550100")
         .verifiedRecoveryPhone(true)
-        .familyAssociations(Collections.<AssociatedFamily>emptyList())
         .sessionClassification("")
         .strict(true)
         .build();
@@ -153,7 +152,6 @@ public class UserServiceWireFormatTest {
         .contains("\"verifiedRecoveryEmail\":true")
         .contains("\"recoveryPhone\":\"+12025550100\"")
         .contains("\"verifiedRecoveryPhone\":true")
-        .contains("\"familyAssociations\":[]")
         .contains("\"sessionClassification\":\"\"")
         .contains("\"strict\":true")
         .doesNotContain("ssoAppIDs");
