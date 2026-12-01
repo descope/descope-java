@@ -2049,6 +2049,95 @@ try {
     // Handle the error
 }
 
+// The v2 methods use scope claim mapping instead of attribute scopes, and support the newer app settings
+
+// Create an inbound application (v2)
+try {
+    InboundAppV2CreateResponse response = inboundAppsService.createApplicationV2(
+        InboundAppV2CreateRequest.builder()
+            .name("My Inbound App") // required
+            .description("My application description")
+            .loginPageUrl("https://example.com/login")
+            .approvedCallbackUrls(Arrays.asList("https://example.com/callback"))
+            .permissionsScopes(Arrays.asList(
+                InboundAppV2Scope.builder().name("read").description("Read access").build()))
+            .scopeClaimMapping(Arrays.asList(
+                InboundAppScopeClaimMapping.builder()
+                    .scope("email")
+                    .claims(Collections.singletonMap("email", "{{user.email}}"))
+                    .build()))
+            // .clientType(InboundAppClientType.CONFIDENTIAL) // the account's default when unset
+            // .clientAuthMethod(InboundAppClientAuthMethod.PRIVATE_KEY_JWT)
+            // .defaultAudience(InboundAppDefaultAudience.CLIENT_ID)
+            // .noScopeBehavior(InboundAppNoScopeBehavior.GRANT_DEFAULT_SCOPES)
+            // .defaultScopes(Arrays.asList("read"))
+            // .tags(Arrays.asList("internal"))
+            // .agentic(true) // add the app to the Agentic Identity Hub
+            // .createdBy("user-id-or-login-id") // the owner; defaults to the caller
+            .build()
+    );
+    String appId = response.getId();
+    String clientId = response.getClientId();
+    String clientSecret = response.getSecret();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update an inbound application (v2): replaces the whole app, so pass the current clientType to keep it.
+// agentic and createdBy keep their stored value when unset.
+try {
+    inboundAppsService.updateApplicationV2(
+        InboundAppV2UpdateRequest.builder()
+            .id("app-id") // required
+            .name("Updated App Name") // required
+            .loginPageUrl("https://example.com/login") // required
+            .clientType(InboundAppClientType.CONFIDENTIAL)
+            .build()
+    );
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Patch an inbound application (v2): only the fields you set change; set "" or false to clear one
+try {
+    inboundAppsService.patchApplicationV2(
+        InboundAppV2PatchRequest.builder()
+            .id("app-id") // required
+            .name("Patched App Name")
+            // .agentic(false) // remove the app from the Agentic Identity Hub
+            // .createdBy("") // clear the owner
+            .build()
+    );
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load an inbound application (v2) by ID or by client ID
+try {
+    InboundAppV2 app = inboundAppsService.loadApplicationV2("app-id");
+    InboundAppV2 sameApp = inboundAppsService.loadApplicationByClientIdV2("client-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a page of inbound applications (v2). Pages start at 0; a limit of 0 returns the default amount.
+try {
+    LoadAllApplicationsV2Response res = inboundAppsService.loadAllApplicationsV2(
+        InboundAppV2LoadAllOptions.builder()
+            .page(0)
+            .limit(20)
+            // .createdBy("Owner Name") // the owner's display name, ignoring case
+            // .agentic(true) // only Agentic Identity Hub clients (false: only the others)
+            .build()
+    );
+    for (InboundAppV2 app : res.getApps()) {
+        // Do something
+    }
+    // res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 ```
 
 ### Manage Project
