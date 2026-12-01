@@ -56,8 +56,7 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     if (claims == null) {
       return false;
     }
-    Object tokenType = claims.get("token_type");
-    return "DS".equals(claims.get("drn")) || "access_token".equals(tokenType) || "id_token".equals(tokenType);
+    return "DS".equals(claims.get("drn")) || "access_token".equals(claims.get("token_type"));
   }
 
   @Override

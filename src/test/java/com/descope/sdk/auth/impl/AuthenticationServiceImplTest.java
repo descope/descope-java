@@ -128,10 +128,6 @@ public class AuthenticationServiceImplTest {
           .thenReturn(Token.builder().claims(mapOf("token_type", "access_token")).build());
       assertNotNull(authenticationService.validateSessionWithToken("jwt"));
 
-      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
-          .thenReturn(Token.builder().claims(mapOf("token_type", "id_token")).build());
-      assertNotNull(authenticationService.validateSessionWithToken("jwt"));
-
       // refresh token
       mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
           .thenReturn(Token.builder().claims(mapOf("drn", "DSR")).build());
@@ -139,6 +135,10 @@ public class AuthenticationServiceImplTest {
           () -> authenticationService.validateSessionWithToken("jwt"));
       assertEquals(ErrorCode.INVALID_TOKEN, thrown.getCode());
       assertEquals("token is not a session token", thrown.getMessage());
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("token_type", "id_token")).build());
+      assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
 
       // device tokens carry no token kind claim
       mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
