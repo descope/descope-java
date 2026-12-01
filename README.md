@@ -1395,6 +1395,23 @@ try {
     // Handle the error
 }
 
+// Export the flow and its screens based on the given id, as raw JSON data
+try {
+    Map<String, Object> exported = fs.exportFlowV2("sign-up");
+    Object metadata = exported.get("metadata");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Import exported flow data as the given id, overriding the existing flow (irreversible).
+// The given id overrides any flowId in the flow data. skipRender and changelog are optional.
+try {
+    fs.importFlowV2("sign-up", exported);
+    fs.importFlowV2("sign-up", exported, true, "Updated the sign-up screen");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Export the current theme of the project
 try {
     Theme t = fs.exportTheme();
