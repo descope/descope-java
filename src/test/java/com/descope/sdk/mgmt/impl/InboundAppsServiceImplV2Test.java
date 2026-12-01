@@ -194,7 +194,7 @@ class InboundAppsServiceImplV2Test {
     assertEquals(true, mapping.getMandatory());
     assertEquals(Arrays.asList(InboundAppClaimTokenTarget.ID_TOKEN, InboundAppClaimTokenTarget.of("newToken")),
         mapping.getClaimTargets().get("email").getTokens());
-    assertEquals(1700000000, app.getCreatedTime());
+    assertEquals(1700000000L, app.getCreatedTime());
     assertEquals(true, app.getForceDpop());
     assertEquals("payment", app.getRarSettings().getSchemas().get(0).getType());
     assertEquals(mapOf("type", "object"), app.getRarSettings().getSchemas().get(0).getSchema());
@@ -209,7 +209,7 @@ class InboundAppsServiceImplV2Test {
     assertEquals(true, app.getForcePar());
     assertEquals("m1", app.getMtlsClientAuthMethods().getTlsClientAuth().getCredentials().get(0).getId());
     assertEquals("cert", app.getMtlsClientAuthMethods().getTlsClientAuth().getCredentials().get(0).getName());
-    assertEquals(12, app.getMtlsClientAuthMethods().getTlsClientAuth().getCredentials().get(0).getCreatedAt());
+    assertEquals(12L, app.getMtlsClientAuthMethods().getTlsClientAuth().getCredentials().get(0).getCreatedAt());
     assertEquals(true, app.getForceMtls());
     assertEquals(true, app.getAuthorizationCodeDisabled());
     assertEquals(true, app.getClientCredentialsDisabled());

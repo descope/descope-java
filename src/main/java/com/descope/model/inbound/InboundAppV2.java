@@ -44,7 +44,7 @@ public class InboundAppV2 {
   private Boolean forcePkce;
   private Boolean allowPartialScopes;
   private List<InboundAppScopeClaimMapping> scopeClaimMapping;
-  private Integer createdTime;
+  private Long createdTime;
   private Boolean forceDpop;
   private InboundAppRarSettings rarSettings;
   private Map<String, InboundAppIdJagTargetClient> idJagTargetClients;
