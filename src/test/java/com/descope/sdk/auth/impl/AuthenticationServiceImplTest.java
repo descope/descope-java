@@ -117,6 +117,44 @@ public class AuthenticationServiceImplTest {
     }
   }
 
+  @Test
+  void testValidateSessionWithTokenAcceptsOnlySessionTokens() {
+    try (MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("drn", "DS")).build());
+      assertNotNull(authenticationService.validateSessionWithToken("jwt"));
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("token_type", "access_token")).build());
+      assertNotNull(authenticationService.validateSessionWithToken("jwt"));
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("token_type", "id_token")).build());
+      assertNotNull(authenticationService.validateSessionWithToken("jwt"));
+
+      // refresh token
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("drn", "DSR")).build());
+      ClientFunctionalException thrown = assertThrows(ClientFunctionalException.class,
+          () -> authenticationService.validateSessionWithToken("jwt"));
+      assertEquals(ErrorCode.INVALID_TOKEN, thrown.getCode());
+      assertEquals("token is not a session token", thrown.getMessage());
+
+      // device tokens carry no token kind claim
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("dtd", "someDevice")).build());
+      assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("dfp", "someFingerprint")).build());
+      assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("sub", "someUser")).build());
+      assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
+    }
+  }
+
   @RetryingTest(value = 3, suspendForMs = 30000, onExceptions = RateLimitExceededException.class)
   void testFunctionalPermissions() {
     String roleName = TestUtils.getRandomName("r-").substring(0, 20);
