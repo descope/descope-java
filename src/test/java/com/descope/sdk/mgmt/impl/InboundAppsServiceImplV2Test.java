@@ -12,7 +12,6 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
 import com.descope.enums.InboundAppCibaNotificationMethod;
-import com.descope.enums.InboundAppTokenTarget;
 import com.descope.enums.InboundAppClientAssertionKeySource;
 import com.descope.enums.InboundAppClientAuthMethod;
 import com.descope.enums.InboundAppClientType;
@@ -20,6 +19,7 @@ import com.descope.enums.InboundAppDefaultAudience;
 import com.descope.enums.InboundAppIssuerSignAlgorithm;
 import com.descope.enums.InboundAppNoScopeBehavior;
 import com.descope.enums.InboundAppTimeUnit;
+import com.descope.enums.InboundAppTokenTarget;
 import com.descope.enums.InboundAppWorkloadFederationType;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.client.Client;
