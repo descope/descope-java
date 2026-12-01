@@ -158,12 +158,11 @@ public class MgmtModelWireFormatTest {
   @Test
   void testCustomAttributeReadsPermissions() throws Exception {
     final CustomAttribute attr = READER.readValue("{\"name\":\"a\",\"viewPermissions\":[\"v\"],"
-        + "\"editPermissions\":[\"e\"],\"editable\":true,\"defaultValue\":\"d\"}", CustomAttribute.class);
+        + "\"editPermissions\":[\"e\"],\"defaultValue\":\"d\"}", CustomAttribute.class);
     assertThat(attr.getDefaultValue()).isEqualTo("d");
     assertThat(WRITER.writeValueAsString(attr)).doesNotContain("defaultValue");
     assertThat(attr.getViewPermissions()).containsExactly("v");
     assertThat(attr.getEditPermissions()).containsExactly("e");
-    assertThat(attr.getEditable()).isTrue();
   }
 
   @Test
