@@ -518,6 +518,14 @@ try {
     // Handle the unauthorized error
 }
 
+// To get the full authentication info, optionally sending an external token with the refresh
+try {
+    AuthenticationInfo info = as.refreshSessionWithTokenAuthenticationInfo(refreshToken, "external-token");
+    // e.g. info.getTenantSSOID(), info.getNextRefreshSeconds(), info.getUser().getLastLoginTime()
+} catch (DescopeException de) {
+    // Handle the unauthorized error
+}
+
 // Alternatively, you could combine the two and
 // have the session validated and automatically refreshed when expired
 try {
