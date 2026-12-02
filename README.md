@@ -560,6 +560,24 @@ try {
 }
 ```
 
+### My details and tenants
+
+Get the details of the user behind a refresh token, or the tenants they belong to.
+Set `dct` to get the tenant set on the token's dct claim, or pass the IDs of the tenants to get.
+
+```java
+AuthenticationService as = descopeClient.getAuthenticationServices().getAuthService();
+try {
+    UserResponse user = as.me(refreshToken);
+    MyTenantsResponse tenants = as.myTenants(refreshToken, false, Arrays.asList("t1"));
+    for (MyTenant tenant : tenants.getTenants()) {
+        // Use tenant.getId(), tenant.getName() and tenant.getCustomAttributes()
+    }
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
 ### Roles & Permission Validation
 
 When using Roles & Permission, it's important to validate the user has the required
