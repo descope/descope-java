@@ -444,6 +444,30 @@ try {
 
 ```
 
+Sign up and sign in also accept options. A sign in with `stepup` or `mfa` set requires the user's refresh token.
+
+```java
+User user = User.builder()
+    .name("Desmond Copeland")
+    .email(loginId)
+    .recoveryEmail("desmond.recovery@descope.com")
+    .build();
+SignUpOptions signUpOptions = SignUpOptions.builder()
+    .customClaims(Collections.singletonMap("claim", "value"))
+    .build();
+LoginOptions loginOptions = LoginOptions.builder()
+    .stepup(true)
+    .build();
+try {
+    AuthenticationInfo info = ps.signUp(loginId, user, password, signUpOptions);
+    // ssoAppId is optional
+    info = ps.signIn(loginId, password, "my-sso-app-id", loginOptions, refreshToken);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
 In case the user needs to update their password, one of two methods are available: Resetting their password or replacing their password
@@ -463,6 +487,19 @@ String loginId = "desmond@descope.com";
 String redirectUrl = "https://myapp.com/password-reset";
 try {
     ps.sendPasswordReset(loginId, redirectUrl);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Or send it with options, and read how it was sent
+PasswordResetOptions resetOptions = PasswordResetOptions.builder()
+    .templateId("my-template-id")
+    .locale("en")
+    .useRecovery(true)
+    .build();
+try {
+    PasswordResetResponse res = ps.sendPasswordReset(loginId, redirectUrl, null, resetOptions);
+    String maskedEmail = res.getMaskedEmail();
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -490,6 +527,22 @@ Alternatively, it is also possible to replace an existing active password with a
 // Replaces the user's current password with a new one
 try {
     AuthenticationInfo info = ps.replaceUserPassword(loginId, oldPassword, newPassword);
+    // Optionally revoke the user's other sessions
+    info = ps.replaceUserPassword(loginId, oldPassword, newPassword, true, null);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+The password policy configured in the Descope console can be fetched, for example to validate new passwords on the client side.
+
+```java
+try {
+    PasswordPolicy policy = ps.getPasswordPolicy();
+    Integer minLength = policy.getMinLength();
+    Boolean strengthScoreEnabled = policy.getStrengthScoreEnabled();
+    Integer strengthScore = policy.getStrengthScore();
 } catch (DescopeException de) {
     // Handle the error
 }
