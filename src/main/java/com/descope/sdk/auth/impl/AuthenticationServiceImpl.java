@@ -10,6 +10,7 @@ import static com.descope.literals.Routes.AuthEndPoints.ME_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.TENANT_SELECT_LINK;
 import static com.descope.utils.CollectionUtils.mapOf;
 
+import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.DescopeException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AccessKeyLoginOptions;
@@ -42,7 +43,20 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     if (StringUtils.isBlank(sessionToken)) {
       throw ServerCommonException.invalidArgument("sessionToken");
     }
-    return validateJWT(sessionToken);
+    Token token = validateJWT(sessionToken);
+    if (!isSessionToken(token)) {
+      throw ClientFunctionalException.invalidToken("token is not a session token");
+    }
+    return token;
+  }
+
+  // Refresh and other project-signed tokens share the signing key, so check the token kind too
+  private static boolean isSessionToken(Token token) {
+    Map<String, Object> claims = token.getClaims();
+    if (claims == null) {
+      return false;
+    }
+    return "DS".equals(claims.get("drn")) || "access_token".equals(claims.get("token_type"));
   }
 
   @Override
