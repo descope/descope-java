@@ -146,7 +146,7 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
     }
     return new AuthenticationInfo(
         sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
-        jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly());
+        jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly(), jwtResponse.getTenantSSOID());
   }
 
   @SuppressWarnings("unchecked")

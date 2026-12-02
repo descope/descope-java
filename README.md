@@ -338,6 +338,18 @@ try {
 
 ```
 
+To pass prompt, force-authentication, login hint or initiating email to the IdP, use the extended overload. With step-up or MFA set in `loginOptions`, put the user's refresh JWT in its `jwt` field:
+
+```java
+try {
+    String url = ss.start("my-tenant-ID", returnURL, loginOptions,
+        Arrays.asList(SAMLPrompt.LOGIN, SAMLPrompt.CONSENT), true, "user@example.com", "user@example.com");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 The user will authenticate with the authentication provider configured for that tenant, and will be redirected back to the redirect URL, with an appended `code` HTTP URL parameter. Exchange it to validate the user:
 
 ```java
@@ -354,6 +366,8 @@ try {
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
 When `info.getSsoAuthenticationOnly()` is true (login through an authentication-only SSO configuration), no session was issued and `info.getToken()` is null: do not treat the result as a login.
+
+`info.getTenantSSOID()` holds the SSO configuration the user authenticated with, and `info.getIdpResponse()` the raw and generated SAML or OIDC data from the IdP.
 
 ### TOTP Authentication
 
