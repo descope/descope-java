@@ -237,6 +237,51 @@ try {
 
 ```
 
+Overloads take optional request fields: a messaging provider, an SSO app, recovery delivery,
+a tenant and a base64-encoded PKCE challenge (verified later with `verify(token, pkceVerifier)`).
+
+```java
+LoginOptions loginOptions = LoginOptions.builder()
+    .tenantId("tenant-id")
+    .ssoAppId("sso-app-id")
+    .pkceChallenge(pkceChallenge)
+    .build();
+EnchantedLinkSignInOptions signInOptions = EnchantedLinkSignInOptions.builder()
+    .providerId("provider-id")
+    .useRecovery(true)
+    .build();
+try {
+    res = els.signIn(loginId, uri, null, loginOptions, signInOptions);
+    res = els.signUpOrIn(loginId, uri, null, loginOptions, signInOptions);
+    // Sign up: template and provider at the top level, recovery contacts on the user
+    User newUser = User.builder().email(loginId).recoveryEmail("recovery@example.com").build();
+    SignUpOptions signUpOptions = SignUpOptions.builder().tenantId("tenant-id").locale("en").build();
+    res = els.signUp(loginId, uri, newUser, signUpOptions,
+        EnchantedLinkSignUpOptions.builder().providerId("provider-id").templateId("template-id").build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+To update a user's email or phone, `UpdateOptions` also takes a provider, template, locale
+and whether to fail when the new address belongs to another user.
+
+```java
+UpdateOptions updateOptions = UpdateOptions.builder()
+    .providerId("provider-id")
+    .templateId("template-id")
+    .locale("en")
+    .failOnConflict(true)
+    .build();
+try {
+    res = els.updateUserEmail(loginId, newEmail, uri, refreshToken, updateOptions);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 After sending the link, you must poll to receive a valid session using the `PendingRef` from
 the previous step. A valid session will be returned only after the user clicks the right link.
 
@@ -266,11 +311,16 @@ To verify an enchanted link, your redirect page must call the validation functio
 
 try {
     els.verify(token);
+    // Or, when the sign-in sent a PKCE challenge
+    els.verify(token, pkceVerifier);
 } catch (DescopeException de) {
     // Token is invalid, handle the error
 }
 
 ```
+
+The `AuthenticationInfo` from `getSession` also carries the response's session expiration,
+claims, tenant SSO ID, cookie names and device JWTs, for example `info.getTenantSsoId()`.
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 

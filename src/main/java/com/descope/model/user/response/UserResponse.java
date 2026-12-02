@@ -1,6 +1,7 @@
 package com.descope.model.user.response;
 
 import com.descope.model.auth.AssociatedTenant;
+import com.descope.model.auth.UserFamily;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import java.util.List;
 import java.util.Map;
@@ -41,6 +42,42 @@ public class UserResponse {
    * this is greater than now.
    */
   Long tempLockExpiration;
+  List<String> externalIds;
+  Boolean webauthn;
+  Boolean password;
+  Boolean SCIM;
+  Boolean push;
+  List<String> permissions;
+  Boolean OIDC;
+  Long consentExpiration;
+  String recoveryEmail;
+  Boolean verifiedRecoveryEmail;
+  String recoveryPhone;
+  Boolean verifiedRecoveryPhone;
+  Long modifiedTime;
+  List<String> roleIds;
+  Boolean recoveryCodes;
+  Boolean dependent;
+  List<UserFamily> userFamilies;
+  /** Empty when none or ambiguous. */
+  String scimTenantId;
+  /** Empty when none or ambiguous. */
+  String samlTenantId;
+  /** Empty when none or ambiguous. */
+  String oidcTenantId;
+  String consentTenantId;
+  Long lastLoginTime;
+
+  public UserResponse(String userId, List<String> loginIds, String email, Boolean verifiedEmail, String phone,
+      Boolean verifiedPhone, String name, String givenName, String middleName, String familyName,
+      List<String> roleNames, List<AssociatedTenant> userTenants, String status, String picture, Boolean test,
+      Long createdTime, Map<String, Object> customAttributes, Boolean totp, Boolean saml,
+      Map<String, Boolean> oauth, List<String> ssoAppIds, String lockReason, Long tempLockExpiration) {
+    this(userId, loginIds, email, verifiedEmail, phone, verifiedPhone, name, givenName, middleName, familyName,
+        roleNames, userTenants, status, picture, test, createdTime, customAttributes, totp, saml, oauth,
+        ssoAppIds, lockReason, tempLockExpiration, null, null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null, null, null);
+  }
 
   // API sends these keys; Lombok won't copy JsonAlias to setters
   @JsonAlias({"TOTP"})
@@ -51,6 +88,16 @@ public class UserResponse {
   @JsonAlias({"SAML"})
   public void setSAML(Boolean saml) {
     this.SAML = saml;
+  }
+
+  @JsonAlias({"SCIM"})
+  public void setSCIM(Boolean scim) {
+    this.SCIM = scim;
+  }
+
+  @JsonAlias({"OIDC"})
+  public void setOIDC(Boolean oidc) {
+    this.OIDC = oidc;
   }
 
   @JsonAlias({"OAuth"})

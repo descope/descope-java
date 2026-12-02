@@ -12,4 +12,14 @@ import lombok.NoArgsConstructor;
 public class UpdateOptions {
   private boolean addToLoginIds;
   private boolean onMergeUseExisting;
+  // Sent only by enchanted link updates
+  private String providerId;
+  private String templateId;
+  private String locale;
+  private Boolean failOnConflict;
+
+  public UpdateOptions(boolean addToLoginIds, boolean onMergeUseExisting) {
+    this.addToLoginIds = addToLoginIds;
+    this.onMergeUseExisting = onMergeUseExisting;
+  }
 }
