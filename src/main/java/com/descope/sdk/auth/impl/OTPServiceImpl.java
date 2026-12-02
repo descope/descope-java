@@ -185,19 +185,7 @@ class OTPServiceImpl extends AuthenticationServiceImpl implements OTPService {
     JWTResponse jwtResponse =
         apiProxy.post(otpVerifyCode, authenticationVerifyRequestBody, JWTResponse.class);
 
-    AuthenticationInfo authenticationInfo = getAuthenticationInfo(jwtResponse);
-    authenticationInfo.setSessionExpiration(jwtResponse.getSessionExpiration());
-    authenticationInfo.setExternalToken(jwtResponse.getExternalToken());
-    authenticationInfo.setClaims(jwtResponse.getClaims());
-    authenticationInfo.setTenantSSOID(jwtResponse.getTenantSSOID());
-    authenticationInfo.setTrustedDeviceJwt(jwtResponse.getTrustedDeviceJwt());
-    authenticationInfo.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
-    authenticationInfo.setCookieName(jwtResponse.getCookieName());
-    authenticationInfo.setSessionCookieName(jwtResponse.getSessionCookieName());
-    authenticationInfo.setSessionCookieDomain(jwtResponse.getSessionCookieDomain());
-    authenticationInfo.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
-    authenticationInfo.setExternalPasskey(jwtResponse.getExternalPasskey());
-    return authenticationInfo;
+    return getAuthenticationInfo(jwtResponse);
   }
 
   @Override

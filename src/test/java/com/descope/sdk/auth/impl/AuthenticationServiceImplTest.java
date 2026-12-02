@@ -118,6 +118,43 @@ public class AuthenticationServiceImplTest {
   }
 
   @Test
+  void testRefreshAuthenticationInfoCopiesResponseFields() {
+    JWTResponse response = new JWTResponse();
+    response.setSessionJwt("someSessionJwt");
+    response.setRefreshJwt("someRefreshJwt");
+    response.setSessionExpiration(100);
+    response.setExternalToken("ext");
+    response.setClaims(mapOf("k", "v"));
+    response.setTenantSSOID("t1");
+    response.setTrustedDeviceJwt("tdj");
+    response.setNextRefreshSeconds(30);
+    response.setCookieName("DSR");
+    response.setSessionCookieName("DS");
+    response.setSessionCookieDomain("example.com");
+    response.setKnownDeviceJwt("kdj");
+    response.setExternalPasskey(true);
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(response).when(apiProxy).post(any(), any(), any());
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class);
+        MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any())).thenReturn(MOCK_TOKEN);
+      AuthenticationInfo info = authenticationService.refreshSessionWithTokenAuthenticationInfo("someRefreshJwt");
+      assertEquals(100, info.getSessionExpiration());
+      assertEquals("ext", info.getExternalToken());
+      assertEquals(mapOf("k", "v"), info.getClaims());
+      assertEquals("t1", info.getTenantSSOID());
+      assertEquals("tdj", info.getTrustedDeviceJwt());
+      assertEquals(30, info.getNextRefreshSeconds());
+      assertEquals("DSR", info.getCookieName());
+      assertEquals("DS", info.getSessionCookieName());
+      assertEquals("example.com", info.getSessionCookieDomain());
+      assertEquals("kdj", info.getKnownDeviceJwt());
+      assertEquals(true, info.getExternalPasskey());
+    }
+  }
+
+  @Test
   void testValidateSessionWithTokenAcceptsOnlySessionTokens() {
     try (MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
       mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
