@@ -527,8 +527,8 @@ Alternatively, it is also possible to replace an existing active password with a
 // Replaces the user's current password with a new one
 try {
     AuthenticationInfo info = ps.replaceUserPassword(loginId, oldPassword, newPassword);
-    // Optionally revoke the user's other sessions
-    info = ps.replaceUserPassword(loginId, oldPassword, newPassword, true, null);
+    // Or, to also revoke the user's other sessions:
+    // AuthenticationInfo info = ps.replaceUserPassword(loginId, oldPassword, newPassword, true, null);
 } catch (DescopeException de) {
     // Handle the error
 }
