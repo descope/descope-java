@@ -50,12 +50,10 @@ public interface FlowService {
    *
    * @param flowId The ID of the flow to import, it overrides any flowId set in the flow data
    * @param flow The flow data, in the format returned by {@link #exportFlowV2(String)}
-   * @param skipRender Optional, whether to skip rendering the flow's screens
    * @param changelog Optional, a description of the change
    * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
    */
-  void importFlowV2(String flowId, Map<String, Object> flow, Boolean skipRender, String changelog)
-      throws DescopeException;
+  void importFlowV2(String flowId, Map<String, Object> flow, String changelog) throws DescopeException;
 
   Theme exportTheme() throws DescopeException;
 

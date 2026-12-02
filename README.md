@@ -1404,10 +1404,10 @@ try {
 }
 
 // Import exported flow data as the given id, overriding the existing flow (irreversible).
-// The given id overrides any flowId in the flow data. skipRender and changelog are optional.
+// The given id overrides any flowId in the flow data. changelog is optional.
 try {
     fs.importFlowV2("sign-up", exported);
-    fs.importFlowV2("sign-up", exported, true, "Updated the sign-up screen");
+    fs.importFlowV2("sign-up", exported, "Updated the sign-up screen");
 } catch (DescopeException de) {
     // Handle the error
 }

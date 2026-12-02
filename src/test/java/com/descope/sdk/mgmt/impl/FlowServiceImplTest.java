@@ -251,11 +251,11 @@ class FlowServiceImplTest {
     thrown = assertThrows(ServerCommonException.class, () -> service.importFlowV2("f1", null));
     assertEquals("The Flow argument is invalid", thrown.getMessage());
 
-    ClassicHttpRequest request = captureRequest("{}", () -> service.importFlowV2("f1", flow, true, "c"));
+    ClassicHttpRequest request = captureRequest("{}", () -> service.importFlowV2("f1", flow, "c"));
     assertEquals("POST", request.getMethod());
     assertTrue(request.getRequestUri().endsWith("/v2/mgmt/flow/import"));
     Map<String, Object> expectedFlow = mapOf("flowId", "f1", "metadata", mapOf("name", "n"), "contents", mapOf("a", 1));
-    assertEquals(mapOf("flow", expectedFlow, "skipRender", true, "changelog", "c"), requestBody(request));
+    assertEquals(mapOf("flow", expectedFlow, "changelog", "c"), requestBody(request));
     assertEquals("xyz", flow.get("flowId"));
 
     request = captureRequest("", () -> service.importFlowV2("f1", flow));

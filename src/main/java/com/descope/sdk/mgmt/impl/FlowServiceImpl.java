@@ -84,12 +84,11 @@ class FlowServiceImpl extends ManagementsBase implements FlowService {
 
   @Override
   public void importFlowV2(String flowId, Map<String, Object> flow) throws DescopeException {
-    importFlowV2(flowId, flow, null, null);
+    importFlowV2(flowId, flow, null);
   }
 
   @Override
-  public void importFlowV2(String flowId, Map<String, Object> flow, Boolean skipRender, String changelog)
-      throws DescopeException {
+  public void importFlowV2(String flowId, Map<String, Object> flow, String changelog) throws DescopeException {
     if (StringUtils.isBlank(flowId)) {
       throw ServerCommonException.invalidArgument("FlowID");
     }
@@ -100,9 +99,6 @@ class FlowServiceImpl extends ManagementsBase implements FlowService {
     Map<String, Object> flowData = new HashMap<>(flow);
     flowData.put("flowId", flowId);
     Map<String, Object> request = mapOf("flow", flowData);
-    if (skipRender != null) {
-      request.put("skipRender", skipRender);
-    }
     if (changelog != null) {
       request.put("changelog", changelog);
     }
