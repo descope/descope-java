@@ -144,6 +144,36 @@ try {
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
+Instant messages (`DeliveryMethod.IM`) are supported for OTP only. Overloads that take OTP-specific options return an `OTPOperationResponse` with the masked address and the number of verification attempts:
+
+```java
+try {
+  OTPOperationResponse res = otps.signIn(DeliveryMethod.SMS, loginId,
+      LoginOptions.builder().tenantId("tenant-id").build(), null,
+      OTPSignInOptions.builder().providerId("provider-id").useRecovery(true).build());
+  String maskedPhone = res.getMaskedPhone();
+  Integer verificationAttempts = res.getVerificationAttempts();
+
+  // Sign up or in with login options
+  res = otps.signUpOrIn(DeliveryMethod.IM, loginId, LoginOptions.builder().tenantId("tenant-id").build(), null,
+      OTPSignInOptions.builder().providerId("provider-id").build());
+
+  // Sign up with a recovery email and a template
+  User recoveryUser = User.builder().phone("+12025550100").recoveryEmail("desmond@descope.com").build();
+  res = otps.signUp(DeliveryMethod.SMS, loginId, recoveryUser,
+      SignUpOptions.builder().tenantId("tenant-id").locale("en").build(),
+      OTPSignUpOptions.builder().providerId("provider-id").templateId("template-id").build());
+
+  // Update the user's phone, keeping the current auth methods (MFA)
+  res = otps.updateUserPhone(DeliveryMethod.SMS, loginId, "+12025550100", refreshToken, null, null,
+      OTPUpdateOptions.builder().mfa(true).failOnConflict(true).locale("en").build());
+  res = otps.updateUserEmail(loginId, "desmond@descope.com", refreshToken, null, null,
+      OTPUpdateOptions.builder().providerId("provider-id").templateId("template-id").build());
+} catch (DescopeException de) {
+  // Handle the error
+}
+```
+
 ### Magic Link
 
 Send a user a Magic Link using your preferred delivery method (_email / SMS / WhatsApp_).
