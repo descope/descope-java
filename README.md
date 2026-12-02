@@ -302,6 +302,27 @@ try {
     // Handle the error
 }
 
+// Optionally pass prompts, a login hint and the initiating email to the provider.
+// startSignIn and startSignUp have the same overload.
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    LoginOptions tenantOptions = LoginOptions.builder().tenantId("tenant-id").build();
+    oas.start("google", returnUrl, tenantOptions, null,
+        Arrays.asList(OAuthPrompt.LOGIN, OAuthPrompt.CONSENT), "user@example.com", "user@example.com");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add an OAuth provider to a signed-in user
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    String refreshToken = "user-refresh-jwt"; // the user's current refresh JWT
+    boolean allowAllMerge = true;
+    oas.updateUser("google", returnUrl, refreshToken, allowAllMerge, new LoginOptions());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 ```
 
 The user will authenticate with the authentication provider, and will be redirected back to the redirect URL, with an appended `code` HTTP URL parameter. Exchange it to validate the user:
