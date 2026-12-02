@@ -19,6 +19,7 @@ import com.descope.model.auth.UpdateOptions;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.response.JWTResponse;
 import com.descope.model.magiclink.LoginOptions;
+import com.descope.model.magiclink.SignInOptions;
 import com.descope.model.magiclink.SignUpOptions;
 import com.descope.model.magiclink.request.SignInRequest;
 import com.descope.model.magiclink.request.SignUpRequest;
@@ -48,6 +49,18 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
       String token,
       LoginOptions loginOptions)
       throws DescopeException {
+    return signIn(deliveryMethod, loginId, uri, token, loginOptions, null);
+  }
+
+  @Override
+  public String signIn(
+      DeliveryMethod deliveryMethod,
+      String loginId,
+      String uri,
+      String token,
+      LoginOptions loginOptions,
+      SignInOptions signInOptions)
+      throws DescopeException {
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("Login ID");
     }
@@ -55,7 +68,7 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
     ApiProxy apiProxy;
     Class<? extends Masked> maskedClass = getMaskedValue(deliveryMethod);
     URI magicLinkSignInURL = composeMagicLinkSignInURI(deliveryMethod);
-    SignInRequest signInRequest = new SignInRequest(uri, loginId, loginOptions);
+    SignInRequest signInRequest = buildSignInRequest(uri, loginId, loginOptions, signInOptions);
     if (JwtUtils.isJWTRequired(loginOptions)) {
       if (StringUtils.isBlank(token)) {
         throw ServerCommonException.invalidArgument("token");
@@ -76,6 +89,12 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
   @Override
   public String signUp(DeliveryMethod deliveryMethod, String loginId, String uri, User user,
       SignUpOptions signupOptions) throws DescopeException {
+    return signUp(deliveryMethod, loginId, uri, user, signupOptions, null, null);
+  }
+
+  @Override
+  public String signUp(DeliveryMethod deliveryMethod, String loginId, String uri, User user,
+      SignUpOptions signupOptions, String providerId, String templateId) throws DescopeException {
     if (user == null) {
       user = new User();
     }
@@ -91,7 +110,8 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
     if (signupOptions != null) {
       signUpRequestBuilder.loginOptions(signupOptions);
     }
-    SignUpRequest signUpRequest = signUpRequestBuilder.user(user).build();
+    SignUpRequest signUpRequest =
+        signUpRequestBuilder.user(user).providerId(providerId).templateId(templateId).build();
     ApiProxy apiProxy = getApiProxy();
     Masked masked = apiProxy.post(magicLinkSignUpURL, signUpRequest, maskedClass);
     return masked.getMasked();
@@ -110,6 +130,12 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
   @Override
   public String signUpOrIn(DeliveryMethod deliveryMethod, String loginId, String uri)
       throws DescopeException {
+    return signUpOrIn(deliveryMethod, loginId, uri, null, null, null);
+  }
+
+  @Override
+  public String signUpOrIn(DeliveryMethod deliveryMethod, String loginId, String uri, String token,
+      LoginOptions loginOptions, SignInOptions signInOptions) throws DescopeException {
 
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("Login ID");
@@ -117,9 +143,17 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
 
     Class<? extends Masked> maskedClass = getMaskedValue(deliveryMethod);
     URI magicLinkSignUpOrInURL = composeMagicLinkSignUpOrInURI(deliveryMethod);
-    SignInRequest signInRequest = new SignInRequest(uri, loginId, null);
+    SignInRequest signInRequest = buildSignInRequest(uri, loginId, loginOptions, signInOptions);
 
-    ApiProxy apiProxy = getApiProxy();
+    ApiProxy apiProxy;
+    if (JwtUtils.isJWTRequired(loginOptions)) {
+      if (StringUtils.isBlank(token)) {
+        throw ServerCommonException.invalidArgument("token");
+      }
+      apiProxy = getApiProxy(token);
+    } else {
+      apiProxy = getApiProxy();
+    }
     Masked masked = apiProxy.post(magicLinkSignUpOrInURL, signInRequest, maskedClass);
     return masked.getMasked();
   }
@@ -156,6 +190,10 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
             .addToLoginIds(updateOptions.isAddToLoginIds())
             .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
             .templateOptions(templateOptions)
+            .providerId(updateOptions.getProviderId())
+            .templateId(updateOptions.getTemplateId())
+            .locale(updateOptions.getLocale())
+            .failOnConflict(updateOptions.getFailOnConflict())
             .build();
 
     ApiProxy apiProxy = getApiProxy(refreshToken);
@@ -201,11 +239,26 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
             .addToLoginIds(updateOptions.isAddToLoginIds())
             .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
             .templateOptions(templateOptions)
+            .providerId(updateOptions.getProviderId())
+            .templateId(updateOptions.getTemplateId())
+            .locale(updateOptions.getLocale())
+            .failOnConflict(updateOptions.getFailOnConflict())
             .build();
 
     ApiProxy apiProxy = getApiProxy(refreshToken);
     Masked masked = apiProxy.post(magicLinkUpdateUserPhone, updatePhoneRequest, maskedClass);
     return masked.getMasked();
+  }
+
+  private static SignInRequest buildSignInRequest(String uri, String loginId, LoginOptions loginOptions,
+      SignInOptions signInOptions) {
+    SignInRequest signInRequest = new SignInRequest(uri, loginId, loginOptions);
+    if (signInOptions != null) {
+      signInRequest.setProviderId(signInOptions.getProviderId());
+      signInRequest.setSsoAppId(signInOptions.getSsoAppId());
+      signInRequest.setUseRecovery(signInOptions.getUseRecovery());
+    }
+    return signInRequest;
   }
 
   private URI composeMagicLinkSignInURI(DeliveryMethod deliveryMethod) {

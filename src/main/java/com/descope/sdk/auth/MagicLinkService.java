@@ -5,6 +5,7 @@ import com.descope.exception.DescopeException;
 import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.UpdateOptions;
 import com.descope.model.magiclink.LoginOptions;
+import com.descope.model.magiclink.SignInOptions;
 import com.descope.model.magiclink.SignUpOptions;
 import com.descope.model.user.User;
 import java.util.Map;
@@ -34,6 +35,28 @@ public interface MagicLinkService {
       throws DescopeException;
 
   /**
+   * SignIn - Use to login a user based on a magic link that will be sent either email, sms or
+   * whatsapp and choose the selected delivery method for verification (see auth/DeliveryMethod).
+   *
+   * @param deliveryMethod - {@link DeliveryMethod DeliveryMethod}
+   * @param loginId - User login ID
+   * @param uri - Base URI
+   * @param token - when doing step-up or mfa then we need current session token
+   * @param loginOptions - {@link LoginOptions LoginOptions}
+   * @param signInOptions - optional provider ID, SSO app ID and recovery flag
+   * @return masked address where the link was sent (email, whatsapp or phone)
+   * @throws DescopeException - error upon failure
+   */
+  String signIn(
+      DeliveryMethod deliveryMethod,
+      String loginId,
+      String uri,
+      String token,
+      LoginOptions loginOptions,
+      SignInOptions signInOptions)
+      throws DescopeException;
+
+  /**
    * Use to create a new user based on the given loginID either email, sms or whatsapp. Choose the
    * selected delivery method for verification.
    *
@@ -46,6 +69,23 @@ public interface MagicLinkService {
    */
   String signUp(DeliveryMethod deliveryMethod, String loginId, String uri, User user)
       throws DescopeException;
+
+  /**
+   * Use to create a new user based on the given loginID either email, sms or whatsapp. Choose the
+   * selected delivery method for verification.
+   *
+   * @param deliveryMethod - {@link com.descope.enums.DeliveryMethod DeliveryMethod}
+   * @param loginId - User login ID
+   * @param uri - Base URI
+   * @param user - {@link User User}
+   * @param signupOptions - optional claims, template, locale and tenant
+   * @param providerId - optional messaging provider ID
+   * @param templateId - optional message template ID
+   * @return masked address where the link was sent (email, whatsapp or phone)
+   * @throws DescopeException - error upon failure
+   */
+  String signUp(DeliveryMethod deliveryMethod, String loginId, String uri, User user, SignUpOptions signupOptions,
+      String providerId, String templateId) throws DescopeException;
 
   /**
    * Use to create a new user based on the given loginID either email, sms or whatsapp. Choose the
@@ -85,6 +125,22 @@ public interface MagicLinkService {
    */
   String signUpOrIn(DeliveryMethod deliveryMethod, String loginId, String uri)
       throws DescopeException;
+
+  /**
+   * Use to login in using loginID, if user does not exist, a new user will be created with the
+   * given loginID. Choose the selected delivery method for verification
+   *
+   * @param deliveryMethod - {@link com.descope.enums.DeliveryMethod DeliveryMethod}
+   * @param loginId - User login ID
+   * @param uri - Base URI
+   * @param token - when doing step-up or mfa then we need current session token
+   * @param loginOptions - {@link LoginOptions LoginOptions}
+   * @param signInOptions - optional provider ID, SSO app ID and recovery flag
+   * @return masked address where the link was sent (email, whatsapp or phone)
+   * @throws DescopeException - error upon failure
+   */
+  String signUpOrIn(DeliveryMethod deliveryMethod, String loginId, String uri, String token,
+      LoginOptions loginOptions, SignInOptions signInOptions) throws DescopeException;
 
   /**
    * Use to update email and validate via magiclink.
