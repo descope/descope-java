@@ -555,6 +555,8 @@ try {
     String tenantId = "t1";
     AuthenticationInfo jwtResponse = as.selectTenant(tenantId, refreshToken);
     // Use jwtResponse.getToken().getJwt() and jwtResponse.getRefreshToken().getJwt()
+    // The response also carries details such as jwtResponse.getSessionExpiration(),
+    // jwtResponse.getTenantSSOID() and jwtResponse.getUser().getRoleIds()
 } catch (DescopeException de) {
     // Handle the error
 }

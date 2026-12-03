@@ -10,17 +10,21 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.verify;
 
 import com.descope.enums.DeliveryMethod;
 import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.ErrorCode;
 import com.descope.exception.RateLimitExceededException;
+import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AccessKeyLoginOptions;
 import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.AuthenticationServices;
+import com.descope.model.auth.IDPResponse;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.Token;
 import com.descope.model.jwt.response.JWTResponse;
@@ -28,6 +32,7 @@ import com.descope.model.mgmt.AccessKeyResponse;
 import com.descope.model.mgmt.ManagementServices;
 import com.descope.model.user.request.UserRequest;
 import com.descope.model.user.response.OTPTestUserResponse;
+import com.descope.model.user.response.UserFamily;
 import com.descope.model.user.response.UserResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
@@ -40,11 +45,17 @@ import com.descope.sdk.mgmt.TenantService;
 import com.descope.sdk.mgmt.UserService;
 import com.descope.sdk.mgmt.impl.ManagementServiceBuilder;
 import com.descope.utils.JwtUtils;
+import com.fasterxml.jackson.databind.DeserializationFeature;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junitpioneer.jupiter.RetryingTest;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 public class AuthenticationServiceImplTest {
@@ -115,6 +126,113 @@ public class AuthenticationServiceImplTest {
       assertEquals(ErrorCode.INVALID_TOKEN, thrown.getCode());
       assertEquals("Invalid Token", thrown.getMessage());
     }
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void testSelectTenant() throws Exception {
+    String json = "{\"sessionJwt\":\"s\",\"refreshJwt\":\"r\",\"cookieDomain\":\"d\",\"cookiePath\":\"/\","
+        + "\"cookieMaxAge\":1,\"cookieExpiration\":2,\"firstSeen\":true,\"ssoAuthenticationOnly\":false,"
+        + "\"sessionExpiration\":3,\"externalToken\":\"et\",\"claims\":{\"c\":\"v\"},\"tenantSSOID\":\"sso\","
+        + "\"trustedDeviceJwt\":\"tdj\",\"nextRefreshSeconds\":4,\"cookieName\":\"cn\","
+        + "\"sessionCookieName\":\"scn\",\"sessionCookieDomain\":\"scd\",\"knownDeviceJwt\":\"kdj\","
+        + "\"externalPasskey\":true,\"unknownField\":1,"
+        + "\"idpResponse\":{\"samlResponse\":\"sr\",\"samlGeneratedUser\":\"sgu\",\"samlGeneratedRoles\":\"sgr\","
+        + "\"oidcResponse\":\"or\",\"oidcGeneratedUser\":\"ogu\",\"oidcGeneratedRoles\":\"ogr\"},"
+        + "\"user\":{\"userId\":\"u1\",\"externalIds\":[\"e1\"],\"webauthn\":true,\"password\":true,\"SCIM\":true,"
+        + "\"push\":true,\"permissions\":[\"p1\"],\"OIDC\":true,\"consentExpiration\":5,\"recoveryEmail\":\"re\","
+        + "\"verifiedRecoveryEmail\":true,\"recoveryPhone\":\"rp\",\"verifiedRecoveryPhone\":true,"
+        + "\"modifiedTime\":6,\"roleIds\":[\"r1\"],\"recoveryCodes\":true,\"dependent\":true,"
+        + "\"userFamilies\":[{\"familyId\":\"f1\",\"roleNames\":[\"fr\"],\"permissions\":[\"fp\"],"
+        + "\"familyScopedAttributes\":{\"a\":\"b\"}}],\"scimTenantId\":\"st\",\"samlTenantId\":\"sat\","
+        + "\"oidcTenantId\":\"ot\",\"consentTenantId\":\"ct\",\"lastLoginTime\":7}}";
+    JWTResponse jwtResponse = new ObjectMapper()
+        .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+        .readValue(json, JWTResponse.class);
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(jwtResponse).when(apiProxy).post(any(), any(), any());
+    AtomicReference<String> authHeader = new AtomicReference<>();
+    AuthenticationInfo info;
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class);
+        MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenAnswer(inv -> {
+        authHeader.set(((Supplier<String>) inv.getArgument(0)).get());
+        return apiProxy;
+      });
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any())).thenReturn(MOCK_TOKEN);
+      info = authenticationService.selectTenant("t1", "someRefreshJwt");
+    }
+
+    ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+    ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
+    verify(apiProxy).post(uri.capture(), body.capture(), eq(JWTResponse.class));
+    assertEquals("/v1/auth/tenant/select", uri.getValue().getPath());
+    assertEquals(mapOf("tenant", "t1"), body.getValue());
+    assertThat(authHeader.get()).endsWith(":someRefreshJwt");
+
+    assertEquals(MOCK_TOKEN, info.getToken());
+    assertEquals(MOCK_TOKEN, info.getRefreshToken());
+    assertTrue(info.getFirstSeen());
+    assertFalse(info.getSsoAuthenticationOnly());
+    assertEquals(3, info.getSessionExpiration());
+    assertEquals("et", info.getExternalToken());
+    assertEquals(mapOf("c", "v"), info.getClaims());
+    assertEquals("sso", info.getTenantSSOID());
+    assertEquals("tdj", info.getTrustedDeviceJwt());
+    assertEquals(4, info.getNextRefreshSeconds());
+    assertEquals("cn", info.getCookieName());
+    assertEquals("scn", info.getSessionCookieName());
+    assertEquals("scd", info.getSessionCookieDomain());
+    assertEquals("kdj", info.getKnownDeviceJwt());
+    assertTrue(info.getExternalPasskey());
+
+    IDPResponse idp = info.getIdpResponse();
+    assertEquals("sr", idp.getSamlResponse());
+    assertEquals("sgu", idp.getSamlGeneratedUser());
+    assertEquals("sgr", idp.getSamlGeneratedRoles());
+    assertEquals("or", idp.getOidcResponse());
+    assertEquals("ogu", idp.getOidcGeneratedUser());
+    assertEquals("ogr", idp.getOidcGeneratedRoles());
+
+    UserResponse user = info.getUser();
+    assertEquals("u1", user.getUserId());
+    assertEquals(Arrays.asList("e1"), user.getExternalIds());
+    assertTrue(user.getWebauthn());
+    assertTrue(user.getPassword());
+    assertTrue(user.getSCIM());
+    assertTrue(user.getPush());
+    assertEquals(Arrays.asList("p1"), user.getPermissions());
+    assertTrue(user.getOIDC());
+    assertEquals(5L, user.getConsentExpiration());
+    assertEquals("re", user.getRecoveryEmail());
+    assertTrue(user.getVerifiedRecoveryEmail());
+    assertEquals("rp", user.getRecoveryPhone());
+    assertTrue(user.getVerifiedRecoveryPhone());
+    assertEquals(6L, user.getModifiedTime());
+    assertEquals(Arrays.asList("r1"), user.getRoleIds());
+    assertTrue(user.getRecoveryCodes());
+    assertTrue(user.getDependent());
+    assertEquals(1, user.getUserFamilies().size());
+    UserFamily family = user.getUserFamilies().get(0);
+    assertEquals("f1", family.getFamilyId());
+    assertEquals(Arrays.asList("fr"), family.getRoleNames());
+    assertEquals(Arrays.asList("fp"), family.getPermissions());
+    assertEquals(mapOf("a", "b"), family.getFamilyScopedAttributes());
+    assertEquals("st", user.getScimTenantId());
+    assertEquals("sat", user.getSamlTenantId());
+    assertEquals("ot", user.getOidcTenantId());
+    assertEquals("ct", user.getConsentTenantId());
+    assertEquals(7L, user.getLastLoginTime());
+  }
+
+  @Test
+  void testSelectTenantMissingArguments() {
+    ServerCommonException thrown = assertThrows(ServerCommonException.class,
+        () -> authenticationService.selectTenant("", "someRefreshJwt"));
+    assertEquals("tenant ID", thrown.getMessage());
+    thrown = assertThrows(ServerCommonException.class,
+        () -> authenticationService.selectTenant("t1", ""));
+    assertEquals("refresh token", thrown.getMessage());
   }
 
   @Test
