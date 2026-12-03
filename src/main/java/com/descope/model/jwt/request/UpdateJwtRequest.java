@@ -13,4 +13,10 @@ import lombok.NoArgsConstructor;
 public class UpdateJwtRequest {
   String jwt;
   Map<String, Object> customClaims;
+  Integer refreshDuration;
+
+  public UpdateJwtRequest(String jwt, Map<String, Object> customClaims) {
+    this.jwt = jwt;
+    this.customClaims = customClaims;
+  }
 }
