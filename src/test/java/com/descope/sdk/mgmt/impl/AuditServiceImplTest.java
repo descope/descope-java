@@ -29,6 +29,7 @@ import com.descope.model.client.SdkInfo;
 import com.descope.model.mgmt.ManagementServices;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.TestUtils;
 import com.descope.sdk.mgmt.AuditService;
 import com.descope.sdk.mgmt.impl.AuditServiceImpl.ActualAuditRecord;
@@ -147,7 +148,7 @@ public class AuditServiceImplTest {
       return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
     }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       service.setAuditWebhook(AuditWebhook.builder()
           .name("hook")
           .description("desc")
