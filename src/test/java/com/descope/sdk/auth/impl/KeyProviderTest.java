@@ -139,6 +139,10 @@ class KeyProviderTest {
     Map<String, Key> keys = loadKeysFromJwks(offCurve, rsaJwk("rsa"));
     assertEquals(1, keys.size());
     assertTrue(keys.containsKey("rsa"));
+    String offCurveToken = signedToken("offcurve", p256Pair);
+    assertThrows(ClientFunctionalException.class, () -> parseThroughSdk(offCurveToken, offCurve, rsaJwk("rsa")));
+    assertEquals("user", parseThroughSdk(signedToken("rsa", rsaPair), offCurve, rsaJwk("rsa"))
+        .getPayload().getSubject());
   }
 
   @Test
@@ -146,6 +150,8 @@ class KeyProviderTest {
     SigningKey unknownType = SigningKey.builder().kid("okp").kty("OKP").build();
     SigningKey unknownCurve = SigningKey.builder().kid("broken").kty("EC").crv("P-999").build();
     assertThrows(ServerCommonException.class, () -> loadKeysFromJwks(unknownType, unknownCurve));
+    String jwt = signedToken("okp", rsaPair);
+    assertThrows(ClientFunctionalException.class, () -> parseThroughSdk(jwt, unknownType, unknownCurve));
   }
 
   @Test
@@ -161,5 +167,12 @@ class KeyProviderTest {
     String jwt = signedToken("rsa", p256Pair);
     assertThrows(ClientFunctionalException.class,
         () -> parseThroughSdk(jwt, rsaJwk("rsa"), ecJwk("ec256", p256Pair, "P-256", 32)));
+  }
+
+  @Test
+  void es384TokenWithKidOfP256KeyIsRejectedThroughSdk() {
+    String jwt = signedToken("ec256", p384Pair);
+    assertThrows(ClientFunctionalException.class,
+        () -> parseThroughSdk(jwt, ecJwk("ec256", p256Pair, "P-256", 32), ecJwk("ec384", p384Pair, "P-384", 48)));
   }
 }
