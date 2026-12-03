@@ -1044,6 +1044,10 @@ try {
 // Load a specific SSO configuration by ssoId (multi-SSO tenants)
 try {
     SSOTenantSettingsResponse resp = ss.loadSettings("tenant-id", "sso-config-id");
+    // Whole-configuration flags; read these, not the ones under getOidc()
+    Boolean authenticationOnly = resp.getAuthenticationOnly();
+    Boolean jitDisabled = resp.getJitDisabled();
+    Integer lastSamlTest = resp.getSaml() != null ? resp.getSaml().getLastSuccessTestTime() : null;
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1052,6 +1056,9 @@ try {
 try {
     SSOAllSettingsResponse resp = ss.loadAllSettings("tenant-id");
     List<SSOTenantSettingsResponse> allConfigs = resp.getSsoSettings();
+    for (SSOTenantSettingsResponse config : allConfigs) {
+        String ssoId = config.getSsoId();
+    }
 } catch (DescopeException de) {
     // Handle the error
 }

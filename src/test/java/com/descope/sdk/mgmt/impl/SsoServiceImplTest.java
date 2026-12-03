@@ -16,11 +16,14 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.descope.enums.SSOAuthType;
 import com.descope.exception.RateLimitExceededException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.client.Client;
+import com.descope.model.client.SdkInfo;
 import com.descope.model.mgmt.ManagementServices;
 import com.descope.model.sso.AttributeMapping;
+import com.descope.model.sso.FGAGroupsMappingRelation;
 import com.descope.model.sso.GroupsMapping;
 import com.descope.model.sso.OIDCAttributeMapping;
 import com.descope.model.sso.RoleMapping;
@@ -28,8 +31,11 @@ import com.descope.model.sso.SSOAllSettingsResponse;
 import com.descope.model.sso.SSOOIDCSettings;
 import com.descope.model.sso.SSOSAMLSettings;
 import com.descope.model.sso.SSOSAMLSettingsByMetadata;
+import com.descope.model.sso.SSOSAMLSettingsResponse;
 import com.descope.model.sso.SSOSettingsResponse;
 import com.descope.model.sso.SSOTenantSettingsResponse;
+import com.descope.model.tenant.AdditionalSSOConfiguration;
+import com.descope.model.tenant.Tenant;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
 import com.descope.proxy.impl.HttpClientsStub;
@@ -360,6 +366,149 @@ class SsoServiceImplTest {
       HttpClientsStub.stub(mockedHttpClients, httpClient);
       assertNull(ssoService.loadSettings("t1").getSaml().getAcceptedAudiences());
     }
+  }
+
+  private static final String MGMT_PROJECT_ID = "P123456789012345678901234567";
+  private static final String MGMT_KEY = "some-management-key";
+  private static final String RELATION_JSON =
+      "{\"resource\":\"doc\",\"relationDefinition\":\"viewer\",\"namespace\":\"ns\"}";
+  private static final String LOAD_SETTINGS_JSON = "{\"ssoId\":\"sso1\",\"authenticationOnly\":true,"
+      + "\"jitDisabled\":true,\"tenant\":{\"id\":\"t1\",\"createdTime\":1700000000,\"parent\":\"p1\","
+      + "\"successors\":[\"s1\"],\"defaultRoles\":[\"r1\"],"
+      + "\"additionalSSOConfigs\":[{\"ssoId\":\"sso2\",\"name\":\"n2\",\"authType\":\"oidc\"},"
+      + "{\"ssoId\":\"sso3\",\"authType\":\"future\"}],\"approvedDomains\":[\"a.com\"],"
+      + "\"enforceSSOExclusionPermissions\":[\"perm\"],\"permittedIps\":[\"1.2.3.4\"]},"
+      + "\"saml\":{\"defaultSSORoles\":[\"dr\"],\"fgaMappings\":{\"g1\":{\"relations\":[" + RELATION_JSON + "]}},"
+      + "\"providerID\":\"pid\",\"scimProviderID\":\"spid\",\"configFGATenantIDResourcePrefix\":\"pre\","
+      + "\"configFGATenantIDResourceSuffix\":\"suf\",\"idpAdditionalCertificates\":[\"cert\"],"
+      + "\"groupsPriority\":[\"g1\"],\"lastSuccessTestTime\":777,\"disableSignRequest\":true,"
+      + "\"defaultFgaRelations\":[" + RELATION_JSON + "],\"singleLogoutEnabled\":true,"
+      + "\"idpSingleLogoutUrl\":\"https://idp/slo\",\"spSingleLogoutUrl\":\"https://sp/slo\",\"unknown\":1},"
+      + "\"oidc\":{\"name\":\"n\",\"defaultSSORoles\":[\"odr\"],\"fgaMappings\":{\"g2\":{\"relations\":["
+      + RELATION_JSON + "]}},\"roleMappings\":[{\"groups\":[\"g\"],\"roleName\":\"role\"}],\"providerID\":\"opid\","
+      + "\"scimProviderID\":\"ospid\",\"groupsPriority\":[\"g2\"],\"lastSuccessTestTime\":888,"
+      + "\"authenticationOnly\":false,\"replaceDefaultSSORoles\":false,\"usePkce\":true,\"jitDisabled\":false,"
+      + "\"defaultFgaRelations\":[" + RELATION_JSON + "],\"replaceDefaultFgaRelations\":false}}";
+
+  @Test
+  void testLoadSettingsNewFields() throws Exception {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mockHttpClient(captor, LOAD_SETTINGS_JSON);
+    SSOTenantSettingsResponse resp;
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
+      resp = mgmtKeySsoService().loadSettings("t1", "sso1");
+    }
+    ClassicHttpRequest request = captor.getValue();
+    assertEquals("GET", request.getMethod());
+    assertEquals("/v2/mgmt/sso/settings", request.getUri().getPath());
+    assertThat(request.getUri().getQuery()).contains("tenantId=t1").contains("ssoId=sso1");
+    assertEquals("Bearer " + MGMT_PROJECT_ID + ":" + MGMT_KEY, request.getFirstHeader("Authorization").getValue());
+
+    assertEquals("sso1", resp.getSsoId());
+    assertTrue(resp.getAuthenticationOnly());
+    assertTrue(resp.getJitDisabled());
+    FGAGroupsMappingRelation relation = new FGAGroupsMappingRelation("doc", "viewer", "ns");
+
+    Tenant tenant = resp.getTenant();
+    assertEquals(1700000000, tenant.getCreatedTime());
+    assertEquals("p1", tenant.getParent());
+    assertEquals(Collections.singletonList("s1"), tenant.getSuccessors());
+    assertEquals(Collections.singletonList("r1"), tenant.getDefaultRoles());
+    assertEquals(Arrays.asList(new AdditionalSSOConfiguration("sso2", "n2", SSOAuthType.OIDC),
+        new AdditionalSSOConfiguration("sso3", null, SSOAuthType.of("future"))), tenant.getAdditionalSSOConfigs());
+    assertEquals(Collections.singletonList("a.com"), tenant.getApprovedDomains());
+    assertEquals(Collections.singletonList("perm"), tenant.getEnforceSSOExclusionPermissions());
+    assertEquals(Collections.singletonList("1.2.3.4"), tenant.getPermittedIps());
+
+    SSOSAMLSettingsResponse saml = resp.getSaml();
+    assertEquals(Collections.singletonList("dr"), saml.getDefaultSSORoles());
+    assertEquals(Collections.singletonList(relation), saml.getFgaMappings().get("g1").getRelations());
+    assertEquals("pid", saml.getProviderID());
+    assertEquals("spid", saml.getScimProviderID());
+    assertEquals("pre", saml.getConfigFGATenantIDResourcePrefix());
+    assertEquals("suf", saml.getConfigFGATenantIDResourceSuffix());
+    assertEquals(Collections.singletonList("cert"), saml.getIdpAdditionalCertificates());
+    assertEquals(Collections.singletonList("g1"), saml.getGroupsPriority());
+    assertEquals(777, saml.getLastSuccessTestTime());
+    assertTrue(saml.getDisableSignRequest());
+    assertEquals(Collections.singletonList(relation), saml.getDefaultFgaRelations());
+    assertTrue(saml.getSingleLogoutEnabled());
+    assertEquals("https://idp/slo", saml.getIdpSingleLogoutUrl());
+    assertEquals("https://sp/slo", saml.getSpSingleLogoutUrl());
+
+    SSOOIDCSettings oidc = resp.getOidc();
+    assertEquals(Collections.singletonList("odr"), oidc.getDefaultSSORoles());
+    assertEquals(Collections.singletonList(relation), oidc.getFgaMappings().get("g2").getRelations());
+    assertEquals(Collections.singletonList(new RoleMapping(Collections.singletonList("g"), "role")),
+        oidc.getRoleMappings());
+    assertEquals("opid", oidc.getProviderID());
+    assertEquals("ospid", oidc.getScimProviderID());
+    assertEquals(Collections.singletonList("g2"), oidc.getGroupsPriority());
+    assertEquals(888, oidc.getLastSuccessTestTime());
+    assertFalse(oidc.getAuthenticationOnly());
+    assertFalse(oidc.getReplaceDefaultSSORoles());
+    assertTrue(oidc.getUsePkce());
+    assertFalse(oidc.getJitDisabled());
+    assertEquals(Collections.singletonList(relation), oidc.getDefaultFgaRelations());
+    assertFalse(oidc.getReplaceDefaultFgaRelations());
+  }
+
+  @Test
+  void testLoadSettingsNewFieldsAbsent() throws Exception {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mockHttpClient(captor,
+        "{\"tenant\":{\"id\":\"t1\",\"additionalSSOConfigs\":[{\"authType\":\"\"}]},\"saml\":null,\"oidc\":{}}");
+    SSOTenantSettingsResponse resp;
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
+      resp = mgmtKeySsoService().loadSettings("t1");
+    }
+    assertNull(resp.getSsoId());
+    assertNull(resp.getAuthenticationOnly());
+    assertNull(resp.getJitDisabled());
+    assertNull(resp.getSaml());
+    assertNull(resp.getTenant().getCreatedTime());
+    assertNull(resp.getTenant().getAdditionalSSOConfigs().get(0).getAuthType());
+    assertNull(resp.getOidc().getFgaMappings());
+    assertNull(resp.getOidc().getUsePkce());
+  }
+
+  @Test
+  void testLoadAllSettingsNewFields() throws Exception {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mockHttpClient(captor, "{\"SSOSettings\":[" + LOAD_SETTINGS_JSON + ","
+        + "{\"ssoId\":\"sso2\",\"tenant\":{\"id\":\"t1\"}}]}");
+    SSOAllSettingsResponse resp;
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
+      resp = mgmtKeySsoService().loadAllSettings("t1");
+    }
+    ClassicHttpRequest request = captor.getValue();
+    assertEquals("GET", request.getMethod());
+    assertEquals("/v2/mgmt/sso/settings/all", request.getUri().getPath());
+    assertEquals("tenantId=t1", request.getUri().getQuery());
+    assertEquals("Bearer " + MGMT_PROJECT_ID + ":" + MGMT_KEY, request.getFirstHeader("Authorization").getValue());
+
+    List<SSOTenantSettingsResponse> all = resp.getSsoSettings();
+    assertEquals(2, all.size());
+    assertEquals("sso1", all.get(0).getSsoId());
+    assertTrue(all.get(0).getAuthenticationOnly());
+    assertTrue(all.get(0).getJitDisabled());
+    assertEquals(888, all.get(0).getOidc().getLastSuccessTestTime());
+    assertEquals("sso2", all.get(1).getSsoId());
+    assertNull(all.get(1).getAuthenticationOnly());
+    assertNull(all.get(1).getJitDisabled());
+  }
+
+  private static SsoService mgmtKeySsoService() {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(MGMT_PROJECT_ID)
+        .managementKey(MGMT_KEY)
+        .sdkInfo(SdkInfo.builder().name("java").build())
+        .build();
+    return ManagementServiceBuilder.buildServices(client).getSsoService();
   }
 
   private static SSOSAMLSettings.SSOSAMLSettingsBuilder samlSettings() {

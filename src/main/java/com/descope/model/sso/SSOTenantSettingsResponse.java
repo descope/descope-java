@@ -14,4 +14,12 @@ public class SSOTenantSettingsResponse {
   private Tenant tenant;
   private SSOSAMLSettingsResponse saml;
   private SSOOIDCSettings oidc;
+  private String ssoId;
+  // Read these, not the ones under oidc
+  private Boolean authenticationOnly;
+  private Boolean jitDisabled;
+
+  public SSOTenantSettingsResponse(Tenant tenant, SSOSAMLSettingsResponse saml, SSOOIDCSettings oidc) {
+    this(tenant, saml, oidc, null, null, null);
+  }
 }

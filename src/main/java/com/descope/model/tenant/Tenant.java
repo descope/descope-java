@@ -23,4 +23,19 @@ public class Tenant {
   List<String> enforceSSOExclusions;
   List<String> federatedAppIds;
   String roleInheritance;
+  Integer createdTime;
+  String parent;
+  List<String> successors;
+  List<String> defaultRoles;
+  List<AdditionalSSOConfiguration> additionalSSOConfigs;
+  List<String> approvedDomains;
+  List<String> enforceSSOExclusionPermissions;
+  List<String> permittedIps;
+
+  public Tenant(String id, String name, List<String> selfProvisioningDomains, Map<String, Object> customAttributes,
+      String authType, List<String> domains, Boolean disabled, Boolean enforceSSO, List<String> enforceSSOExclusions,
+      List<String> federatedAppIds, String roleInheritance) {
+    this(id, name, selfProvisioningDomains, customAttributes, authType, domains, disabled, enforceSSO,
+        enforceSSOExclusions, federatedAppIds, roleInheritance, null, null, null, null, null, null, null, null);
+  }
 }
