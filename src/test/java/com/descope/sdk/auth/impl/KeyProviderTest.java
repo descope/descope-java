@@ -1,6 +1,7 @@
 package com.descope.sdk.auth.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
@@ -8,6 +9,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import com.descope.exception.ServerCommonException;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.SigningKey;
 import com.descope.model.jwt.response.SigningKeysResponse;
@@ -118,5 +120,12 @@ class KeyProviderTest {
     assertEquals(1, keys.size());
     assertTrue(keys.containsKey("rsa"));
     assertTokenValidates("rsa", rsaPair, keys);
+  }
+
+  @Test
+  void jwksWithOnlyUnparseableKeysThrows() {
+    SigningKey unknownType = SigningKey.builder().kid("okp").kty("OKP").build();
+    SigningKey unknownCurve = SigningKey.builder().kid("broken").kty("EC").crv("P-999").build();
+    assertThrows(ServerCommonException.class, () -> loadKeysFromJwks(unknownType, unknownCurve));
   }
 }

@@ -47,6 +47,9 @@ public class KeyProvider {
         continue;
       }
     }
+    if (keys.isEmpty()) {
+      throw ServerCommonException.invalidSigningKey("No usable keys were found in the response");
+    }
     return keys;
   }
 
