@@ -1238,6 +1238,7 @@ try {
 try {
     PermissionResponse resp = ps.loadAll();
     for (Permission p : resp.getPermissions()) {
+        String id = p.getId();
         // Do something
     }
 } catch (DescopeException de) {
