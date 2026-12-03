@@ -23,6 +23,7 @@ import com.descope.model.descoper.DescoperProjectRole;
 import com.descope.model.descoper.DescoperRBAC;
 import com.descope.model.descoper.DescoperTagRole;
 import com.descope.model.descoper.DescopersResponse;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.mgmt.DescoperService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
@@ -80,7 +81,7 @@ class DescoperServiceImplTest {
       return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
     }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       call.run();
     }
     ClassicHttpRequest request = captor.getValue();
