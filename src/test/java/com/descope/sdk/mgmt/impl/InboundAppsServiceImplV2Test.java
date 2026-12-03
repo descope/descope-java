@@ -37,6 +37,7 @@ import com.descope.model.inbound.InboundAppV2PatchRequest;
 import com.descope.model.inbound.InboundAppV2Scope;
 import com.descope.model.inbound.InboundAppV2UpdateRequest;
 import com.descope.model.inbound.LoadAllApplicationsV2Response;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.mgmt.InboundAppsService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
@@ -120,7 +121,7 @@ class InboundAppsServiceImplV2Test {
       return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
     }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       call.run();
     }
     ClassicHttpRequest request = captor.getValue();
