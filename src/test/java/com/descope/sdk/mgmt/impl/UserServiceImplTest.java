@@ -936,11 +936,6 @@ public class UserServiceImplTest {
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
       HttpClientsStub.stub(mockedHttpClients, httpClient);
       AllUsersResponseDetails res = mgmtKeyUserService().loadUsers(Arrays.asList("u1", "u2"), true);
-      ClassicHttpRequest request = captor.getValue();
-      assertEquals("POST", request.getMethod());
-      assertTrue(request.getRequestUri().endsWith("/v1/mgmt/users/load"));
-      assertEquals("Bearer " + MGMT_PROJECT_ID + ":" + MGMT_KEY, request.getFirstHeader("Authorization").getValue());
-      assertEquals(mapOf("userIds", Arrays.asList("u1", "u2"), "includeInvalidUsers", true), requestBody(request));
       assertEquals(2, res.getTotal());
       assertEquals(2, res.getUsers().size());
       assertEquals("u1", res.getUsers().get(0).getUserId());
@@ -949,6 +944,11 @@ public class UserServiceImplTest {
       assertEquals("enabled", res.getUsers().get(0).getStatus());
       assertEquals("u2", res.getUsers().get(1).getUserId());
       assertEquals("disabled", res.getUsers().get(1).getStatus());
+      ClassicHttpRequest request = captor.getValue();
+      assertEquals("POST", request.getMethod());
+      assertTrue(request.getRequestUri().endsWith("/v1/mgmt/users/load"));
+      assertEquals("Bearer " + MGMT_PROJECT_ID + ":" + MGMT_KEY, request.getFirstHeader("Authorization").getValue());
+      assertEquals(mapOf("userIds", Arrays.asList("u1", "u2"), "includeInvalidUsers", true), requestBody(request));
     }
   }
 
