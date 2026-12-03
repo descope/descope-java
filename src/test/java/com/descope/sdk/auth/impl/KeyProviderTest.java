@@ -1,0 +1,122 @@
+package com.descope.sdk.auth.impl;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.when;
+
+import com.descope.model.client.Client;
+import com.descope.model.jwt.SigningKey;
+import com.descope.model.jwt.response.SigningKeysResponse;
+import com.descope.proxy.ApiProxy;
+import com.descope.proxy.impl.ApiProxyBuilder;
+import io.jsonwebtoken.Jwts;
+import java.math.BigInteger;
+import java.security.Key;
+import java.security.KeyPair;
+import java.security.KeyPairGenerator;
+import java.security.PublicKey;
+import java.security.interfaces.ECPublicKey;
+import java.security.interfaces.RSAPublicKey;
+import java.security.spec.ECGenParameterSpec;
+import java.util.Arrays;
+import java.util.Base64;
+import java.util.Map;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.mockito.MockedStatic;
+
+class KeyProviderTest {
+  private static KeyPair rsaPair;
+  private static KeyPair p256Pair;
+  private static KeyPair p384Pair;
+
+  @BeforeAll
+  static void generateKeys() throws Exception {
+    KeyPairGenerator rsa = KeyPairGenerator.getInstance("RSA");
+    rsa.initialize(2048);
+    rsaPair = rsa.generateKeyPair();
+    p256Pair = generateEcPair("secp256r1");
+    p384Pair = generateEcPair("secp384r1");
+  }
+
+  private static KeyPair generateEcPair(String curveName) throws Exception {
+    KeyPairGenerator ec = KeyPairGenerator.getInstance("EC");
+    ec.initialize(new ECGenParameterSpec(curveName));
+    return ec.generateKeyPair();
+  }
+
+  private static String encodeFixedLength(BigInteger value, int length) {
+    byte[] raw = value.toByteArray();
+    byte[] padded = new byte[length];
+    int copied = Math.min(raw.length, length);
+    System.arraycopy(raw, raw.length - copied, padded, length - copied, copied);
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(padded);
+  }
+
+  private static String encodeMinimal(BigInteger value) {
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(value.toByteArray());
+  }
+
+  private static SigningKey rsaJwk(String keyId) {
+    RSAPublicKey publicKey = (RSAPublicKey) rsaPair.getPublic();
+    return SigningKey.builder().kid(keyId).kty("RSA").alg("RS256")
+        .n(encodeMinimal(publicKey.getModulus()))
+        .e(encodeMinimal(publicKey.getPublicExponent()))
+        .build();
+  }
+
+  private static SigningKey ecJwk(String keyId, KeyPair pair, String curve, int coordinateLength) {
+    ECPublicKey publicKey = (ECPublicKey) pair.getPublic();
+    return SigningKey.builder().kid(keyId).kty("EC").crv(curve)
+        .x(encodeFixedLength(publicKey.getW().getAffineX(), coordinateLength))
+        .y(encodeFixedLength(publicKey.getW().getAffineY(), coordinateLength))
+        .build();
+  }
+
+  private static Map<String, Key> loadKeysFromJwks(SigningKey... jwks) {
+    ApiProxy proxy = mock(ApiProxy.class);
+    when(proxy.get(any(), eq(SigningKeysResponse.class)))
+        .thenReturn(new SigningKeysResponse(Arrays.asList(jwks)));
+    try (MockedStatic<ApiProxyBuilder> builder = mockStatic(ApiProxyBuilder.class)) {
+      builder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(proxy);
+      return KeyProvider.getKeys("P123", "https://api.descope.com", mock(Client.class));
+    }
+  }
+
+  private static void assertTokenValidates(String keyId, KeyPair signer, Map<String, Key> keys) {
+    String jwt = Jwts.builder().subject("user").header().keyId(keyId).and()
+        .signWith(signer.getPrivate()).compact();
+    String subject = Jwts.parser().verifyWith((PublicKey) keys.get(keyId)).build()
+        .parseSignedClaims(jwt).getPayload().getSubject();
+    assertEquals("user", subject);
+  }
+
+  @Test
+  void rsaAndEcKeysTogetherValidateRs256() {
+    Map<String, Key> keys = loadKeysFromJwks(rsaJwk("rsa"), ecJwk("ec256", p256Pair, "P-256", 32));
+    assertEquals(2, keys.size());
+    assertTokenValidates("rsa", rsaPair, keys);
+  }
+
+  @Test
+  void ecKeysValidateEs256AndEs384() {
+    Map<String, Key> keys = loadKeysFromJwks(
+        ecJwk("ec256", p256Pair, "P-256", 32), ecJwk("ec384", p384Pair, "P-384", 48));
+    assertTokenValidates("ec256", p256Pair, keys);
+    assertTokenValidates("ec384", p384Pair, keys);
+  }
+
+  @Test
+  void unknownOrBrokenKeysAreSkippedAndRs256StillValidates() {
+    SigningKey unknownType = SigningKey.builder().kid("okp").kty("OKP").crv("Ed25519").x("AAAA").build();
+    SigningKey unknownCurve = SigningKey.builder().kid("broken").kty("EC").crv("P-999").build();
+    Map<String, Key> keys = loadKeysFromJwks(unknownType, unknownCurve, rsaJwk("rsa"));
+    assertEquals(1, keys.size());
+    assertTrue(keys.containsKey("rsa"));
+    assertTokenValidates("rsa", rsaPair, keys);
+  }
+}

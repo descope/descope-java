@@ -28,7 +28,7 @@ public class JwtUtils {
   // Allowed JWT signature algorithms - whitelist to prevent algorithm confusion attacks
   public static final Set<String> ALLOWED_ALGORITHMS = Collections.unmodifiableSet(
       new LinkedHashSet<>(Arrays.asList(
-          "RS256", "RS384", "RS512", "ES256", "ES384", "ES512"
+          "RS256", "RS384", "RS512", "PS256", "ES256", "ES384", "ES512"
       )));
 
   public static Token getToken(String jwt, Client client) {

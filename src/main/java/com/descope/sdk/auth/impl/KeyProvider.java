@@ -13,9 +13,14 @@ import com.descope.utils.AuthUtils;
 import com.descope.utils.UriUtils;
 import java.math.BigInteger;
 import java.net.URI;
+import java.security.AlgorithmParameters;
 import java.security.Key;
 import java.security.KeyFactory;
 import java.security.PublicKey;
+import java.security.spec.ECGenParameterSpec;
+import java.security.spec.ECParameterSpec;
+import java.security.spec.ECPoint;
+import java.security.spec.ECPublicKeySpec;
 import java.security.spec.RSAPublicKeySpec;
 import java.util.Base64;
 import java.util.HashMap;
@@ -36,7 +41,11 @@ public class KeyProvider {
     }
     Map<String, Key> keys = new HashMap<>();
     for (SigningKey sk : signingKeys.getKeys()) {
-      keys.put(sk.getKid(), getPublicKey(sk));
+      try {
+        keys.put(sk.getKid(), getPublicKey(sk));
+      } catch (Exception e) {
+        continue;
+      }
     }
     return keys;
   }
@@ -44,6 +53,12 @@ public class KeyProvider {
   @SneakyThrows
   // https://mojoauth.com/blog/jwt-validation-with-jwks-java/
   public static PublicKey getPublicKey(SigningKey signingKey) {
+    if ("EC".equals(signingKey.getKty())) {
+      return getEcPublicKey(signingKey);
+    }
+    if (!"RSA".equals(signingKey.getKty())) {
+      throw new IllegalArgumentException("Unsupported key type: " + signingKey.getKty());
+    }
     byte[] exponentB = Base64.getUrlDecoder().decode(signingKey.getE());
     byte[] modulusB = Base64.getUrlDecoder().decode(signingKey.getN());
     BigInteger bigExponent = new BigInteger(1, exponentB);
@@ -51,5 +66,29 @@ public class KeyProvider {
 
     return KeyFactory.getInstance(signingKey.getKty())
         .generatePublic(new RSAPublicKeySpec(bigModulus, bigExponent));
+  }
+
+  @SneakyThrows
+  private static PublicKey getEcPublicKey(SigningKey signingKey) {
+    AlgorithmParameters parameters = AlgorithmParameters.getInstance("EC");
+    parameters.init(new ECGenParameterSpec(getJcaCurveName(signingKey.getCrv())));
+    ECPoint point = new ECPoint(
+        new BigInteger(1, Base64.getUrlDecoder().decode(signingKey.getX())),
+        new BigInteger(1, Base64.getUrlDecoder().decode(signingKey.getY())));
+    return KeyFactory.getInstance("EC")
+        .generatePublic(new ECPublicKeySpec(point, parameters.getParameterSpec(ECParameterSpec.class)));
+  }
+
+  private static String getJcaCurveName(String curve) {
+    switch (String.valueOf(curve)) {
+      case "P-256":
+        return "secp256r1";
+      case "P-384":
+        return "secp384r1";
+      case "P-521":
+        return "secp521r1";
+      default:
+        throw new IllegalArgumentException("Unsupported curve: " + curve);
+    }
   }
 }
