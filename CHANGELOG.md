@@ -1,5 +1,33 @@
 # Changelog
 
+## [1.10.0](https://github.com/descope/descope-java/compare/java-sdk-1.9.0...java-sdk-1.10.0) (2026-11-30)
+
+
+### Features
+
+* **mgmt:** add descoper management ([#546](https://github.com/descope/descope-java/issues/546)) ([e39ab8d](https://github.com/descope/descope-java/commit/e39ab8d1ceb14533de54757e7e913c53fa8b7eaf))
+
+## [1.9.0](https://github.com/descope/descope-java/compare/java-sdk-1.8.0...java-sdk-1.9.0) (2026-11-30)
+
+
+### Features
+
+* **mgmt:** add outbound app templates, token uploads and SCIM config ([#527](https://github.com/descope/descope-java/issues/527)) ([3ea1005](https://github.com/descope/descope-java/commit/3ea1005a1e2614b98441579d2fe39fa906519038))
+
+## [1.8.0](https://github.com/descope/descope-java/compare/java-sdk-1.7.0...java-sdk-1.8.0) (2026-11-30)
+
+
+### Features
+
+* **mgmt:** support accepted audiences in SAML SSO settings ([#476](https://github.com/descope/descope-java/issues/476)) ([619da7a](https://github.com/descope/descope-java/commit/619da7ae4d7f074f51135f08b2b37c709a7b4692))
+
+
+### Bug Fixes
+
+* **deps:** update dependency com.fasterxml.jackson.core:jackson-databind to v2.23.0 ([#541](https://github.com/descope/descope-java/issues/541)) ([67a3b86](https://github.com/descope/descope-java/commit/67a3b860416f5261b96f072090bf069cfaa8ada9))
+* **deps:** update dependency org.apache.commons:commons-lang3 to v3.22.0 ([#543](https://github.com/descope/descope-java/issues/543)) ([35b45bb](https://github.com/descope/descope-java/commit/35b45bba71aef5a270ac939f1752791693e96a52))
+* **proxy:** accept empty Void bodies, add PUT, parse outbound token instants ([#536](https://github.com/descope/descope-java/issues/536)) ([3ad2e23](https://github.com/descope/descope-java/commit/3ad2e239001c0f763b2364f1d382d486ae8ed0f8))
+
 ## [1.7.0](https://github.com/descope/descope-java/compare/java-sdk-1.6.2...java-sdk-1.7.0) (2026-11-22)
 
 
