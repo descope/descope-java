@@ -30,6 +30,7 @@ import com.descope.model.project.SnapshotSecrets;
 import com.descope.model.project.ValidateSnapshotResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.TestUtils;
 import com.descope.sdk.mgmt.ProjectService;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -239,7 +240,7 @@ public class ProjectServiceImplTest {
     CloseableHttpClient httpClient = mockHttpClient(captor, responseBody);
     T result;
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       result = call.get();
     }
     ClassicHttpRequest request = captor.getValue();
