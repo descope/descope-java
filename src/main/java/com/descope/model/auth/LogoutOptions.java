@@ -12,7 +12,11 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class LogoutOptions {
   private List<String> logoutType;
-  /** Also log the user out of their SSO identity provider. The Descope session ends either way. */
+  /**
+   * Also log the user out of their SSO identity provider. When the session signed in through a SAML SSO
+   * configuration with single logout on, the response's ssoLogoutUrl sends the browser to the IdP. The Descope
+   * session ends either way.
+   */
   private Boolean ssoLogout;
   /**
    * With ssoLogout, where the browser lands once the IdP has logged the user out. Must be in the project's approved
