@@ -244,7 +244,8 @@ public class SsoApplicationServiceImplTest {
     assertInvalid("name", () -> service.revokeApplicationSecret("app1", ""));
     AtomicReference<List<SSOApplicationSecretMeta>> res = new AtomicReference<>();
     ClassicHttpRequest request = captureRequest("{\"secrets\":[{\"id\":\"sid2\",\"name\":\"s2\",\"status\":\"active\","
-        + "\"expireTime\":0,\"createdTime\":1600000000}]}", () -> res.set(service.revokeApplicationSecret("app1", "s1")));
+        + "\"expireTime\":0,\"createdTime\":1600000000}]}",
+        () -> res.set(service.revokeApplicationSecret("app1", "s1")));
     assertEquals("POST", request.getMethod());
     assertEquals("/v1/mgmt/sso/idp/app/secret/revoke", new URI(request.getRequestUri()).getPath());
     assertEquals(mapOf("appId", "app1", "name", "s1"), requestBody(request));
