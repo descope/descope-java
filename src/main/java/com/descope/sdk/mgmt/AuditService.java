@@ -33,4 +33,15 @@ public interface AuditService {
    * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
    */
   void createAuditWebhook(AuditWebhook webhook) throws DescopeException;
+
+  /**
+   * Create or update an audit webhook connector, identified by its name.
+   *
+   * <p>Each filter's {@code filterType} is one of "all", "tenants" or "actions", and its
+   * {@code operator} is "includes" or "excludes".
+   *
+   * @param webhook the audit webhook configuration; must be non-null and have a name.
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  void setAuditWebhook(AuditWebhook webhook) throws DescopeException;
 }

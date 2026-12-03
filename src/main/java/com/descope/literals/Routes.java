@@ -393,6 +393,7 @@ public class Routes {
 
     // Audit (parity)
     public static final String MANAGEMENT_AUDIT_WEBHOOK_CREATE = "/v1/mgmt/connector/audit/web/set";
+    public static final String MANAGEMENT_AUDIT_WEBHOOK_SET = "/v2/mgmt/connector/audit/web/set";
 
     // User (parity)
     public static final String USER_DELETE_BATCH_LINK = "/v1/mgmt/user/delete/batch";
