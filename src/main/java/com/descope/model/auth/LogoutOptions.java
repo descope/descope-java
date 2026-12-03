@@ -1,5 +1,6 @@
 package com.descope.model.auth;
 
+import java.util.List;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -21,4 +22,10 @@ public class LogoutOptions {
    * domains. Empty uses the SSO configuration's redirect URL.
    */
   private String redirectUrl;
+  private List<String> logoutType;
+
+  // keeps the constructor from #488
+  public LogoutOptions(Boolean ssoLogout, String redirectUrl) {
+    this(ssoLogout, redirectUrl, null);
+  }
 }

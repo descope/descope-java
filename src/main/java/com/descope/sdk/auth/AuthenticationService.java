@@ -292,6 +292,16 @@ public interface AuthenticationService {
   void logoutAll(String refreshToken) throws DescopeException;
 
   /**
+   * Used to log out of all device sessions, optionally also logging the user out of their SSO identity provider.
+   *
+   * @param refreshToken - token
+   * @param options - optional {@link LogoutOptions}, may be null
+   * @return {@link LogoutResponse} with the SSO logout URL to send the browser to, when there is one
+   * @throws DescopeException if there is an error
+   */
+  LogoutResponse logoutAll(String refreshToken, LogoutOptions options) throws DescopeException;
+
+  /**
    * Use to retrieve current session user details. The request requires a valid refresh token.
    *
    * @param refreshToken a valid refresh token

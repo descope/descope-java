@@ -269,6 +269,16 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
   }
 
   @Override
+  public LogoutResponse logoutAll(String refreshToken, LogoutOptions options) throws DescopeException {
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.missingArguments("refresh token");
+    }
+    ApiProxy apiProxy = getApiProxy(refreshToken);
+    LogoutOptions body = options != null ? options : new LogoutOptions();
+    return apiProxy.post(composeLogOutAllLinkURL(), body, LogoutResponse.class);
+  }
+
+  @Override
   public UserResponse me(String refreshToken) throws DescopeException {
     if (StringUtils.isBlank(refreshToken)) {
       throw ServerCommonException.missingArguments("refresh token");
