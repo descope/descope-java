@@ -289,7 +289,7 @@ try {
 ```
 
 Overloads take optional request fields: a messaging provider, an SSO app, recovery delivery,
-a tenant and a base64-encoded PKCE challenge (verified later with `verify(token, pkceVerifier)`).
+a tenant and a PKCE challenge (raw bytes, sent base64-encoded; verified later with `verify(token, pkceVerifier)`).
 
 ```java
 LoginOptions loginOptions = LoginOptions.builder()
@@ -399,6 +399,27 @@ try {
     String refreshToken = "user-refresh-jwt"; // the user's current refresh JWT
     LoginOptions stepUpOptions = LoginOptions.builder().stepup(true).jwt(refreshToken).build();
     oas.start("google", returnUrl, stepUpOptions);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Optionally pass prompts, a login hint and the initiating email to the provider.
+// startSignIn and startSignUp have the same overload.
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    LoginOptions tenantOptions = LoginOptions.builder().tenantId("tenant-id").build();
+    oas.start("google", returnUrl, tenantOptions, null,
+        Arrays.asList(OAuthPrompt.LOGIN, OAuthPrompt.CONSENT), "user@example.com", "user@example.com");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add an OAuth provider to a signed-in user
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    String refreshToken = "user-refresh-jwt"; // the user's current refresh JWT
+    boolean allowAllMerge = true;
+    oas.updateUser("google", returnUrl, refreshToken, allowAllMerge, new LoginOptions());
 } catch (DescopeException de) {
     // Handle the error
 }
