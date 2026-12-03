@@ -24,7 +24,6 @@ import java.math.BigInteger;
 import java.security.Key;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
-import java.security.PublicKey;
 import java.security.interfaces.ECPublicKey;
 import java.security.interfaces.RSAPublicKey;
 import java.security.spec.ECGenParameterSpec;
@@ -107,26 +106,18 @@ class KeyProviderTest {
     return Jwts.builder().subject("user").header().keyId(keyId).and().signWith(signer.getPrivate()).compact();
   }
 
-  private static void assertTokenValidates(String keyId, KeyPair signer, Map<String, Key> keys) {
-    String jwt = signedToken(keyId, signer);
-    String subject = Jwts.parser().verifyWith((PublicKey) keys.get(keyId)).build()
-        .parseSignedClaims(jwt).getPayload().getSubject();
-    assertEquals("user", subject);
-  }
-
   @Test
   void rsaAndEcKeysTogetherValidateRs256() {
-    Map<String, Key> keys = loadKeysFromJwks(rsaJwk("rsa"), ecJwk("ec256", p256Pair, "P-256", 32));
-    assertEquals(2, keys.size());
-    assertTokenValidates("rsa", rsaPair, keys);
+    SigningKey[] jwks = {rsaJwk("rsa"), ecJwk("ec256", p256Pair, "P-256", 32)};
+    assertEquals(2, loadKeysFromJwks(jwks).size());
+    assertEquals("user", parseThroughSdk(signedToken("rsa", rsaPair), jwks).getPayload().getSubject());
   }
 
   @Test
   void ecKeysValidateEs256AndEs384() {
-    Map<String, Key> keys = loadKeysFromJwks(
-        ecJwk("ec256", p256Pair, "P-256", 32), ecJwk("ec384", p384Pair, "P-384", 48));
-    assertTokenValidates("ec256", p256Pair, keys);
-    assertTokenValidates("ec384", p384Pair, keys);
+    SigningKey[] jwks = {ecJwk("ec256", p256Pair, "P-256", 32), ecJwk("ec384", p384Pair, "P-384", 48)};
+    assertEquals("user", parseThroughSdk(signedToken("ec256", p256Pair), jwks).getPayload().getSubject());
+    assertEquals("user", parseThroughSdk(signedToken("ec384", p384Pair), jwks).getPayload().getSubject());
   }
 
   @Test
@@ -136,7 +127,18 @@ class KeyProviderTest {
     Map<String, Key> keys = loadKeysFromJwks(unknownType, unknownCurve, rsaJwk("rsa"));
     assertEquals(1, keys.size());
     assertTrue(keys.containsKey("rsa"));
-    assertTokenValidates("rsa", rsaPair, keys);
+    assertEquals("user", parseThroughSdk(signedToken("rsa", rsaPair), unknownType, unknownCurve, rsaJwk("rsa"))
+        .getPayload().getSubject());
+  }
+
+  @Test
+  void ecKeyWithPointOffCurveIsSkippedAndRs256StillValidates() {
+    SigningKey validP256 = ecJwk("offcurve", p256Pair, "P-256", 32);
+    SigningKey offCurve = SigningKey.builder().kid("offcurve").kty("EC").crv("P-256")
+        .x(validP256.getX()).y(validP256.getX()).build();
+    Map<String, Key> keys = loadKeysFromJwks(offCurve, rsaJwk("rsa"));
+    assertEquals(1, keys.size());
+    assertTrue(keys.containsKey("rsa"));
   }
 
   @Test
