@@ -17,6 +17,7 @@ import com.descope.exception.DescopeException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.client.Client;
+import com.descope.model.jwt.MgmtSignInOptions;
 import com.descope.model.jwt.MgmtSignUpUser;
 import com.descope.model.jwt.Token;
 import com.descope.model.jwt.request.AnonymousUserRequest;
@@ -70,6 +71,12 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
 
   @Override
   public AuthenticationInfo signIn(String loginId, LoginOptions loginOptions) throws DescopeException {
+    return signIn(loginId, loginOptions, null);
+  }
+
+  @Override
+  public AuthenticationInfo signIn(String loginId, LoginOptions loginOptions, MgmtSignInOptions signInOptions)
+      throws DescopeException {
     // validate input
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("loginId");
@@ -89,6 +96,12 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
             loginOptions.getRevokeOtherSessionsTypes(),
             loginOptions.getCustomClaims(),
             loginOptions.getJwt());
+    if (signInOptions != null) {
+      request.setSsoAppId(signInOptions.getSsoAppId());
+      request.setRefreshDuration(signInOptions.getRefreshDuration());
+      request.setSelectedTenantId(signInOptions.getSelectedTenantId());
+      request.setIgnoreEnforceSSO(signInOptions.getIgnoreEnforceSSO());
+    }
 
     // Make the API call
     URI signInUri = getUri(MANAGEMENT_SIGN_IN);
@@ -128,6 +141,9 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
             signUpUserDetails.getSsoAppId(),
             signUpUserDetails.getCustomClaims()
     );
+    request.setRefreshDuration(signUpUserDetails.getRefreshDuration());
+    request.setSelectedTenantId(signUpUserDetails.getSelectedTenantId());
+    request.setIgnoreEnforceSSO(signUpUserDetails.getIgnoreEnforceSSO());
     // Make the API call
     URI uri = getUri(path);
     ApiProxy apiProxy = getApiProxy();
@@ -142,8 +158,20 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
     }
     Token sessionToken = validateAndCreateToken(jwtResponse.getSessionJwt());
     Token refreshToken = validateAndCreateToken(jwtResponse.getRefreshJwt());
-    return new AuthenticationInfo(sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
-        jwtResponse.getIdpResponse());
+    AuthenticationInfo authInfo = new AuthenticationInfo(sessionToken, refreshToken, jwtResponse.getUser(),
+        jwtResponse.getFirstSeen(), jwtResponse.getIdpResponse());
+    authInfo.setSessionExpiration(jwtResponse.getSessionExpiration());
+    authInfo.setExternalToken(jwtResponse.getExternalToken());
+    authInfo.setClaims(jwtResponse.getClaims());
+    authInfo.setTenantSSOID(jwtResponse.getTenantSSOID());
+    authInfo.setTrustedDeviceJwt(jwtResponse.getTrustedDeviceJwt());
+    authInfo.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
+    authInfo.setCookieName(jwtResponse.getCookieName());
+    authInfo.setSessionCookieName(jwtResponse.getSessionCookieName());
+    authInfo.setSessionCookieDomain(jwtResponse.getSessionCookieDomain());
+    authInfo.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
+    authInfo.setExternalPasskey(jwtResponse.getExternalPasskey());
+    return authInfo;
   }
 
   private URI composeUpdateJwtUri() {
