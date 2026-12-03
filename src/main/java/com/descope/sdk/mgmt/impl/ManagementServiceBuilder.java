@@ -59,6 +59,7 @@ public class ManagementServiceBuilder {
         .userCustomAttributesService(new UserCustomAttributesServiceImpl(client))
         .descoperService(new DescoperServiceImpl(client))
         .authAccessService(new AuthAccessServiceImpl(client))
+        .projectSecretService(new ProjectSecretServiceImpl(client))
         .build();
   }
 
