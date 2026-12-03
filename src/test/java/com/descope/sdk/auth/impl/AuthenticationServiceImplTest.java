@@ -10,14 +10,18 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 
 import com.descope.enums.DeliveryMethod;
 import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.ErrorCode;
 import com.descope.exception.RateLimitExceededException;
+import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AccessKeyLoginOptions;
 import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.AuthenticationServices;
@@ -27,6 +31,8 @@ import com.descope.model.jwt.response.JWTResponse;
 import com.descope.model.mgmt.AccessKeyResponse;
 import com.descope.model.mgmt.ManagementServices;
 import com.descope.model.user.request.UserRequest;
+import com.descope.model.user.response.MyTenant;
+import com.descope.model.user.response.MyTenantsResponse;
 import com.descope.model.user.response.OTPTestUserResponse;
 import com.descope.model.user.response.UserResponse;
 import com.descope.proxy.ApiProxy;
@@ -40,11 +46,15 @@ import com.descope.sdk.mgmt.TenantService;
 import com.descope.sdk.mgmt.UserService;
 import com.descope.sdk.mgmt.impl.ManagementServiceBuilder;
 import com.descope.utils.JwtUtils;
+import java.net.URI;
 import java.util.Arrays;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junitpioneer.jupiter.RetryingTest;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 public class AuthenticationServiceImplTest {
@@ -152,6 +162,46 @@ public class AuthenticationServiceImplTest {
       mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
           .thenReturn(Token.builder().claims(mapOf("sub", "someUser")).build());
       assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
+    }
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void testMyTenants() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    MyTenantsResponse response = new MyTenantsResponse(
+        Arrays.asList(new MyTenant("t1", "Tenant 1", mapOf("k", "v"))));
+    doReturn(response).when(apiProxy).post(any(), any(), any());
+    AtomicReference<String> authHeader = new AtomicReference<>();
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class);
+        MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenAnswer(inv -> {
+        authHeader.set(((Supplier<String>) inv.getArgument(0)).get());
+        return apiProxy;
+      });
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any())).thenReturn(MOCK_TOKEN);
+      MyTenantsResponse res = authenticationService.myTenants("someRefreshJwt", false, Arrays.asList("t1"));
+      assertEquals(response, res);
+
+      ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+      ArgumentCaptor<Map<String, Object>> body = ArgumentCaptor.forClass(Map.class);
+      verify(apiProxy).post(uri.capture(), body.capture(), eq(MyTenantsResponse.class));
+      assertThat(uri.getValue().getPath()).isEqualTo("/v1/auth/me/tenants");
+      assertEquals(mapOf("dct", false, "ids", Arrays.asList("t1")), body.getValue());
+      assertEquals("Bearer " + TestUtils.PROJECT_ID + ":someRefreshJwt", authHeader.get());
+
+      authenticationService.myTenants("someRefreshJwt", true, null);
+      verify(apiProxy).post(any(), eq(mapOf("dct", true)), eq(MyTenantsResponse.class));
+    }
+  }
+
+  @Test
+  void testMyTenantsMissingRefreshToken() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      assertThrows(ServerCommonException.class, () -> authenticationService.myTenants("", false, null));
+      verify(apiProxy, never()).post(any(), any(), any());
     }
   }
 

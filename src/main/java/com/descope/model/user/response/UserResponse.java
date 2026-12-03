@@ -54,19 +54,26 @@ public class UserResponse {
   String recoveryPhone;
   Boolean verifiedRecoveryPhone;
   Long modifiedTime;
+  /** Role IDs; order doesn't match roleNames, so don't pair them by index. */
   List<String> roleIds;
+  /** Whether the user has set up recovery codes. */
   Boolean recoveryCodes;
   Boolean dependent;
   List<UserFamily> userFamilies;
-  /** Empty when none or ambiguous. */
+  /** Tenant whose SCIM connection provisioned the user, empty when none or ambiguous. */
   String scimTenantId;
-  /** Empty when none or ambiguous. */
+  /** Tenant whose SAML SSO created the user or merged its login, empty when none or ambiguous. */
   String samlTenantId;
-  /** Empty when none or ambiguous. */
+  /** Tenant whose OIDC SSO created the user or merged its login, empty when none or ambiguous. */
   String oidcTenantId;
   String consentTenantId;
+  /**
+   * Last sign-in, in unix seconds (0 when never). On a sign-in response it is the sign-in before the
+   * current one.
+   */
   Long lastLoginTime;
 
+  // Keeps the constructor callers used before the fields above were added
   public UserResponse(String userId, List<String> loginIds, String email, Boolean verifiedEmail,
       String phone, Boolean verifiedPhone, String name, String givenName, String middleName,
       String familyName, List<String> roleNames, List<AssociatedTenant> userTenants, String status,
