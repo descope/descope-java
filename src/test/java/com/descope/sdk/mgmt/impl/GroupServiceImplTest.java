@@ -291,7 +291,6 @@ class GroupServiceImplTest {
         .managementKey("test-key")
         .sdkInfo(SdkInfo.builder().name("java").build())
         .build();
-    GroupService gs = ManagementServiceBuilder.buildServices(client).getGroupService();
     ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
     CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
     doAnswer(inv -> {
@@ -304,6 +303,8 @@ class GroupServiceImplTest {
       return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
     }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      // built before stubbing so the license handshake stays offline
+      GroupService gs = ManagementServiceBuilder.buildServices(client).getGroupService();
       HttpClientsStub.stub(mockedHttpClients, httpClient);
       call.run(gs);
     }
