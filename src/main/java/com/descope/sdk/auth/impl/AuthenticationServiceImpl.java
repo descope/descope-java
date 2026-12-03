@@ -10,11 +10,15 @@ import static com.descope.literals.Routes.AuthEndPoints.ME_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.TENANT_SELECT_LINK;
 import static com.descope.utils.CollectionUtils.mapOf;
 
+import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.DescopeException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AccessKeyLoginOptions;
 import com.descope.model.auth.AuthenticationInfo;
+import com.descope.model.auth.ExchangeAccessKeyResponse;
 import com.descope.model.auth.ExchangeTokenRequest;
+import com.descope.model.auth.LogoutOptions;
+import com.descope.model.auth.LogoutResponse;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.Token;
 import com.descope.model.jwt.response.JWTResponse;
@@ -28,6 +32,8 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import lombok.Getter;
+import lombok.Setter;
 import org.apache.commons.collections4.CollectionUtils;
 import org.apache.commons.lang3.StringUtils;
 
@@ -42,7 +48,20 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     if (StringUtils.isBlank(sessionToken)) {
       throw ServerCommonException.invalidArgument("sessionToken");
     }
-    return validateJWT(sessionToken);
+    Token token = validateJWT(sessionToken);
+    if (!isSessionToken(token)) {
+      throw ClientFunctionalException.invalidToken("token is not a session token");
+    }
+    return token;
+  }
+
+  // Refresh and other project-signed tokens share the signing key, so check the token kind too
+  private static boolean isSessionToken(Token token) {
+    Map<String, Object> claims = token.getClaims();
+    if (claims == null) {
+      return false;
+    }
+    return "DS".equals(claims.get("drn")) || "access_token".equals(claims.get("token_type"));
   }
 
   @Override
@@ -113,6 +132,17 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
 
   @Override
   public Token exchangeAccessKey(String accessKey, AccessKeyLoginOptions loginOptions) throws DescopeException {
+    return exchangeAccessKeyWithResponse(accessKey, loginOptions).getToken();
+  }
+
+  @Override
+  public ExchangeAccessKeyResponse exchangeAccessKeyWithResponse(String accessKey) throws DescopeException {
+    return exchangeAccessKeyWithResponse(accessKey, null);
+  }
+
+  @Override
+  public ExchangeAccessKeyResponse exchangeAccessKeyWithResponse(String accessKey,
+      AccessKeyLoginOptions loginOptions) throws DescopeException {
     if (StringUtils.isBlank(accessKey)) {
       throw ServerCommonException.invalidArgument("accessKey");
     }
@@ -120,10 +150,10 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     ApiProxy apiProxy = getApiProxy(accessKey, false);
     URI exchangeAccessKeyLinkURL = composeExchangeAccessKeyLinkURL();
 
-    JWTResponse jwtResponse = apiProxy.post(exchangeAccessKeyLinkURL,
-        mapOf("loginOptions", loginOptions), JWTResponse.class);
+    ExchangeAccessKeyJWTResponse jwtResponse = apiProxy.post(exchangeAccessKeyLinkURL,
+        mapOf("loginOptions", loginOptions), ExchangeAccessKeyJWTResponse.class);
     AuthenticationInfo authenticationInfo = getAuthenticationInfo(jwtResponse);
-    return authenticationInfo.getToken();
+    return new ExchangeAccessKeyResponse(authenticationInfo.getToken(), jwtResponse.getKeyId());
   }
 
   @Override
@@ -219,6 +249,16 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
   }
 
   @Override
+  public LogoutResponse logout(String refreshToken, LogoutOptions options) throws DescopeException {
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.missingArguments("refresh token");
+    }
+    ApiProxy apiProxy = getApiProxy(refreshToken);
+    URI logOutURL = composeLogOutLinkURL();
+    return apiProxy.post(logOutURL, options != null ? options : new LogoutOptions(), LogoutResponse.class);
+  }
+
+  @Override
   public void logoutAll(String refreshToken) throws DescopeException {
     if (StringUtils.isBlank(refreshToken)) {
       throw ServerCommonException.missingArguments("refresh token");
@@ -226,6 +266,16 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     ApiProxy apiProxy = getApiProxy(refreshToken);
     URI logOutAllURL = composeLogOutAllLinkURL();
     apiProxy.post(logOutAllURL, null, JWTResponse.class);
+  }
+
+  @Override
+  public LogoutResponse logoutAll(String refreshToken, LogoutOptions options) throws DescopeException {
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.missingArguments("refresh token");
+    }
+    ApiProxy apiProxy = getApiProxy(refreshToken);
+    LogoutOptions body = options != null ? options : new LogoutOptions();
+    return apiProxy.post(composeLogOutAllLinkURL(), body, LogoutResponse.class);
   }
 
   @Override
@@ -289,5 +339,11 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
 
   private URI composeLogOutAllLinkURL() {
     return getUri(LOG_OUT_ALL_LINK);
+  }
+
+  @Getter
+  @Setter
+  static class ExchangeAccessKeyJWTResponse extends JWTResponse {
+    private String keyId;
   }
 }

@@ -4,7 +4,9 @@ import static com.descope.literals.Routes.ManagementEndPoints.FLOW_ASYNC_RESULT_
 import static com.descope.literals.Routes.ManagementEndPoints.FLOW_ASYNC_RUN_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.FLOW_DELETE_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.FLOW_EXPORT_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.FLOW_EXPORT_V2_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.FLOW_IMPORT_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.FLOW_IMPORT_V2_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.FLOW_LIST_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.FLOW_RUN_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.THEME_EXPORT_LINK;
@@ -14,6 +16,7 @@ import static com.descope.utils.CollectionUtils.mapOf;
 import com.descope.exception.DescopeException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.client.Client;
+import com.descope.model.flow.ExportedFlowResponse;
 import com.descope.model.flow.Flow;
 import com.descope.model.flow.FlowResponse;
 import com.descope.model.flow.FlowsResponse;
@@ -117,6 +120,41 @@ class FlowServiceImpl extends ManagementsBase implements FlowService {
     Map<String, Object> request = mapOf("flowId", flowID, "flow", flow, "screens", screens);
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(getUri(FLOW_IMPORT_LINK), request, FlowResponse.class);
+  }
+
+  @Override
+  public Map<String, Object> exportFlowV2(String flowId) throws DescopeException {
+    if (StringUtils.isBlank(flowId)) {
+      throw ServerCommonException.invalidArgument("FlowID");
+    }
+    Map<String, String> request = mapOf("flowId", flowId);
+    ApiProxy apiProxy = getApiProxy();
+    ExportedFlowResponse resp = apiProxy.post(getUri(FLOW_EXPORT_V2_LINK), request, ExportedFlowResponse.class);
+    return resp == null ? null : resp.getFlow();
+  }
+
+  @Override
+  public void importFlowV2(String flowId, Map<String, Object> flow) throws DescopeException {
+    importFlowV2(flowId, flow, null);
+  }
+
+  @Override
+  public void importFlowV2(String flowId, Map<String, Object> flow, String changelog) throws DescopeException {
+    if (StringUtils.isBlank(flowId)) {
+      throw ServerCommonException.invalidArgument("FlowID");
+    }
+    if (flow == null) {
+      throw ServerCommonException.invalidArgument("Flow");
+    }
+    // Copy so the caller's map isn't modified
+    Map<String, Object> flowData = new HashMap<>(flow);
+    flowData.put("flowId", flowId);
+    Map<String, Object> request = mapOf("flow", flowData);
+    if (changelog != null) {
+      request.put("changelog", changelog);
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(FLOW_IMPORT_V2_LINK), request, Void.class);
   }
 
   @Override

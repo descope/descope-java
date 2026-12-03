@@ -57,6 +57,10 @@ public class ManagementServiceBuilder {
         .outboundAppsByTokenService(new OutboundAppsByTokenServiceImpl(client))
         .inboundAppsService(new InboundAppsServiceImpl(client))
         .userCustomAttributesService(new UserCustomAttributesServiceImpl(client))
+        .descoperService(new DescoperServiceImpl(client))
+        .authAccessService(new AuthAccessServiceImpl(client))
+        .projectSecretService(new ProjectSecretServiceImpl(client))
+        .engineService(new EngineServiceImpl(client))
         .build();
   }
 
