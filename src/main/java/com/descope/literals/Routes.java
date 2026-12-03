@@ -430,5 +430,6 @@ public class Routes {
     public static final String MANAGEMENT_ENGINE_DELETE_LINK = "/v1/mgmt/engine/delete";
     public static final String MANAGEMENT_ENGINE_LOAD_LINK = "/v1/mgmt/engine/load";
     public static final String MANAGEMENT_ENGINE_ROTATE_LINK = "/v1/mgmt/engine/rotate";
+    public static final String MANAGEMENT_ENGINES_LOAD_LINK = "/v1/mgmt/engines/load";
   }
 }

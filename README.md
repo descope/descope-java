@@ -2714,7 +2714,7 @@ try {
 
 ### Manage Engines
 
-You can create, update, delete, and load engines, as well as rotate their secrets:
+You can create, update, delete, load and list engines, as well as rotate their secrets:
 
 ```java
 // Set up the engine service
@@ -2753,6 +2753,17 @@ try {
 // Delete an engine
 try {
     engineService.deleteEngine("engine-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load all engines. Their secrets are never returned here.
+try {
+    List<Engine> engines = engineService.loadAllEngines();
+    for (Engine engine : engines) {
+        String engineId = engine.getId();
+        String name = engine.getName();
+    }
 } catch (DescopeException de) {
     // Handle the error
 }
