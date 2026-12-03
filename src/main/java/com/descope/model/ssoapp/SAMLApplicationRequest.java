@@ -1,6 +1,11 @@
 package com.descope.model.ssoapp;
 
+import com.descope.enums.SSOAppLogoutPropagation;
+import com.descope.enums.SSOAppSignatureAlgorithm;
+import com.descope.enums.SSOAppSingleLogoutBinding;
+import com.descope.enums.SSOAppSingleLogoutScope;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -91,4 +96,62 @@ public class SAMLApplicationRequest {
    * Optional Target URL to which the user will be redirected upon logout completion.
    */
   private String logoutRedirectURL;
+  /**
+   * Optional URL to which the user will be redirected on an error.
+   */
+  private String errorRedirectUrl;
+  /**
+   * Optional signature algorithm of IdP-initiated SAML responses: sha256, or empty for the default SHA-1.
+   */
+  private SSOAppSignatureAlgorithm defaultSignatureAlgorithm;
+  /**
+   * Optional per-app custom attribute values, keyed by attribute name. On update, {@code null} keeps the current
+   * values and an empty map clears them.
+   */
+  private Map<String, Object> customAttributes;
+  /**
+   * Optional sso application logo for dark mode.
+   */
+  private String darkLogo;
+  /**
+   * Optional project-level roles whose holders can access this application. Tenant roles are rejected.
+   */
+  private List<String> assignedRoleIds;
+  /**
+   * Optional SAML Single Logout: the SP can log the user out with a signed LogoutRequest. An update without it turns
+   * it off.
+   */
+  private Boolean singleLogoutEnabled;
+  /**
+   * Optional SP SingleLogoutService URL. Required when single logout is on and the app is configured manually; empty
+   * takes it from the SP metadata.
+   */
+  private String spSingleLogoutUrl;
+  /**
+   * Optional binding of spSingleLogoutUrl: redirect, post or soap (https only). Empty is the default.
+   */
+  private SSOAppSingleLogoutBinding spSingleLogoutBinding;
+  /**
+   * Optional what a logout the SP starts reaches: none (the default) or allApps.
+   */
+  private SSOAppLogoutPropagation singleLogoutPropagation;
+  /**
+   * Optional which sessions a logout the SP starts ends: session (the default) or allSessions.
+   */
+  private SSOAppSingleLogoutScope singleLogoutScope;
+  /**
+   * Optional send the app a LogoutRequest on a force logout of the user. An update without it turns it off.
+   */
+  private Boolean notifyOnForceLogout;
+
+  public SAMLApplicationRequest(String id, String name, String description, Boolean enabled, String logo,
+      String loginPageUrl, Boolean useMetadataInfo, String metadataUrl, String entityId, String acsUrl,
+      String certificate, List<SAMLIDPAttributeMappingInfo> attributeMapping,
+      List<SAMLIDPGroupsMappingInfo> groupsMapping, List<String> acsAllowedCallbacks, String subjectNameIdType,
+      String subjectNameIdFormat, String defaultRelayState, Boolean forceAuthentication, String logoutRedirectURL) {
+    this(id, name, description, enabled, logo, loginPageUrl, useMetadataInfo, metadataUrl, entityId, acsUrl,
+        certificate, attributeMapping, groupsMapping, acsAllowedCallbacks, subjectNameIdType, subjectNameIdFormat,
+        defaultRelayState, forceAuthentication, logoutRedirectURL, null, null, null, null, null, null, null, null, null,
+        null, null);
+  }
 }

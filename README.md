@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage SSO Applications](#manage-sso-applications)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -1158,6 +1159,73 @@ try {
 }
 ```
 
+Tenants with several SSO configurations pass an SSO configuration ID (`ssoId`); `null` means the default one.
+
+```java
+// Create a new SSO configuration for a tenant
+try {
+    SSOTenantSettingsResponse resp = ss.newSettings(tenantId, "sso-config-id", "Okta");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Configure a specific SSO configuration, with group-based roles and FGA relations
+SSOSAMLSettings samlSettings = SSOSAMLSettings.builder()
+    .idpUrl(idpUrl)
+    .entityId(entityId)
+    .idpCert(idpCert)
+    .defaultSSORoles(Arrays.asList("Viewer")) // null keeps the stored roles, an empty list clears them
+    .groupsPriority(Arrays.asList("admins", "users"))
+    .fgaMappings(Collections.singletonMap("admins", new FGAGroupsMapping(Arrays.asList(
+        new FGAGroupsMappingRelation("doc-1", "owner", "document")))))
+    .jitDisabled(true) // Sign in only users who already exist
+    .singleLogoutEnabled(true)
+    .build();
+try {
+    ss.configureSAMLSettings(tenantId, samlSettings, redirectUrl, domains, "sso-config-id");
+    ss.configureSAMLSettingsByMetadata(tenantId, metadataSettings, redirectUrl, domains, "sso-config-id");
+    ss.configureOIDCSettings(tenantId, oidcSettings, domains, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Disable an SSO configuration without losing its settings, or switch its protocol
+try {
+    ss.configureAuthType(tenantId, TenantAuthType.NONE, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete a specific SSO configuration
+try {
+    ss.deleteSettings(tenantId, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Cross-App Access (XAA, ID-JAG): trust an IdP's ID-JAG tokens for an SSO configuration
+Map<String, JWTBearerIssuerSettings> issuers = new HashMap<>();
+issuers.put("https://idp.com", JWTBearerIssuerSettings.builder()
+    .jwksUri("https://idp.com/jwks")
+    .signAlgorithm(JWTBearerSignAlgorithm.RS256)
+    .build());
+try {
+    ss.configureXAASettings(XAASettingsRequest.builder()
+        .tenantId(tenantId)
+        .ssoId("sso-config-id")
+        .enabled(true)
+        .settings(JWTBearerSettings.builder().issuers(issuers).build())
+        .roleMappings(Arrays.asList(new RoleMapping(Arrays.asList("admins"), "Tenant Admin")))
+        .build());
+    XAASettingsResponse xaa = ss.loadXAASettings(tenantId, "sso-config-id");
+    String audience = xaa.getAudience(); // The audience the requesting app's ID-JAG token must carry
+    List<XAASettingsResponse> all = ss.loadAllXAASettings(tenantId).getXaaSettings();
+    ss.deleteXAASettings(tenantId, "sso-config-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
 ### Manage Permissions
 
 You can create, update, delete or load permissions:
@@ -2207,6 +2275,85 @@ try {
     // Handle the error
 }
 
+```
+
+### Manage SSO Applications
+
+You can create, update, load and delete SSO applications (Descope as the IdP for your apps), and manage their secrets and custom attributes:
+
+```java
+SsoApplicationService sas = descopeClient.getManagementServices().getSsoApplicationService();
+
+// Create an OIDC application with its own confidential client
+try {
+    String appId = sas.createOIDCApplication(OIDCApplicationRequest.builder()
+        .name("My App")
+        .loginPageUrl("https://my-app.com/login")
+        .clientType(SSOAppClientType.CONFIDENTIAL)
+        .approvedRedirectUrls(Arrays.asList("https://my-app.com/callback"))
+        .forcePkce(true)
+        .defaultAudience(SSOAppAudience.CLIENT_ID)
+        .logoutPropagation(SSOAppLogoutPropagation.ALL_APPS)
+        .customAttributes(Collections.singletonMap("tier", "gold"))
+        .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create a SAML application with single logout
+try {
+    String appId = sas.createSAMLApplication(SAMLApplicationRequest.builder()
+        .name("My SAML App")
+        .loginPageUrl("https://my-app.com/login")
+        .useMetadataInfo(true)
+        .metadataUrl("https://sp.com/metadata")
+        .defaultSignatureAlgorithm(SSOAppSignatureAlgorithm.SHA256)
+        .singleLogoutEnabled(true)
+        .spSingleLogoutBinding(SSOAppSingleLogoutBinding.POST)
+        .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create and update a WS-Federation application
+try {
+    String appId = sas.createWSFedApplication(WSFedApplicationRequest.builder()
+        .name("My WS-Fed App")
+        .loginPageUrl("https://my-app.com/login")
+        .realm("urn:my-app")
+        .replyUrl("https://my-app.com/wsfed")
+        .build());
+    sas.updateWSFedApplication(WSFedApplicationRequest.builder()
+        .id(appId)
+        .name("My WS-Fed App")
+        .loginPageUrl("https://my-app.com/login")
+        .realm("urn:my-app")
+        .replyUrl("https://my-app.com/wsfed")
+        .enabled(false)
+        .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Manage an application's named secrets
+try {
+    SSOApplicationAddSecretResponse added = sas.addApplicationSecret("app-id", "ci-secret", null); // null: never expires
+    String cleartext = added.getCleartext(); // Returned only once
+    String secret = sas.getApplicationSecret("app-id", "ci-secret");
+    List<SSOApplicationSecretMeta> remaining = sas.revokeApplicationSecret("app-id", "ci-secret");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Manage the custom attributes of SSO applications
+try {
+    CustomAttributesResponse attrs = sas.createCustomAttributes(new CreateCustomAttributesRequest(Arrays.asList(
+        CustomAttribute.builder().name("tier").type(1).displayName("Tier").build())));
+    attrs = sas.loadCustomAttributes();
+    attrs = sas.deleteCustomAttributes(new DeleteCustomAttributesRequest(Arrays.asList("tier")));
+} catch (DescopeException de) {
+    // Handle the error
+}
 ```
 
 ## Code Examples
