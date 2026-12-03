@@ -35,6 +35,7 @@ public class AccessKeyUpdateRequest {
   }
 
   public static class AccessKeyUpdateRequestBuilder {
+    // Private on purpose: replaces Lombok's public method, so callers use the keyTenants alias
     private AccessKeyUpdateRequestBuilder keyTenantsList(AssociatedTenantList keyTenantsList) {
       this.keyTenantsList = keyTenantsList;
       return this;
