@@ -174,6 +174,15 @@ public class Routes {
 
     // JWT
     public static final String UPDATE_JWT_LINK = "/v1/mgmt/jwt/update";
+    public static final String JWT_TEMPLATE_CREATE_LINK = "/v1/mgmt/jwt/templates/create";
+    public static final String JWT_TEMPLATE_UPDATE_LINK = "/v1/mgmt/jwt/templates/update";
+    public static final String JWT_TEMPLATE_DELETE_LINK = "/v1/mgmt/jwt/templates/delete";
+    public static final String JWT_TEMPLATE_LOAD_LINK = "/v1/mgmt/jwt/templates/load";
+    public static final String JWT_TEMPLATE_LIST_LINK = "/v1/mgmt/jwt/templates/list";
+    public static final String JWT_TEMPLATE_VALIDATE_LINK = "/v1/mgmt/jwt/templates/validate";
+    public static final String JWT_TEMPLATE_LIBRARY_LIST_LINK = "/v1/mgmt/jwt/templates/library/list";
+    public static final String JWT_TEMPLATE_LIBRARY_LOAD_LINK = "/v1/mgmt/jwt/templates/library/load";
+    public static final String JWT_TEMPLATE_LIBRARY_APPLY_LINK = "/v1/mgmt/jwt/templates/library/apply";
     public static final String CLIENT_ASSERTION = "/v1/mgmt/token/clientassertion";
     public static final String MANAGEMENT_SIGN_IN = "/v1/mgmt/auth/signin";
     public static final String MANAGEMENT_SIGN_UP = "/v1/mgmt/auth/signup";
