@@ -98,6 +98,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage Auth Access Policy](#manage-auth-access-policy)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -2203,6 +2204,86 @@ try {
 try {
     DescopersResponse res = ds.listDescopers();
     // res.getDescopers(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### Manage Auth Access Policy
+
+You can manage the rules that allow or block authentication, for the project and for each tenant. Rules are evaluated
+in order and the first matching rule decides; when none matches, the settings' default action decides. Every project
+method has a tenant variant that takes the tenant ID first.
+
+```java
+AuthAccessService aas = descopeClient.getManagementServices().getAuthAccessService();
+
+// Create a rule. The effect is required; the rule is appended at the end of the evaluation order.
+// All conditions must match. Values are in canonical form, e.g. uppercase countries and lowercase emails.
+try {
+    AuthAccessRule rule = aas.createRule(AuthAccessRule.builder()
+        .name("Block some countries")
+        .description("Block sign-ins from these countries")
+        .enabled(true)
+        .effect(AuthAccessRuleEffect.BLOCK)
+        .expireTime(0) // epoch seconds, 0 means never
+        .conditionsList(AuthAccessConditionList.builder()
+            .items(Arrays.asList(AuthAccessCondition.builder()
+                .key("request.country")
+                .operator("in")
+                .values(Arrays.asList("XX", "YY"))
+                .build()))
+            .build())
+        .build());
+    // For a tenant: aas.createTenantRule("tenant-id", rule)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a rule, or all rules in evaluation order
+try {
+    AuthAccessRule rule = aas.loadRule("rule-id");
+    List<AuthAccessRule> rules = aas.loadAllRules();
+    // For a tenant: aas.loadTenantRule("tenant-id", "rule-id"), aas.loadAllTenantRules("tenant-id")
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a rule. The ID is required; fields that are not set keep their stored values.
+// A null conditionsList keeps the conditions, an empty one clears them.
+try {
+    AuthAccessRule rule = aas.updateRule(AuthAccessRule.builder().id("rule-id").enabled(false).build());
+    // For a tenant: aas.updateTenantRule("tenant-id", rule)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Move a rule to a 1-based position in the evaluation order. Returns all rules in their new order.
+try {
+    List<AuthAccessRule> rules = aas.reorderRule("rule-id", 1);
+    // For a tenant: aas.reorderTenantRule("tenant-id", "rule-id", 1)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete a rule
+try {
+    aas.deleteRule("rule-id");
+    // For a tenant: aas.deleteTenantRule("tenant-id", "rule-id")
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load and update the settings: the default action and the full evaluation order.
+// ruleIds, when set, must list every rule exactly once. Fields that are not set keep their stored values.
+try {
+    AuthAccessSettings settings = aas.loadSettings();
+    settings = aas.configureSettings(AuthAccessSettings.builder()
+        .defaultAction(AuthAccessDefaultAction.ALLOW)
+        .ruleIds(Arrays.asList("rule-id-1", "rule-id-2"))
+        .build());
+    // For a tenant: aas.loadTenantSettings("tenant-id"), aas.configureTenantSettings("tenant-id", settings)
 } catch (DescopeException de) {
     // Handle the error
 }
