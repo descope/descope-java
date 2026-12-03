@@ -3,6 +3,7 @@ package com.descope.sdk.mgmt.impl;
 import static com.descope.utils.CollectionUtils.mapOf;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -351,6 +352,7 @@ class AccessKeyServiceImplTest {
     assertEquals(mapOf("id", "k1", "name", "n", "customAttributes", mapOf("a1", "v1"),
         "keyTenantsList", mapOf("items", Collections.singletonList(mapOf("tenantId", "test", "roleNames", mockRoles)))),
         requestBody(request));
+    assertFalse(requestBody(request).containsKey("keyTenants"));
     assertKey(res.get().getKey());
 
     request = captureRequest("{\"key\":" + KEY_JSON + "}",
@@ -361,6 +363,23 @@ class AccessKeyServiceImplTest {
             .build())));
     assertEquals(mapOf("id", "k1", "name", "n", "keyTenantsList", mapOf("items", Collections.emptyList())),
         requestBody(request));
+  }
+
+  @Test
+  void testUpdateWithLegacyKeyTenantsSendsTenantsList() throws Exception {
+    AccessKeyService service = httpService();
+    List<Map<String, Object>> tenants = MgmtUtils.createAssociatedTenantList(mockKeyTenants);
+    AccessKeyUpdateRequest req = AccessKeyUpdateRequest.builder().id("k1").name("n").keyTenants(tenants).build();
+    assertEquals(tenants, req.getKeyTenants());
+    ClassicHttpRequest request = captureRequest("{\"key\":" + KEY_JSON + "}", () -> service.update(req));
+    Map<?, ?> body = requestBody(request);
+    assertEquals(mapOf("items", Collections.singletonList(mapOf("tenantId", "test", "roleNames", mockRoles))),
+        body.get("keyTenantsList"));
+    assertFalse(body.containsKey("keyTenants"));
+
+    req.setKeyTenants(null);
+    request = captureRequest("{\"key\":" + KEY_JSON + "}", () -> service.update(req));
+    assertEquals(mapOf("id", "k1", "name", "n"), requestBody(request));
   }
 
   @Test
