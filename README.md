@@ -1774,6 +1774,17 @@ loginOptions.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key2", "custom-value2");
 }});
 AuthenticationInfo res = jwtService.signIn("dummy", loginOptions);
+
+// Optionally set the SSO app, refresh duration and selected tenant, and keep the user's
+// existing tenants that enforce SSO (they are left out of the JWT by default)
+MgmtSignInOptions signInOptions = MgmtSignInOptions.builder()
+    .ssoAppId("sso-app-id")
+    .refreshDuration(3600)
+    .selectedTenantId("tenant-id")
+    .ignoreEnforceSSO(true)
+    .build();
+res = jwtService.signIn("dummy", loginOptions, signInOptions);
+String tenantSSOID = res.getTenantSSOID();
 ```
 
 Generate a JWT for a user, simulating a signup request.
@@ -1786,6 +1797,17 @@ mgmtSignUpUser.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key2", "custom-value2");
 		}});
 AuthenticationInfo res = jwtService.signUp("Dummy", mgmtSignUpUser);
+
+// Optionally set recovery details, the refresh duration and the selected tenant
+mgmtSignUpUser.setUser(User.builder()
+    .email("dummy@example.com")
+    .recoveryEmail("recovery@example.com")
+    .recoveryPhone("+15555555555")
+    .build());
+mgmtSignUpUser.setRefreshDuration(3600);
+mgmtSignUpUser.setSelectedTenantId("tenant-id");
+mgmtSignUpUser.setIgnoreEnforceSSO(true);
+res = jwtService.signUp("Dummy", mgmtSignUpUser);
 ```
 
 Generate a JWT for a user, simulates a signup or in request.
@@ -1798,6 +1820,16 @@ mgmtSignUpUser.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key2", "custom-value2");
 		}});
 AuthenticationInfo res = jwtService.signUpOrIn("Dummy", mgmtSignUpUser);
+```
+
+Generate a JWT for an anonymous user, optionally with roles.
+
+```java
+JwtService jwtService = descopeClient.getManagementServices().getJwtService();
+AuthenticationInfo res = jwtService.anonymous(AnonymousUserRequest.builder()
+    .selectedTenant("tenant-id")
+    .roles(Arrays.asList("role-name"))
+    .build());
 ```
 
 Generate a client assertion JWT for OAuth 2.0 client credentials flow.
