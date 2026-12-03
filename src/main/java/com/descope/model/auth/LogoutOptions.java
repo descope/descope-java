@@ -23,4 +23,9 @@ public class LogoutOptions {
    */
   private String redirectUrl;
   private List<String> logoutType;
+
+  // keeps the constructor from #488
+  public LogoutOptions(Boolean ssoLogout, String redirectUrl) {
+    this(ssoLogout, redirectUrl, null);
+  }
 }
