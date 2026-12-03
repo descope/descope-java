@@ -107,6 +107,13 @@ class KeyProviderTest {
   }
 
   @Test
+  void rsaKeyValidatesPs256() {
+    String jwt = Jwts.builder().subject("user").header().keyId("rsa").and()
+        .signWith(rsaPair.getPrivate(), Jwts.SIG.PS256).compact();
+    assertEquals("user", parseThroughSdk(jwt, rsaJwk("rsa")).getPayload().getSubject());
+  }
+
+  @Test
   void rsaAndEcKeysTogetherValidateRs256() {
     SigningKey[] jwks = {rsaJwk("rsa"), ecJwk("ec256", p256Pair, "P-256", 32)};
     assertEquals(2, loadKeysFromJwks(jwks).size());
