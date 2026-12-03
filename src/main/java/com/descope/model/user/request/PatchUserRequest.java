@@ -2,7 +2,10 @@ package com.descope.model.user.request;
 
 import static com.descope.utils.CollectionUtils.addIfNotNull;
 
+import com.descope.enums.UserStatusValue;
 import com.descope.model.auth.AssociatedTenant;
+import com.descope.model.user.AssociatedFamily;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -29,6 +32,39 @@ public class PatchUserRequest {
   Boolean verifiedEmail;
   Boolean verifiedPhone;
   List<String> ssoAppIds;
+  UserStatusValue status;
+  List<String> additionalIdentifiers;
+  String recoveryEmail;
+  String recoveryPhone;
+  Boolean verifiedRecoveryEmail;
+  Boolean verifiedRecoveryPhone;
+  /** Session classification name: null keeps the current one, "" removes it. */
+  String sessionClassification;
+  /** When true, setting custom attributes the project does not declare fails the request. */
+  Boolean strict;
+  /** Replaces the user's tenants: null keeps them, an empty list clears them. */
+  List<AssociatedTenant> userTenantsList;
+  /** Replaces the user's families: null keeps them, an empty list clears them. */
+  List<AssociatedFamily> familyAssociationsList;
+
+  // Keeps the constructor callers used before the status, recovery, session classification and list fields
+  public PatchUserRequest(String name, String givenName, String middleName, String familyName, String phone,
+      String email, List<String> roleNames, List<AssociatedTenant> userTenants, Map<String, Object> customAttributes,
+      String picture, Boolean verifiedEmail, Boolean verifiedPhone, List<String> ssoAppIds) {
+    this.name = name;
+    this.givenName = givenName;
+    this.middleName = middleName;
+    this.familyName = familyName;
+    this.phone = phone;
+    this.email = email;
+    this.roleNames = roleNames;
+    this.userTenants = userTenants;
+    this.customAttributes = customAttributes;
+    this.picture = picture;
+    this.verifiedEmail = verifiedEmail;
+    this.verifiedPhone = verifiedPhone;
+    this.ssoAppIds = ssoAppIds;
+  }
 
   public Map<String, Object> toMap() {
     Map<String, Object> m = new HashMap<>();
@@ -45,6 +81,20 @@ public class PatchUserRequest {
     addIfNotNull(m, "customAttributes", customAttributes);
     addIfNotNull(m, "picture", picture);
     addIfNotNull(m, "ssoAppIDs", ssoAppIds);
+    addIfNotNull(m, "status", status);
+    addIfNotNull(m, "additionalIdentifiers", additionalIdentifiers);
+    addIfNotNull(m, "recoveryEmail", recoveryEmail);
+    addIfNotNull(m, "recoveryPhone", recoveryPhone);
+    addIfNotNull(m, "verifiedRecoveryEmail", verifiedRecoveryEmail);
+    addIfNotNull(m, "verifiedRecoveryPhone", verifiedRecoveryPhone);
+    addIfNotNull(m, "sessionClassification", sessionClassification);
+    addIfNotNull(m, "strict", strict);
+    if (userTenantsList != null) {
+      m.put("userTenantsList", Collections.singletonMap("items", userTenantsList));
+    }
+    if (familyAssociationsList != null) {
+      m.put("familyAssociationsList", Collections.singletonMap("items", familyAssociationsList));
+    }
     return m;
   }
 }

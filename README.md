@@ -903,6 +903,123 @@ try {
     // Handle the error
 }
 
+// Create a user with a password, recovery details, status and family memberships.
+// strict fails the request when it sets custom attributes the project does not declare.
+try {
+    UserResponseDetails res = us.create("desmond@descope.com", UserRequest.builder()
+            .email("desmond@descope.com")
+            .status(UserStatusValue.ENABLED)
+            .recoveryEmail("recovery@descope.com")
+            .verifiedRecoveryEmail(true)
+            .familyAssociations(Arrays.asList(AssociatedFamily.builder()
+                .familyId("family-ID1")
+                .roleNames(Arrays.asList("role-name1")).build()))
+            .strict(true)
+            .build(), "some-password", null);
+    Boolean created = res.getCreated();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create users in batch, failing on undeclared custom attributes
+try {
+    UsersBatchResponse res = us.createBatch(Arrays.asList(BatchUserRequest.builder()
+            .loginId("desmond@descope.com")
+            .seed("<totp-seed>")
+            .build()), true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a user and set (or, with "", remove) their session classification
+try {
+    us.update("desmond@descope.com", UserRequest.builder()
+            .email("desmond@descope.com")
+            .build(), "session-classification-name");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Patch users in batch. A null list keeps a user's tenants or families, an empty list clears them.
+try {
+    UsersPatchBatchResponse res = us.patchBatch(Arrays.asList(BatchPatchUserRequest.builder()
+            .loginId("desmond@descope.com")
+            .status(UserStatusValue.DISABLED)
+            .userTenantsList(Arrays.asList(AssociatedTenant.builder().tenantId("tenant-ID1").build()))
+            .familyAssociationsList(Collections.emptyList())
+            .build()), true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Import users and their password hashes exported from another system. dryrun validates without saving.
+try {
+    ImportUsersResponse res = us.importUsers("auth0", usersFileBytes, hashesFileBytes, true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Log out several users from all their devices, or a user from a single session
+try {
+    List<String> notFound = us.logoutUsers(Arrays.asList("desmond@descope.com", "<user-id>"), null);
+    Boolean alreadyRevoked = us.logoutUserSession("desmond@descope.com", "<session-id>");
+    us.logoutUserSessionByUserId("<user-id>", "<session-id>");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Manage a user's recovery codes and trusted devices
+try {
+    us.removeRecoveryCodes("desmond@descope.com");
+    List<TrustedDevice> devices = us.listTrustedDevices(Arrays.asList("desmond@descope.com"));
+    us.removeTrustedDevices("desmond@descope.com", Arrays.asList(devices.get(0).getId()));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add or remove a user's family memberships
+try {
+    us.addFamilies("desmond@descope.com", Arrays.asList(AssociatedFamily.builder()
+            .familyId("family-ID1")
+            .roleNames(Arrays.asList("role-name1"))
+            .familyScopedAttributes(Collections.singletonMap("attribute-name", "value")).build()));
+    us.removeFamilies("desmond@descope.com", Arrays.asList("family-ID1"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Get a user's provider token together with its refresh token, refreshing it with the provider first
+try {
+    ProviderTokenResponse token = us.getProviderToken("desmond@descope.com", "google", true, true);
+    String refreshToken = token.getRefreshToken();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a custom attribute, failing when the project does not declare it
+try {
+    us.updateCustomAttributes("desmond@descope.com", "attribute-name", "value", true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Manage family scoped custom attributes, whose values a user holds per family
+UserCustomAttributesService cas = descopeClient.getManagementServices().getUserCustomAttributesService();
+try {
+    cas.createFamilyScopedCustomAttributes(new CreateCustomAttributesRequest(Arrays.asList(
+        CustomAttribute.builder()
+            .name("attribute-name")
+            .type(1)
+            .displayName("Attribute Name")
+            .viewPermissions(Arrays.asList("permission-name"))
+            .editPermissions(Arrays.asList("permission-name"))
+            .defaultValue("value").build())));
+    CustomAttributesResponse attributes = cas.getFamilyScopedCustomAttributes();
+    cas.deleteFamilyScopedCustomAttributes(new DeleteCustomAttributesRequest(Arrays.asList("attribute-name")));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 ```
 
 #### Set or Expire User Password

@@ -11,14 +11,18 @@ import static com.descope.literals.Routes.ManagementEndPoints.GET_PROVIDER_TOKEN
 import static com.descope.literals.Routes.ManagementEndPoints.LIST_LOGOUT_SESSION_RANGES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.LOAD_USER_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.LOGOUT_SESSIONS_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.LOGOUT_USERS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.LOGOUT_USER_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.LOGOUT_USER_SESSION_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.MAGIC_LINK_FOR_TEST_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.PATCH_USERS_BATCH_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.PATCH_USER_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.UPDATE_CUSTOM_ATTRIBUTE_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.UPDATE_PICTURE_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.UPDATE_USER_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.UPDATE_USER_LOGIN_ID_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.UPDATE_USER_NAME_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.USER_ADD_FAMILIES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_ADD_ROLES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_ADD_SSO_APPS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_ADD_TENANT_LINK;
@@ -26,13 +30,18 @@ import static com.descope.literals.Routes.ManagementEndPoints.USER_CREATE_EMBEDD
 import static com.descope.literals.Routes.ManagementEndPoints.USER_DELETE_BATCH_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_EXPIRE_PASSWORD_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_HISTORY_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.USER_IMPORT_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_LIST_PASSKEYS_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.USER_LIST_TRUSTED_DEVICES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_ALL_PASSKEYS_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_FAMILIES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_PASSKEY_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_RECOVERY_CODES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_ROLES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_SSO_APPS_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_TENANT_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_TOTP_SEED_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.USER_REMOVE_TRUSTED_DEVICES_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_SEARCH_ALL_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_SET_ACTIVE_PASSWORD_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.USER_SET_PASSWORD_LINK;
@@ -55,7 +64,10 @@ import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.InviteOptions;
 import com.descope.model.client.Client;
 import com.descope.model.magiclink.LoginOptions;
+import com.descope.model.user.AssociatedFamily;
 import com.descope.model.user.User;
+import com.descope.model.user.request.BatchPatchUserRequest;
+import com.descope.model.user.request.BatchUserPasswordHashed;
 import com.descope.model.user.request.BatchUserRequest;
 import com.descope.model.user.request.EnchantedLinkTestUserRequest;
 import com.descope.model.user.request.GenerateEmbeddedLinkRequest;
@@ -68,17 +80,23 @@ import com.descope.model.user.request.UserSearchRequest;
 import com.descope.model.user.response.AllUsersResponseDetails;
 import com.descope.model.user.response.EnchantedLinkTestUserResponse;
 import com.descope.model.user.response.GenerateEmbeddedLinkResponse;
+import com.descope.model.user.response.ImportUsersResponse;
 import com.descope.model.user.response.LogoutSessionRange;
 import com.descope.model.user.response.LogoutSessionRangeResponse;
 import com.descope.model.user.response.LogoutSessionRangesResponse;
 import com.descope.model.user.response.MagicLinkTestUserResponse;
 import com.descope.model.user.response.OTPTestUserResponse;
 import com.descope.model.user.response.ProviderTokenResponse;
+import com.descope.model.user.response.TrustedDevice;
+import com.descope.model.user.response.TrustedDevicesResponse;
 import com.descope.model.user.response.UserHistoryResponse;
 import com.descope.model.user.response.UserPasskey;
 import com.descope.model.user.response.UserPasskeysResponse;
 import com.descope.model.user.response.UserResponseDetails;
+import com.descope.model.user.response.UserSessionLogoutResponse;
 import com.descope.model.user.response.UsersBatchResponse;
+import com.descope.model.user.response.UsersLogoutResponse;
+import com.descope.model.user.response.UsersPatchBatchResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.sdk.mgmt.UserService;
 import com.fasterxml.jackson.core.type.TypeReference;
@@ -102,12 +120,20 @@ class UserServiceImpl extends ManagementsBase implements UserService {
 
   @Override
   public UserResponseDetails create(String loginId, UserRequest request) throws DescopeException {
+    return create(loginId, request, null, null);
+  }
+
+  @Override
+  public UserResponseDetails create(String loginId, UserRequest request, String password,
+      BatchUserPasswordHashed hashedPassword) throws DescopeException {
     if (request == null) {
       request = new UserRequest();
     }
     Map<String, Object> req = mapOf("loginId", loginId);
     request.setTest(false);
     req.putAll(request.toMap());
+    addIfNotNull(req, "password", password);
+    addIfNotNull(req, "hashedPassword", hashedPassword);
     URI createUserUri = composeCreateUserUri();
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(createUserUri, req, UserResponseDetails.class);
@@ -115,6 +141,11 @@ class UserServiceImpl extends ManagementsBase implements UserService {
 
   @Override
   public UsersBatchResponse createBatch(List<BatchUserRequest> users) throws DescopeException {
+    return createBatch(users, null);
+  }
+
+  @Override
+  public UsersBatchResponse createBatch(List<BatchUserRequest> users, Boolean strict) throws DescopeException {
     if (users == null || users.isEmpty()) {
       throw ServerCommonException.invalidArgument("Users");
     }
@@ -124,6 +155,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
     URI createUsersUri = composeCreateBatchUsersUri();
     ApiProxy apiProxy = getApiProxy();
     Map<String, Object> req = mapOf("users", users, "invite", false);
+    addIfNotNull(req, "strict", strict);
     return apiProxy.post(createUsersUri, req, UsersBatchResponse.class);
   }
 
@@ -154,6 +186,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
       addIfNotNull(req, "sendMail", options.getSendEmail());
       addIfNotNull(req, "templateId", options.getTemplateId());
       addIfNotNull(req, "templateOptions", options.getTemplateOptions());
+      addIfNotBlank(req, "locale", options.getLocale());
     }
     req.putAll(request.toMap());
     URI createUserUri = composeCreateUserUri();
@@ -176,6 +209,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
       addIfNotNull(req, "sendMail", options.getSendEmail());
       addIfNotNull(req, "templateId", options.getTemplateId());
       addIfNotNull(req, "templateOptions", options.getTemplateOptions());
+      addIfNotBlank(req, "locale", options.getLocale());
     }
     URI createUsersUri = composeCreateBatchUsersUri();
     ApiProxy apiProxy = getApiProxy();
@@ -198,7 +232,56 @@ class UserServiceImpl extends ManagementsBase implements UserService {
   }
 
   @Override
+  public UsersPatchBatchResponse patchBatch(List<BatchPatchUserRequest> users) throws DescopeException {
+    return patchBatch(users, null);
+  }
+
+  @Override
+  public UsersPatchBatchResponse patchBatch(List<BatchPatchUserRequest> users, Boolean strict)
+      throws DescopeException {
+    List<Map<String, Object>> items = new ArrayList<>();
+    if (users != null) {
+      for (BatchPatchUserRequest u : users) {
+        if (u == null) {
+          throw ServerCommonException.invalidArgument("User");
+        }
+        // The batch item has only userTenantsList
+        if (u.getUserTenants() != null) {
+          throw ServerCommonException.invalidArgument("User tenants");
+        }
+        Map<String, Object> item = u.toMap();
+        addIfNotNull(item, "ssoAppIds", item.remove("ssoAppIDs"));
+        addIfNotNull(item, "identifier", u.getLoginId());
+        items.add(item);
+      }
+    }
+    Map<String, Object> req = mapOf("users", items);
+    addIfNotNull(req, "strict", strict);
+    ApiProxy apiProxy = getApiProxy();
+    return apiProxy.patch(getUri(PATCH_USERS_BATCH_LINK), req, UsersPatchBatchResponse.class);
+  }
+
+  @Override
+  public ImportUsersResponse importUsers(String source, byte[] users, byte[] hashes, boolean dryrun)
+      throws DescopeException {
+    if (StringUtils.isBlank(source)) {
+      throw ServerCommonException.invalidArgument("Source");
+    }
+    Map<String, Object> req = mapOf("source", source, "dryrun", dryrun);
+    addIfNotNull(req, "users", users);
+    addIfNotNull(req, "hashes", hashes);
+    ApiProxy apiProxy = getApiProxy();
+    return apiProxy.post(getUri(USER_IMPORT_LINK), req, ImportUsersResponse.class);
+  }
+
+  @Override
   public UserResponseDetails update(String loginIdOrUserId, UserRequest request) throws DescopeException {
+    return update(loginIdOrUserId, request, null);
+  }
+
+  @Override
+  public UserResponseDetails update(String loginIdOrUserId, UserRequest request, String sessionClassification)
+      throws DescopeException {
     if (StringUtils.isBlank(loginIdOrUserId)) {
       throw ServerCommonException.invalidArgument("Login ID or User ID");
     }
@@ -207,6 +290,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
     }
     Map<String, Object> req = mapOf("loginId", loginIdOrUserId);
     req.putAll(request.toMap());
+    addIfNotNull(req, "sessionClassification", sessionClassification);
     URI updateUserUri = composeUpdateUserUri();
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(updateUserUri, req, UserResponseDetails.class);
@@ -285,6 +369,64 @@ class UserServiceImpl extends ManagementsBase implements UserService {
   }
 
   @Override
+  public void removeRecoveryCodes(String loginIdOrUserId) throws DescopeException {
+    if (StringUtils.isBlank(loginIdOrUserId)) {
+      throw ServerCommonException.invalidArgument("Login ID or User ID");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(USER_REMOVE_RECOVERY_CODES_LINK), mapOf("identifier", loginIdOrUserId), Void.class);
+  }
+
+  @Override
+  public List<TrustedDevice> listTrustedDevices(List<String> loginIdsOrUserIds) throws DescopeException {
+    Map<String, Object> request = new HashMap<>();
+    addIfNotNull(request, "identifiers", loginIdsOrUserIds);
+    ApiProxy apiProxy = getApiProxy();
+    TrustedDevicesResponse response =
+        apiProxy.post(getUri(USER_LIST_TRUSTED_DEVICES_LINK), request, TrustedDevicesResponse.class);
+    return response == null ? null : response.getDevices();
+  }
+
+  @Override
+  public void removeTrustedDevices(String loginIdOrUserId, List<String> deviceIds) throws DescopeException {
+    if (StringUtils.isBlank(loginIdOrUserId)) {
+      throw ServerCommonException.invalidArgument("Login ID or User ID");
+    }
+    Map<String, Object> request = mapOf("identifier", loginIdOrUserId);
+    addIfNotNull(request, "deviceIds", deviceIds);
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(USER_REMOVE_TRUSTED_DEVICES_LINK), request, Void.class);
+  }
+
+  @Override
+  public UserResponseDetails addFamilies(String loginIdOrUserId, List<AssociatedFamily> families)
+      throws DescopeException {
+    if (StringUtils.isBlank(loginIdOrUserId)) {
+      throw ServerCommonException.invalidArgument("Login ID or User ID");
+    }
+    if (CollectionUtils.isEmpty(families)) {
+      throw ServerCommonException.invalidArgument("Families");
+    }
+    Map<String, Object> request = mapOf("identifier", loginIdOrUserId, "familyAssociations", families);
+    ApiProxy apiProxy = getApiProxy();
+    return apiProxy.post(getUri(USER_ADD_FAMILIES_LINK), request, UserResponseDetails.class);
+  }
+
+  @Override
+  public UserResponseDetails removeFamilies(String loginIdOrUserId, List<String> familyIds)
+      throws DescopeException {
+    if (StringUtils.isBlank(loginIdOrUserId)) {
+      throw ServerCommonException.invalidArgument("Login ID or User ID");
+    }
+    if (CollectionUtils.isEmpty(familyIds)) {
+      throw ServerCommonException.invalidArgument("Family IDs");
+    }
+    Map<String, Object> request = mapOf("identifier", loginIdOrUserId, "familyIds", familyIds);
+    ApiProxy apiProxy = getApiProxy();
+    return apiProxy.post(getUri(USER_REMOVE_FAMILIES_LINK), request, UserResponseDetails.class);
+  }
+
+  @Override
   public UserResponseDetails updateRecoveryEmail(String loginId, String email, Boolean verified)
       throws DescopeException {
     if (StringUtils.isBlank(loginId)) {
@@ -324,6 +466,45 @@ class UserServiceImpl extends ManagementsBase implements UserService {
     URI logoutUserUri = composeLogoutUserUri();
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(logoutUserUri, mapOf("userId", userId, "sessionTypes", sessionTypes), Void.class);
+  }
+
+  @Override
+  public List<String> logoutUsers(List<String> loginIdsOrUserIds, List<String> sessionTypes)
+      throws DescopeException {
+    if (CollectionUtils.isEmpty(loginIdsOrUserIds)) {
+      throw ServerCommonException.invalidArgument("Login IDs or User IDs");
+    }
+    Map<String, Object> request = mapOf("identifiers", loginIdsOrUserIds);
+    addIfNotNull(request, "sessionTypes", sessionTypes);
+    ApiProxy apiProxy = getApiProxy();
+    UsersLogoutResponse response = apiProxy.post(getUri(LOGOUT_USERS_LINK), request, UsersLogoutResponse.class);
+    return response == null ? null : response.getNotFoundIdentifiers();
+  }
+
+  @Override
+  public Boolean logoutUserSession(String loginId, String sessionId) throws DescopeException {
+    if (StringUtils.isBlank(loginId)) {
+      throw ServerCommonException.invalidArgument("Login ID");
+    }
+    return logoutSession("identifier", loginId, sessionId);
+  }
+
+  @Override
+  public Boolean logoutUserSessionByUserId(String userId, String sessionId) throws DescopeException {
+    if (StringUtils.isBlank(userId)) {
+      throw ServerCommonException.invalidArgument("User ID");
+    }
+    return logoutSession("userId", userId, sessionId);
+  }
+
+  private Boolean logoutSession(String userKey, String userValue, String sessionId) throws DescopeException {
+    if (StringUtils.isBlank(sessionId)) {
+      throw ServerCommonException.invalidArgument("Session ID");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    UserSessionLogoutResponse response = apiProxy.post(getUri(LOGOUT_USER_SESSION_LINK),
+        mapOf(userKey, userValue, "sessionId", sessionId), UserSessionLogoutResponse.class);
+    return response == null ? null : response.getAlreadyRevoked();
   }
 
   @Override
@@ -509,6 +690,12 @@ class UserServiceImpl extends ManagementsBase implements UserService {
 
   @Override
   public UserResponseDetails updateCustomAttributes(String loginId, String key, Object value) throws DescopeException {
+    return updateCustomAttributes(loginId, key, value, null);
+  }
+
+  @Override
+  public UserResponseDetails updateCustomAttributes(String loginId, String key, Object value, Boolean strict)
+      throws DescopeException {
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("Login ID");
     }
@@ -517,6 +704,7 @@ class UserServiceImpl extends ManagementsBase implements UserService {
     }
     URI updateAttributesUri = composeUpdateAttributesUri();
     Map<String, Object> request = mapOf("loginId", loginId, "attributeKey", key, "attributeValue", value);
+    addIfNotNull(request, "strict", strict);
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(updateAttributesUri, request, UserResponseDetails.class);
   }
@@ -709,13 +897,26 @@ class UserServiceImpl extends ManagementsBase implements UserService {
 
   @Override
   public ProviderTokenResponse getProviderToken(String loginId, String provider) throws DescopeException {
+    return getProviderToken(loginId, provider, null, null);
+  }
+
+  @Override
+  public ProviderTokenResponse getProviderToken(String loginId, String provider, Boolean withRefreshToken,
+      Boolean forceRefresh) throws DescopeException {
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("Login ID");
     }
     if (StringUtils.isBlank(provider)) {
       throw ServerCommonException.invalidArgument("Provider");
     }
-    URI getProviderTokenUri = composeGetProviderTokenUri(mapOf("loginId", loginId, "provider", provider));
+    Map<String, String> params = mapOf("loginId", loginId, "provider", provider);
+    if (withRefreshToken != null) {
+      params.put("withRefreshToken", withRefreshToken.toString());
+    }
+    if (forceRefresh != null) {
+      params.put("forceRefresh", forceRefresh.toString());
+    }
+    URI getProviderTokenUri = composeGetProviderTokenUri(params);
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.get(getProviderTokenUri, ProviderTokenResponse.class);
   }
