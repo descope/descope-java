@@ -19,6 +19,7 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.descope.enums.OAuthPrompt;
 import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AuthenticationInfo;
@@ -30,6 +31,7 @@ import com.descope.model.jwt.Token;
 import com.descope.model.jwt.response.JWTResponse;
 import com.descope.model.jwt.response.SigningKeysResponse;
 import com.descope.model.magiclink.LoginOptions;
+import com.descope.model.user.response.UserFamily;
 import com.descope.model.user.response.UserResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
@@ -38,8 +40,11 @@ import com.descope.sdk.auth.OAuthService;
 import com.descope.utils.JwtUtils;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
 import java.net.URLDecoder;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -47,6 +52,7 @@ import java.util.function.Supplier;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 public class OAuthServiceImplTest {
@@ -293,6 +299,158 @@ public class OAuthServiceImplTest {
   private static JWTResponse parseJWTResponse(String json) throws Exception {
     return new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
         .readValue(json, JWTResponse.class);
+  }
+
+  @Test
+  void testStartWithPromptLoginHintAndInitiatedEmail() {
+    LoginOptions options = LoginOptions.builder().tenantId("t1").ssoAppId("app1").pkceChallenge(
+        "abc".getBytes(StandardCharsets.UTF_8)).build();
+    List<OAuthPrompt> prompt = Arrays.asList(OAuthPrompt.LOGIN, OAuthPrompt.of(""), OAuthPrompt.CONSENT);
+    for (Function<OAuthService, String> call : Arrays.<Function<OAuthService, String>>asList(
+        s -> s.start("google", "https://r", options, null, prompt, "a@b.com", "c@d.com"),
+        s -> s.startSignIn("google", "https://r", options, null, prompt, "a@b.com", "c@d.com"),
+        s -> s.startSignUp("google", "https://r", options, null, prompt, "a@b.com", "c@d.com"))) {
+      ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+      ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
+      ApiProxy apiProxy = mock(ApiProxy.class);
+      doReturn(new OAuthResponse(MOCK_URL)).when(apiProxy).post(uri.capture(), body.capture(), any());
+      try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+        mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+        Assertions.assertThat(call.apply(oauthService)).isEqualTo(MOCK_URL);
+      }
+      Assertions.assertThat(uri.getValue().getPath()).startsWith("/v1/auth/oauth/authorize");
+      Assertions.assertThat(uri.getValue().getRawQuery().split("&")).containsExactlyInAnyOrder(
+          "provider=google", "redirectURL=https%3A%2F%2Fr", "loginHint=a%40b.com", "initiatedEmail=c%40d.com",
+          "prompt=login", "prompt=consent");
+      Assertions.assertThat(body.getValue()).isSameAs(options);
+    }
+  }
+
+  @Test
+  void testStartWithoutNewParamsSendsNone() {
+    ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(new OAuthResponse(MOCK_URL)).when(apiProxy).post(uri.capture(), any(), any());
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      oauthService.start("google", null, new LoginOptions(), null, null, null, null);
+    }
+    Assertions.assertThat(uri.getValue().getRawQuery()).isEqualTo("provider=google");
+  }
+
+  @Test
+  void testUpdateUser() {
+    String refreshJwt = "some-refresh-jwt";
+    LoginOptions options = LoginOptions.builder().tenantId("t1").build();
+    ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+    ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(new OAuthResponse(MOCK_URL)).when(apiProxy).post(uri.capture(), body.capture(), any());
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      String url = oauthService.updateUser("google", "https://r", refreshJwt, true, options,
+          Arrays.asList(OAuthPrompt.SELECT_ACCOUNT), "a@b.com", "c@d.com");
+      Assertions.assertThat(url).isEqualTo(MOCK_URL);
+    }
+    Assertions.assertThat(uri.getValue().getPath()).isEqualTo("/v1/auth/oauth/authorize/update");
+    Assertions.assertThat(uri.getValue().getRawQuery().split("&")).containsExactlyInAnyOrder(
+        "provider=google", "redirectUrl=https%3A%2F%2Fr", "allowAllMerge=true", "loginHint=a%40b.com",
+        "initiatedEmail=c%40d.com", "prompt=select_account");
+    Assertions.assertThat(body.getValue()).isSameAs(options);
+
+    String expected = "Bearer " + PROJECT_ID + ":" + refreshJwt;
+    Assertions.assertThat(startAuthHeader(null, s -> s.updateUser("google", null, refreshJwt, false, options)))
+        .isEqualTo(expected);
+    Assertions.assertThat(startAuthHeader("some-auth-management-key",
+        s -> s.updateUser("google", null, refreshJwt, false, options)))
+        .isEqualTo(expected + ":some-auth-management-key");
+  }
+
+  @Test
+  void testUpdateUserWithoutAllowAllMerge() {
+    ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(new OAuthResponse(MOCK_URL)).when(apiProxy).post(uri.capture(), any(), any());
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      oauthService.updateUser("google", null, "some-refresh-jwt", false, new LoginOptions());
+    }
+    Assertions.assertThat(uri.getValue().getRawQuery()).isEqualTo("provider=google");
+  }
+
+  @Test
+  void testUpdateUserWithoutRefreshTokenFails() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      assertThatThrownBy(() -> oauthService.updateUser("google", null, "", false, new LoginOptions()))
+          .isInstanceOf(ServerCommonException.class).hasMessageContaining("refreshToken");
+    }
+    verify(apiProxy, never()).post(any(), any(), any());
+  }
+
+  @Test
+  void testExchangeTokenReadsNewFields() throws Exception {
+    JWTResponse jwtResponse = parseJWTResponse("{\"sessionJwt\":\"s\",\"refreshJwt\":\"r\","
+        + "\"sessionExpiration\":10,\"externalToken\":\"et\",\"claims\":{\"k\":\"v\"},\"tenantSSOID\":\"sso1\","
+        + "\"trustedDeviceJwt\":\"td\",\"nextRefreshSeconds\":20,\"cookieName\":\"cn\","
+        + "\"sessionCookieName\":\"scn\",\"sessionCookieDomain\":\"scd\",\"knownDeviceJwt\":\"kd\","
+        + "\"externalPasskey\":true,\"unknownField\":1,"
+        + "\"idpResponse\":{\"samlResponse\":\"sr\",\"samlGeneratedUser\":\"sgu\",\"samlGeneratedRoles\":\"sgr\","
+        + "\"oidcResponse\":\"or\",\"oidcGeneratedUser\":\"ogu\",\"oidcGeneratedRoles\":\"ogr\"},"
+        + "\"user\":{\"userId\":\"u1\",\"externalIds\":[\"e1\"],\"webauthn\":true,\"password\":true,"
+        + "\"SCIM\":true,\"push\":true,\"permissions\":[\"p1\"],\"OIDC\":true,\"consentExpiration\":30,"
+        + "\"recoveryEmail\":\"re\",\"verifiedRecoveryEmail\":true,\"recoveryPhone\":\"rp\","
+        + "\"verifiedRecoveryPhone\":true,\"modifiedTime\":40,\"roleIds\":[\"r1\"],\"recoveryCodes\":true,"
+        + "\"dependent\":true,\"userFamilies\":[{\"familyId\":\"f1\",\"roleNames\":[\"rn\"],"
+        + "\"permissions\":[\"fp\"],\"familyScopedAttributes\":{\"a\":\"b\"}}],\"scimTenantId\":\"st\","
+        + "\"samlTenantId\":\"sat\",\"oidcTenantId\":\"ot\",\"consentTenantId\":\"ct\",\"lastLoginTime\":50}}");
+
+    AuthenticationInfo info = exchangeTokenReturning(jwtResponse);
+
+    Assertions.assertThat(info.getSessionExpiration()).isEqualTo(10);
+    Assertions.assertThat(info.getExternalToken()).isEqualTo("et");
+    Assertions.assertThat(info.getClaims()).containsEntry("k", "v");
+    Assertions.assertThat(info.getTenantSSOID()).isEqualTo("sso1");
+    Assertions.assertThat(info.getTrustedDeviceJwt()).isEqualTo("td");
+    Assertions.assertThat(info.getNextRefreshSeconds()).isEqualTo(20);
+    Assertions.assertThat(info.getCookieName()).isEqualTo("cn");
+    Assertions.assertThat(info.getSessionCookieName()).isEqualTo("scn");
+    Assertions.assertThat(info.getSessionCookieDomain()).isEqualTo("scd");
+    Assertions.assertThat(info.getKnownDeviceJwt()).isEqualTo("kd");
+    Assertions.assertThat(info.getExternalPasskey()).isTrue();
+    IDPResponse idp = info.getIdpResponse();
+    Assertions.assertThat(Arrays.asList(idp.getSamlResponse(), idp.getSamlGeneratedUser(),
+        idp.getSamlGeneratedRoles(), idp.getOidcResponse(), idp.getOidcGeneratedUser(), idp.getOidcGeneratedRoles()))
+        .containsExactly("sr", "sgu", "sgr", "or", "ogu", "ogr");
+    UserResponse user = info.getUser();
+    Assertions.assertThat(user.getExternalIds()).containsExactly("e1");
+    Assertions.assertThat(Arrays.asList(user.getWebauthn(), user.getPassword(), user.getSCIM(), user.getPush(),
+        user.getOIDC(), user.getVerifiedRecoveryEmail(), user.getVerifiedRecoveryPhone(), user.getRecoveryCodes(),
+        user.getDependent())).containsOnly(true);
+    Assertions.assertThat(user.getPermissions()).containsExactly("p1");
+    Assertions.assertThat(user.getConsentExpiration()).isEqualTo(30L);
+    Assertions.assertThat(user.getRecoveryEmail()).isEqualTo("re");
+    Assertions.assertThat(user.getRecoveryPhone()).isEqualTo("rp");
+    Assertions.assertThat(user.getModifiedTime()).isEqualTo(40L);
+    Assertions.assertThat(user.getRoleIds()).containsExactly("r1");
+    UserFamily family = user.getUserFamilies().get(0);
+    Assertions.assertThat(family.getFamilyId()).isEqualTo("f1");
+    Assertions.assertThat(family.getRoleNames()).containsExactly("rn");
+    Assertions.assertThat(family.getPermissions()).containsExactly("fp");
+    Assertions.assertThat(family.getFamilyScopedAttributes()).containsEntry("a", "b");
+    Assertions.assertThat(Arrays.asList(user.getScimTenantId(), user.getSamlTenantId(), user.getOidcTenantId(),
+        user.getConsentTenantId())).containsExactly("st", "sat", "ot", "ct");
+    Assertions.assertThat(user.getLastLoginTime()).isEqualTo(50L);
+  }
+
+  @Test
+  void testExchangeTokenWithNullObjects() throws Exception {
+    AuthenticationInfo info = exchangeTokenReturning(parseJWTResponse(
+        "{\"sessionJwt\":\"s\",\"refreshJwt\":\"r\",\"user\":null,\"idpResponse\":null,\"claims\":null}"));
+    Assertions.assertThat(info.getUser()).isNull();
+    Assertions.assertThat(info.getIdpResponse()).isNull();
+    Assertions.assertThat(info.getClaims()).isNull();
   }
 
   void testExampleRequireBrowser() throws Exception {

@@ -17,4 +17,12 @@ public class MgmtSignUpUser {
   boolean verifiedPhone;
   String ssoAppId;
   Map<String, Object> customClaims;
+  private Integer refreshDuration;
+  private String selectedTenantId;
+  private Boolean ignoreEnforceSSO;
+
+  public MgmtSignUpUser(User user, boolean verifiedEmail, boolean verifiedPhone, String ssoAppId,
+      Map<String, Object> customClaims) {
+    this(user, verifiedEmail, verifiedPhone, ssoAppId, customClaims, null, null, null);
+  }
 }

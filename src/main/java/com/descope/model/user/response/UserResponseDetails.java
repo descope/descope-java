@@ -9,4 +9,11 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class UserResponseDetails {
   private UserResponse user;
+  /** True when the call created the user. */
+  private Boolean created;
+
+  // Keeps the constructor callers used before created
+  public UserResponseDetails(UserResponse user) {
+    this.user = user;
+  }
 }

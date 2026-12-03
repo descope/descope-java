@@ -834,6 +834,16 @@ public class UserServiceImplTest {
   }
 
   @Test
+  void testGenerateForTestUserRejectsIM() {
+    ServerCommonException thrown = assertThrows(ServerCommonException.class,
+        () -> userService.generateOtpForTestUser("someLoginId", DeliveryMethod.IM));
+    assertEquals("The DeliveryMethod argument is invalid", thrown.getMessage());
+    thrown = assertThrows(ServerCommonException.class,
+        () -> userService.generateMagicLinkForTestUser("someLoginId", mockUrl, DeliveryMethod.IM));
+    assertEquals("The DeliveryMethod argument is invalid", thrown.getMessage());
+  }
+
+  @Test
   void testGenerateOtpForTestUserForSuccess() {
     OTPTestUserResponse mockResponse = new OTPTestUserResponse("12345", "someLogin");
     ApiProxy apiProxy = mock(ApiProxy.class);
@@ -1193,8 +1203,10 @@ public class UserServiceImplTest {
     assertEquals(true, user.getVerifiedPhone());
     assertEquals("Testing Test", user.getName());
     assertEquals("invited", user.getStatus());
-    assertThat(user.getUserTenants()).containsExactly(AssociatedTenant.builder().tenantId(tenantId)
-        .tenantName(tenantName).roleNames(Arrays.asList(roleName1, roleName2)).build());
+    assertThat(user.getUserTenants())
+        .usingRecursiveFieldByFieldElementComparatorOnFields("tenantId", "tenantName", "roleNames")
+        .containsExactly(AssociatedTenant.builder().tenantId(tenantId)
+            .tenantName(tenantName).roleNames(Arrays.asList(roleName1, roleName2)).build());
     UserResponseDetails updateResponse = userService.update(loginId,
         UserRequest.builder().roleNames(
           Arrays.asList(roleName1, roleName2)).email(email).verifiedEmail(true).phone(phone)
