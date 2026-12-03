@@ -12,7 +12,7 @@ import lombok.NoArgsConstructor;
 public class Engine {
   private String id;
   private String name;
-  // Always empty when loaded
+  // Only set by create, empty when loaded; rotateEngineSecret returns the new secret directly
   private String secret;
   // Epoch seconds
   private Long createdTime;

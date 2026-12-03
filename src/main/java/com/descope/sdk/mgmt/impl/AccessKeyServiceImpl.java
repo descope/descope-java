@@ -20,6 +20,7 @@ import com.descope.model.client.Client;
 import com.descope.model.mgmt.AccessKeyRequest;
 import com.descope.model.mgmt.AccessKeyResponse;
 import com.descope.model.mgmt.AccessKeyResponseList;
+import com.descope.model.mgmt.AccessKeySearchRequest;
 import com.descope.model.mgmt.AccessKeyUpdateRequest;
 import com.descope.proxy.ApiProxy;
 import com.descope.sdk.mgmt.AccessKeyService;
@@ -100,6 +101,16 @@ class AccessKeyServiceImpl extends ManagementsBase implements AccessKeyService {
   }
 
   @Override
+  public AccessKeyResponseList search(AccessKeySearchRequest request) throws DescopeException {
+    if (request == null) {
+      request = new AccessKeySearchRequest();
+    }
+    ApiProxy apiProxy = getApiProxy();
+    return apiProxy.post(
+        getUri(MANAGEMENT_ACCESS_KEY_SEARCH_ALL_LINK), request, AccessKeyResponseList.class);
+  }
+
+  @Override
   public AccessKeyResponse update(String id, String name) throws DescopeException {
     AccessKeyUpdateRequest req = AccessKeyUpdateRequest.builder()
             .name(name)
@@ -118,6 +129,11 @@ class AccessKeyServiceImpl extends ManagementsBase implements AccessKeyService {
     }
     if (StringUtils.isBlank(req.getName())) {
       throw ServerCommonException.invalidArgument("req.Name");
+    }
+    if (req.getKeyTenantsList() != null && req.getKeyTenantsList().getItems() != null
+        && !req.getKeyTenantsList().getItems().isEmpty()
+        && req.getRoleNames() != null && !req.getRoleNames().isEmpty()) {
+      throw ServerCommonException.invalidArgument("req.KeyTenantsList");
     }
 
     ApiProxy apiProxy = getApiProxy();
