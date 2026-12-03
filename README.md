@@ -2304,6 +2304,35 @@ try {
             //         // .values(new String[] { "value1", "value2" }) // if supported
             //         .build()
             // })
+            // .consentFlowId("consent-flow-id") // create only, as are clientId, clientSecret and nonConfidentialClient
+            // .logoUrl("https://example.com/logo.png")
+            // .clientType(InboundAppClientType.CONFIDENTIAL)
+            // .clientAuthMethod(InboundAppClientAuthMethod.CLIENT_SECRET)
+            // .defaultAudience(InboundAppDefaultAudience.CLIENT_ID)
+            // .audienceWhitelist(Arrays.asList("https://api.example.com")) // up to 100
+            // .allowedTenants(Arrays.asList("tenant-id"))
+            // .sessionSettings(InboundAppSessionSettings.builder()
+            //     .enabled(true)
+            //     .refreshTokenExpiration(4)
+            //     .refreshTokenExpirationUnit(InboundAppTimeUnit.WEEKS)
+            //     .sessionTokenExpiration(10)
+            //     .sessionTokenExpirationUnit(InboundAppTimeUnit.MINUTES)
+            //     .keySessionTokenExpirationUnit(InboundAppTimeUnit.MINUTES)
+            //     .build())
+            // .forcePkce(true)
+            // .forceDpop(true)
+            // .forcePar(true)
+            // .clientCredentialsDisabled(true) // also authorizationCode, refreshToken, jwtBearer, deviceCode, tokenExchange
+            // .cibaEnabled(true) // requires .cibaSettings(...)
+            // .noScopeBehavior(InboundAppNoScopeBehavior.GRANT_DEFAULT_SCOPES)
+            // .defaultScopes(Arrays.asList("scope-name")) // up to 100
+            // .customAttributes(Collections.singletonMap("key", "value"))
+            // .tags(Arrays.asList("tag")) // up to 100
+            // .agentic(true) // makes the app an Agentic Identity Hub client
+            // .createdBy("owner-user-id-or-login-id")
+            // Also: jwtBearerSettings, connectionsScopes, cibaSettings, jarSettings, scopeClaimMapping (ignored on create),
+            // mtlsClientAuthMethods, rarSettings, idJagTargetClients, clientAssertions, workloadClientAssertions,
+            // forceAddAllAuthorizationInfo, allowPartialScopes, forceMtls
             .build()
     );
     String appId = response.getId();
@@ -2318,9 +2347,10 @@ try {
         InboundAppRequest.builder()
             .id("app-id") // required
             .name("Updated Name") // required
+            .loginPageUrl("https://example.com/login") // required
             // .description("optional-description")
             // .logo("optional-logo")
-            // .loginPageUrl("optional-loginPageUrl")
+            // Accepts the same fields as create, except the create-only ones
             // .approvedCallbackUrls(new String[] { "https://example.com/callback1" })
             // .permissionsScopes(new InboundAppScope[] {
             //     InboundAppScope.builder().name("scope-name").build()
@@ -2340,6 +2370,9 @@ try {
         InboundAppRequest.builder()
             .id("app-id") // required
             // .name("Patched Name")
+            // .refreshTokenDisabled(false) // an explicit false or empty value is sent
+            // .createdBy("") // an empty owner clears it
+            // Accepts the same fields as update
             // .description("optional-description")
             // .logo("optional-logo")
             // .loginPageUrl("optional-loginPageUrl")
@@ -2384,6 +2417,32 @@ try {
     // Handle the error
 }
 
+// Get a named secret of the application (the default secret when the name is empty)
+try {
+    String secret = inboundAppsService.getApplicationSecret("app-id", "secret-name");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add a named secret to the application
+try {
+    InboundAppSecretAddResponse res = inboundAppsService.addApplicationSecret(
+        "app-id", // required
+        "secret-name", // required
+        null); // optional expiration, in seconds since the epoch; null or 0 for never
+    String secret = res.getSecret();
+    InboundAppSecretMeta meta = res.getMeta(); // id, name, status, expireTime, createdTime
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Revoke a named secret of the application (returns the remaining secrets)
+try {
+    List<InboundAppSecretMeta> remaining = inboundAppsService.revokeApplicationSecret("app-id", "secret-name");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Rotate the application's secret (returns new secret)
 try {
     String newSecret = inboundAppsService.rotateApplicationSecret("app-id"); 
@@ -2397,6 +2456,43 @@ try {
     for (InboundApp app : apps) {
         // Do something
     }
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load inbound applications a page at a time, with optional filters
+try {
+    LoadAllApplicationsResponse res = inboundAppsService.loadAllApplications(
+        InboundAppLoadAllOptions.builder()
+            // .page(0)
+            // .limit(100)
+            // .createdBy("Owner Name") // the owner's display name, ignoring case
+            // .agentic(true) // true: only Agentic Identity Hub clients, false: only other apps
+            .build()
+    );
+    // res.getApps(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete several inbound applications
+try {
+    inboundAppsService.deleteApplications(Arrays.asList("app-id-1", "app-id-2"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create a consent for a user on an inbound app
+try {
+    InboundAppConsent consent = inboundAppsService.createConsent(
+        InboundAppConsentCreateRequest.builder()
+            .appId("app-id") // required
+            .userId("user-id") // required
+            // .scopes(Arrays.asList("scope-name")) // up to 1000, including all of the app's mandatory scopes
+            // .tenantId("tenant-id") // the user must be a member of it
+            // .expireTime(1767225600L) // seconds since the epoch; 0 for never
+            .build()
+    );
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -2440,9 +2536,99 @@ try {
             // .consentId("consent-id") 
             // .tenantId("tenant-id") 
             // .page("page-token") 
+            // .limit(100)
             .build()
     );
     // res.getConsents(), res.getTotal()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// The v2 methods use scope claim mapping instead of attribute scopes, and support the newer app settings
+
+// Create an inbound application (v2)
+try {
+    InboundAppV2CreateResponse response = inboundAppsService.createApplicationV2(
+        InboundAppV2CreateRequest.builder()
+            .name("My Inbound App") // required
+            .description("My application description")
+            .loginPageUrl("https://example.com/login")
+            .approvedCallbackUrls(Arrays.asList("https://example.com/callback"))
+            .permissionsScopes(Arrays.asList(
+                InboundAppV2Scope.builder().name("read").description("Read access").build()))
+            .scopeClaimMapping(Arrays.asList(
+                InboundAppScopeClaimMapping.builder()
+                    .scope("email")
+                    .claims(Collections.singletonMap("email", "{{user.email}}"))
+                    .build()))
+            // .clientType(InboundAppClientType.CONFIDENTIAL) // the account's default when unset
+            // .clientAuthMethod(InboundAppClientAuthMethod.PRIVATE_KEY_JWT)
+            // .defaultAudience(InboundAppDefaultAudience.CLIENT_ID)
+            // .noScopeBehavior(InboundAppNoScopeBehavior.GRANT_DEFAULT_SCOPES)
+            // .defaultScopes(Arrays.asList("read"))
+            // .tags(Arrays.asList("internal"))
+            // .agentic(true) // add the app to the Agentic Identity Hub
+            // .createdBy("user-id-or-login-id") // the owner; defaults to the caller
+            .build()
+    );
+    String appId = response.getId();
+    String clientId = response.getClientId();
+    String clientSecret = response.getSecret();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update an inbound application (v2): replaces the whole app, so pass the current clientType to keep it.
+// agentic and createdBy keep their stored value when unset.
+try {
+    inboundAppsService.updateApplicationV2(
+        InboundAppV2UpdateRequest.builder()
+            .id("app-id") // required
+            .name("Updated App Name") // required
+            .loginPageUrl("https://example.com/login") // required
+            .clientType(InboundAppClientType.CONFIDENTIAL)
+            .build()
+    );
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Patch an inbound application (v2): only the fields you set change; set "" or false to clear a string or boolean field (enum fields cannot be cleared)
+try {
+    inboundAppsService.patchApplicationV2(
+        InboundAppV2PatchRequest.builder()
+            .id("app-id") // required
+            .name("Patched App Name")
+            // .agentic(false) // remove the app from the Agentic Identity Hub
+            // .createdBy("") // clear the owner
+            .build()
+    );
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load an inbound application (v2) by ID or by client ID
+try {
+    InboundAppV2 app = inboundAppsService.loadApplicationV2("app-id");
+    InboundAppV2 sameApp = inboundAppsService.loadApplicationByClientIdV2("client-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a page of inbound applications (v2). Pages start at 0; a limit of 0 returns the default amount.
+try {
+    LoadAllApplicationsV2Response res = inboundAppsService.loadAllApplicationsV2(
+        InboundAppV2LoadAllOptions.builder()
+            .page(0)
+            .limit(20)
+            // .createdBy("Owner Name") // the owner's display name, ignoring case
+            // .agentic(true) // only Agentic Identity Hub clients (false: only the others)
+            .build()
+    );
+    for (InboundAppV2 app : res.getApps()) {
+        // Do something
+    }
+    // res.getTotal()
 } catch (DescopeException de) {
     // Handle the error
 }
