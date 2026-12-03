@@ -19,6 +19,10 @@ public class ClientFunctionalException extends DescopeException {
     return new ClientFunctionalException(message, INVALID_TOKEN);
   }
 
+  public static ClientFunctionalException invalidToken(String message) {
+    return new ClientFunctionalException(message, INVALID_TOKEN);
+  }
+
   public static ClientFunctionalException invalidToken(Throwable cause) {
     String message = "Invalid Token";
     return new ClientFunctionalException(message, INVALID_TOKEN, cause);

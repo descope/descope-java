@@ -126,7 +126,7 @@ public class WebAuthnServiceImpl extends AuthenticationServiceImpl implements We
     if (StringUtils.isBlank(token)) {
       throw ServerCommonException.invalidArgument("Token");
     }
-    validateSessionWithToken(token); // no need to send remote if the token is not valid
+    validateJWT(token); // the refresh token, no need to send remote if it is not valid
     URI webAuthnUpdateStartURL = getUri(WEBAUTHN_UPDATE_START);
     Map<String, Object> updateRequest = mapOf("loginId", loginId, "origin", origin);
     ApiProxy apiProxy = getApiProxy(token);
