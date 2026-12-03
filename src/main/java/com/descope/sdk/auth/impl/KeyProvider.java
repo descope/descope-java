@@ -27,7 +27,9 @@ import java.util.HashMap;
 import java.util.Map;
 import lombok.SneakyThrows;
 import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @UtilityClass
 public class KeyProvider {
 
@@ -44,7 +46,8 @@ public class KeyProvider {
       try {
         keys.put(sk.getKid(), getPublicKey(sk));
       } catch (Exception e) {
-        continue;
+        log.warn("Skipping unusable signing key: kid={} kty={} crv={} error={}",
+            sk.getKid(), sk.getKty(), sk.getCrv(), e.getMessage());
       }
     }
     if (keys.isEmpty()) {
