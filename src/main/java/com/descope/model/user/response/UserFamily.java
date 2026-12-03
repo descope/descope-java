@@ -1,4 +1,4 @@
-package com.descope.model.auth;
+package com.descope.model.user.response;
 
 import java.util.List;
 import java.util.Map;

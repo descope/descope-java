@@ -21,17 +21,9 @@ public class LoginOptions {
   private String locale;
   private String templateId;
   private String ssoAppId;
-  /** Base64-encoded PKCE challenge. */
-  private String pkceChallenge;
+  // Sent base64 encoded
+  private byte[] pkceChallenge;
   private String tenantId;
-
-  public LoginOptions(boolean stepup, boolean mfa, Map<String, Object> customClaims,
-                      Map<String, String> templateOptions, boolean revokeOtherSessions,
-                      String[] revokeOtherSessionsTypes, String jwt, String locale, String templateId) {
-    this(stepup, mfa, customClaims, templateOptions, revokeOtherSessions, revokeOtherSessionsTypes, jwt);
-    this.locale = locale;
-    this.templateId = templateId;
-  }
 
   public LoginOptions(boolean stepup, boolean mfa, Map<String, Object> customClaims,
                       Map<String, String> templateOptions) {
@@ -51,6 +43,14 @@ public class LoginOptions {
     this.revokeOtherSessions = revokeOtherSessions;
     this.revokeOtherSessionsTypes = revokeOtherSessionsTypes;
     this.jwt = jwt;
+  }
+
+  public LoginOptions(boolean stepup, boolean mfa, Map<String, Object> customClaims,
+                      Map<String, String> templateOptions, boolean revokeOtherSessions,
+                      String[] revokeOtherSessionsTypes, String jwt, String locale, String templateId) {
+    this(stepup, mfa, customClaims, templateOptions, revokeOtherSessions, revokeOtherSessionsTypes, jwt);
+    this.locale = locale;
+    this.templateId = templateId;
   }
 
   public boolean isJWTRequired() {

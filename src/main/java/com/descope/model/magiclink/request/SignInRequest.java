@@ -23,6 +23,8 @@ public class SignInRequest {
   private Boolean useRecovery;
 
   public SignInRequest(String uri, String loginId, LoginOptions loginOptions) {
-    this(uri, loginId, loginOptions, null, null, null);
+    this.uri = uri;
+    this.loginId = loginId;
+    this.loginOptions = loginOptions;
   }
 }

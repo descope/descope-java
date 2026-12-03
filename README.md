@@ -175,6 +175,57 @@ try {
 
 ```
 
+Sign in, sign up or sign up or in can also choose the tenant, SSO app, messaging provider and template:
+
+```java
+LoginOptions loginOptions = LoginOptions.builder()
+    .tenantId("tenant-id")
+    .ssoAppId("sso-app-id")
+    .build();
+SignInOptions signInOptions = SignInOptions.builder()
+    .providerId("provider-id")
+    .useRecovery(false)
+    .build();
+SignUpOptions signUpOptions = SignUpOptions.builder()
+    .tenantId("tenant-id")
+    .templateId("template-id")
+    .locale("en")
+    .build();
+
+try {
+    String uri = "http://myapp.com/verify-magic-link";
+    // token is only needed for step-up or MFA login options
+    String maskedAddress = mls.signIn(DeliveryMethod.EMAIL, loginId, uri, null, loginOptions, signInOptions);
+    maskedAddress = mls.signUpOrIn(DeliveryMethod.EMAIL, loginId, uri, null, loginOptions, signInOptions);
+    maskedAddress = mls.signUp(DeliveryMethod.EMAIL, loginId, uri, user, signUpOptions, "provider-id", "template-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+To update a user's email or phone, pass the refresh token of their session. The update options can also choose the messaging provider, template and locale:
+
+```java
+UpdateOptions updateOptions = UpdateOptions.builder()
+    .addToLoginIds(true)
+    .providerId("provider-id")
+    .templateId("template-id")
+    .locale("en")
+    .failOnConflict(true)
+    .build();
+
+try {
+    String uri = "http://myapp.com/verify-magic-link";
+    String maskedEmail = mls.updateUserEmail(loginId, "new@descope.com", uri, refreshToken, updateOptions);
+    String maskedPhone = mls.updateUserPhone(DeliveryMethod.SMS, loginId, "+12125551234", uri, refreshToken,
+        updateOptions);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 To verify a magic link, your redirect page must call the validation function on the token (`t`) parameter (`https://your-redirect-address.com/verify?t=<token>`):
 
 ```java

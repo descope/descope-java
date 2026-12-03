@@ -19,7 +19,7 @@ public class AuthenticationInfo {
   private Integer sessionExpiration;
   private String externalToken;
   private Map<String, Object> claims;
-  private String tenantSsoId;
+  private String tenantSSOID;
   private String trustedDeviceJwt;
   private Integer nextRefreshSeconds;
   private String cookieName;
@@ -39,7 +39,11 @@ public class AuthenticationInfo {
 
   public AuthenticationInfo(Token token, Token refreshToken, UserResponse user, Boolean firstSeen,
       IDPResponse idpResponse, Boolean ssoAuthenticationOnly) {
-    this(token, refreshToken, user, firstSeen, idpResponse, ssoAuthenticationOnly, null, null, null, null, null,
-        null, null, null, null, null, null);
+    this.token = token;
+    this.refreshToken = refreshToken;
+    this.user = user;
+    this.firstSeen = firstSeen;
+    this.idpResponse = idpResponse;
+    this.ssoAuthenticationOnly = ssoAuthenticationOnly;
   }
 }

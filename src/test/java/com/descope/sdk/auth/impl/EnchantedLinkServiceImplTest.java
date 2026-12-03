@@ -62,6 +62,7 @@ import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -365,6 +366,7 @@ public class EnchantedLinkServiceImplTest {
   }
 
   private static final String PKCE = "cGtjZS12YWx1ZQ==";
+  private static final byte[] PKCE_BYTES = "pkce-value".getBytes(StandardCharsets.UTF_8);
 
   private static final class SentCall {
     String authHeader;
@@ -402,7 +404,7 @@ public class EnchantedLinkServiceImplTest {
   }
 
   private static LoginOptions newLoginOptions() {
-    return LoginOptions.builder().ssoAppId("app1").pkceChallenge(PKCE).tenantId("t1").build();
+    return LoginOptions.builder().ssoAppId("app1").pkceChallenge(PKCE_BYTES).tenantId("t1").build();
   }
 
   private static EnchantedLinkSignInOptions newSignInOptions() {
@@ -483,7 +485,7 @@ public class EnchantedLinkServiceImplTest {
   void signUpSendsSignUpOptions() {
     User user = User.builder().name("n").recoveryEmail("r@descope.com").recoveryPhone("+15555555555").build();
     SignUpOptions signUpOptions = SignUpOptions.builder()
-        .locale("en").pkceChallenge(PKCE).templateId("tmpl1").tenantId("t1").build();
+        .locale("en").pkceChallenge(PKCE_BYTES).templateId("tmpl1").tenantId("t1").build();
     EnchantedLinkSignUpOptions requestOptions =
         EnchantedLinkSignUpOptions.builder().providerId("p1").templateId("tmpl2").build();
     for (boolean phone : new boolean[] {false, true}) {
@@ -580,7 +582,7 @@ public class EnchantedLinkServiceImplTest {
     assertThat(authInfo.getSessionExpiration()).isEqualTo(11);
     assertThat(authInfo.getExternalToken()).isEqualTo("ext");
     assertThat(authInfo.getClaims()).containsEntry("a", "b");
-    assertThat(authInfo.getTenantSsoId()).isEqualTo("sso1");
+    assertThat(authInfo.getTenantSSOID()).isEqualTo("sso1");
     assertThat(authInfo.getTrustedDeviceJwt()).isEqualTo("td");
     assertThat(authInfo.getNextRefreshSeconds()).isEqualTo(12);
     assertThat(authInfo.getCookieName()).isEqualTo("cn");
