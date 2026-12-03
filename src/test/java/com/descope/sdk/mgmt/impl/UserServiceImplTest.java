@@ -248,6 +248,47 @@ public class UserServiceImplTest {
   }
 
   @Test
+  void testPatchLegacyUserTenantsSendsUserTenantsList() {
+    List<AssociatedTenant> tenants = Collections.singletonList(
+        AssociatedTenant.builder().tenantId("t1").roleNames(Arrays.asList("r1")).build());
+    PatchUserRequest built = PatchUserRequest.builder().userTenants(tenants).build();
+    assertEquals(tenants, built.getUserTenantsList());
+    assertEquals(tenants, built.getUserTenants());
+    PatchUserRequest set = new PatchUserRequest();
+    set.setUserTenants(tenants);
+    PatchUserRequest constructed = new PatchUserRequest(null, null, null, null, null, null, null, tenants, null,
+        null, null, null, null);
+    for (PatchUserRequest patch : Arrays.asList(built, set, constructed)) {
+      Map<String, Object> body = capturePatchBody(patch);
+      assertEquals(Collections.singletonMap("items", tenants), body.get("userTenantsList"));
+      assertFalse(body.containsKey("userTenants"));
+    }
+  }
+
+  @Test
+  void testPatchUserTenantsListNullAndEmpty() {
+    Map<String, Object> body = capturePatchBody(PatchUserRequest.builder().name("n").build());
+    assertFalse(body.containsKey("userTenantsList"));
+    assertFalse(body.containsKey("userTenants"));
+    body = capturePatchBody(PatchUserRequest.builder().userTenants(Collections.emptyList()).build());
+    assertEquals(Collections.singletonMap("items", Collections.emptyList()), body.get("userTenantsList"));
+    assertFalse(body.containsKey("userTenants"));
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> capturePatchBody(PatchUserRequest patch) {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(new UserResponseDetails()).when(apiProxy).patch(any(), any(), any());
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      userService.patch("u1", patch);
+      ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+      verify(apiProxy).patch(any(), captor.capture(), any());
+      return captor.getValue();
+    }
+  }
+
+  @Test
   void testLogoutForEmptyLoginId() {
     ServerCommonException thrown = assertThrows(ServerCommonException.class, () -> userService.logoutUser(""));
     assertNotNull(thrown);
