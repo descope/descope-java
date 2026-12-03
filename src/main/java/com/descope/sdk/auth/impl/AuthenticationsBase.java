@@ -9,6 +9,7 @@ import static com.descope.utils.PatternUtils.PHONE_PATTERN;
 import com.descope.enums.DeliveryMethod;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AuthenticationInfo;
+import com.descope.model.auth.RefreshSessionRequest;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.Token;
 import com.descope.model.jwt.response.JWTResponse;
@@ -123,11 +124,18 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
   }
 
   AuthenticationInfo refreshSession(String refreshToken) {
+    return refreshSession(refreshToken, null);
+  }
+
+  AuthenticationInfo refreshSession(String refreshToken, String externalToken) {
     validateJWT(refreshToken);
     ApiProxy apiProxy = getApiProxy(refreshToken);
     URI refreshTokenLinkURL = composeRefreshTokenLinkURL();
 
-    JWTResponse jwtResponse = apiProxy.post(refreshTokenLinkURL, null, JWTResponse.class);
+    // No body without an external token, as before
+    RefreshSessionRequest body =
+        StringUtils.isBlank(externalToken) ? null : new RefreshSessionRequest(externalToken);
+    JWTResponse jwtResponse = apiProxy.post(refreshTokenLinkURL, body, JWTResponse.class);
     return getAuthenticationInfo(jwtResponse);
   }
 
