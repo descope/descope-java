@@ -26,6 +26,7 @@ import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AccessKeyLoginOptions;
 import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.AuthenticationServices;
+import com.descope.model.auth.ExchangeAccessKeyResponse;
 import com.descope.model.auth.LogoutOptions;
 import com.descope.model.auth.LogoutResponse;
 import com.descope.model.client.Client;
@@ -109,6 +110,38 @@ public class AuthenticationServiceImplTest {
         authenticationService.getMatchedPermissions(MOCK_TOKEN, Arrays.asList("p1", "p2", "p3")));
   }
 
+  @Test
+  @SuppressWarnings("unchecked")
+  void testExchangeAccessKeyWithResponse() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    AuthenticationServiceImpl.ExchangeAccessKeyJWTResponse response =
+        new AuthenticationServiceImpl.ExchangeAccessKeyJWTResponse();
+    response.setSessionJwt("someSessionJwt");
+    response.setKeyId("someKeyId");
+    doReturn(response).when(apiProxy).post(any(), any(), any());
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class);
+        MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any())).thenReturn(MOCK_TOKEN);
+      AccessKeyLoginOptions loginOptions = new AccessKeyLoginOptions(mapOf("k", "v"));
+      ExchangeAccessKeyResponse result = authenticationService.exchangeAccessKeyWithResponse("someKey", loginOptions);
+      assertEquals(MOCK_TOKEN, result.getToken());
+      assertEquals("someKeyId", result.getKeyId());
+      ArgumentCaptor<URI> uriCaptor = ArgumentCaptor.forClass(URI.class);
+      ArgumentCaptor<Map<String, Object>> bodyCaptor = ArgumentCaptor.forClass(Map.class);
+      verify(apiProxy).post(uriCaptor.capture(), bodyCaptor.capture(), any());
+      assertEquals("/v1/auth/accesskey/exchange", uriCaptor.getValue().getPath());
+      assertEquals(mapOf("loginOptions", loginOptions), bodyCaptor.getValue());
+    }
+  }
+
+  @Test
+  void testExchangeAccessKeyWithResponseMissingKey() {
+    ServerCommonException thrown = assertThrows(ServerCommonException.class,
+        () -> authenticationService.exchangeAccessKeyWithResponse(""));
+    assertEquals("The accessKey argument is invalid", thrown.getMessage());
+  }
+
   // Only the code exchange may return without a session; refresh must still reject a missing one
   @Test
   void testRefreshAuthenticationOnlyWithoutSessionThrows() {
@@ -185,6 +218,44 @@ public class AuthenticationServiceImplTest {
       assertThat(thrown.getMessage()).contains("refresh token");
     }
     verify(apiProxy, never()).post(any(), any(), any());
+  }
+
+  @Test
+  void testValidateSessionWithTokenAcceptsOnlySessionTokens() {
+    try (MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("drn", "DS")).build());
+      assertNotNull(authenticationService.validateSessionWithToken("jwt"));
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("token_type", "access_token")).build());
+      assertNotNull(authenticationService.validateSessionWithToken("jwt"));
+
+      // refresh token
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("drn", "DSR")).build());
+      ClientFunctionalException thrown = assertThrows(ClientFunctionalException.class,
+          () -> authenticationService.validateSessionWithToken("jwt"));
+      assertEquals(ErrorCode.INVALID_TOKEN, thrown.getCode());
+      assertEquals("token is not a session token", thrown.getMessage());
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("token_type", "id_token")).build());
+      assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
+
+      // device tokens carry no token kind claim
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("dtd", "someDevice")).build());
+      assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("dfp", "someFingerprint")).build());
+      assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
+
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
+          .thenReturn(Token.builder().claims(mapOf("sub", "someUser")).build());
+      assertThrows(ClientFunctionalException.class, () -> authenticationService.validateSessionWithToken("jwt"));
+    }
   }
 
   @RetryingTest(value = 3, suspendForMs = 30000, onExceptions = RateLimitExceededException.class)
