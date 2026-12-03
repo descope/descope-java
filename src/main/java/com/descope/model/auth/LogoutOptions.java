@@ -11,7 +11,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class LogoutOptions {
-  private List<String> logoutType;
   /**
    * Also log the user out of their SSO identity provider. When the session signed in through a SAML SSO
    * configuration with single logout on, the response's ssoLogoutUrl sends the browser to the IdP. The Descope
@@ -23,4 +22,5 @@ public class LogoutOptions {
    * domains. Empty uses the SSO configuration's redirect URL.
    */
   private String redirectUrl;
+  private List<String> logoutType;
 }

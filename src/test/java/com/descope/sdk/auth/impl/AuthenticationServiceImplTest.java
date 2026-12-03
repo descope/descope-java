@@ -197,7 +197,7 @@ public class AuthenticationServiceImplTest {
     assertEquals("https://api.descope.com/v1/auth/logoutall", uri.getValue().toString());
     ObjectMapper mapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
     assertEquals(
-        "{\"logoutType\":[\"someType\"],\"ssoLogout\":true,\"redirectUrl\":\"https://app.example.com/signed-out\"}",
+        "{\"ssoLogout\":true,\"redirectUrl\":\"https://app.example.com/signed-out\",\"logoutType\":[\"someType\"]}",
         mapper.writeValueAsString(body.getValue()));
   }
 
