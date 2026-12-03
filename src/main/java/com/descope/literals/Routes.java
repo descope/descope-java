@@ -45,6 +45,9 @@ public class Routes {
     public static final String UPDATE_USER_TOTP_LINK = "/v1/auth/totp/update";
     public static final String VERIFY_TOTP_LINK = "/v1/auth/totp/verify";
 
+    // Email Verification
+    public static final String EMAIL_VERIFICATION_START_LINK = "/v1/auth/emailverification/start";
+
     // OAuth
     public static final String COMPOSE_OAUTH_LINK = "/v1/auth/oauth/authorize";
     public static final String COMPOSE_OAUTH_LINK_SIGN_IN = "/v1/auth/oauth/authorize/signin";
@@ -130,6 +133,10 @@ public class Routes {
     public static final String CREATE_TENANT_LINK = "/v1/mgmt/tenant/create";
     public static final String UPDATE_TENANT_LINK = "/v1/mgmt/tenant/update";
     public static final String DELETE_TENANT_LINK = "/v1/mgmt/tenant/delete";
+    public static final String CREATE_TENANTS_BATCH_LINK = "/v1/mgmt/tenant/create/batch";
+    public static final String UPDATE_TENANTS_BATCH_LINK = "/v1/mgmt/tenant/update/batch";
+    public static final String DELETE_TENANTS_BATCH_LINK = "/v1/mgmt/tenant/delete/batch";
+    public static final String PATCH_TENANT_LINK = "/v1/mgmt/tenant/patch";
     public static final String LOAD_TENANT_LINK = "/v1/mgmt/tenant";
     public static final String LOAD_ALL_TENANTS_LINK = "/v1/mgmt/tenant/all";
     public static final String TENANT_SEARCH_ALL_LINK = "/v1/mgmt/tenant/search";
@@ -167,11 +174,22 @@ public class Routes {
     public static final String FLOW_LIST_LINK = "/v1/mgmt/flow/list";
     public static final String FLOW_EXPORT_LINK = "/v1/mgmt/flow/export";
     public static final String FLOW_IMPORT_LINK = "/v1/mgmt/flow/import";
+    public static final String FLOW_EXPORT_V2_LINK = "/v2/mgmt/flow/export";
+    public static final String FLOW_IMPORT_V2_LINK = "/v2/mgmt/flow/import";
     public static final String THEME_EXPORT_LINK = "/v1/mgmt/theme/export";
     public static final String THEME_IMPORT_LINK = "/v1/mgmt/theme/import";
 
     // JWT
     public static final String UPDATE_JWT_LINK = "/v1/mgmt/jwt/update";
+    public static final String JWT_TEMPLATE_CREATE_LINK = "/v1/mgmt/jwt/templates/create";
+    public static final String JWT_TEMPLATE_UPDATE_LINK = "/v1/mgmt/jwt/templates/update";
+    public static final String JWT_TEMPLATE_DELETE_LINK = "/v1/mgmt/jwt/templates/delete";
+    public static final String JWT_TEMPLATE_LOAD_LINK = "/v1/mgmt/jwt/templates/load";
+    public static final String JWT_TEMPLATE_LIST_LINK = "/v1/mgmt/jwt/templates/list";
+    public static final String JWT_TEMPLATE_VALIDATE_LINK = "/v1/mgmt/jwt/templates/validate";
+    public static final String JWT_TEMPLATE_LIBRARY_LIST_LINK = "/v1/mgmt/jwt/templates/library/list";
+    public static final String JWT_TEMPLATE_LIBRARY_LOAD_LINK = "/v1/mgmt/jwt/templates/library/load";
+    public static final String JWT_TEMPLATE_LIBRARY_APPLY_LINK = "/v1/mgmt/jwt/templates/library/apply";
     public static final String CLIENT_ASSERTION = "/v1/mgmt/token/clientassertion";
     public static final String MANAGEMENT_SIGN_IN = "/v1/mgmt/auth/signin";
     public static final String MANAGEMENT_SIGN_UP = "/v1/mgmt/auth/signup";
@@ -221,6 +239,8 @@ public class Routes {
     public static final String MANAGEMENT_AUTHZ_RE_CREATE = "/v1/mgmt/authz/re/create";
     public static final String MANAGEMENT_AUTHZ_RE_DELETE = "/v1/mgmt/authz/re/delete";
     public static final String MANAGEMENT_AUTHZ_RE_DELETE_RESOURCES = "/v1/mgmt/authz/re/deleteresources";
+    public static final String MANAGEMENT_AUTHZ_RE_DELETE_RESOURCES_RELATIONS =
+        "/v1/mgmt/authz/re/deleteresourcesrelations";
     public static final String MANAGEMENT_AUTHZ_RE_HAS_RELATIONS = "/v1/mgmt/authz/re/has";
     public static final String MANAGEMENT_AUTHZ_RE_WHO = "/v1/mgmt/authz/re/who";
     public static final String MANAGEMENT_AUTHZ_RE_RESOURCE = "/v1/mgmt/authz/re/resource";
@@ -251,12 +271,14 @@ public class Routes {
     public static final String MANAGEMENT_FETCH_OUTBOUND_APP_USER_TOKEN = "/v1/mgmt/outbound/app/user/token";
     public static final String MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKEN_BY_ID = "/v1/mgmt/outbound/token";
     public static final String MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKENS = "/v1/mgmt/outbound/tokens";
+    public static final String MANAGEMENT_DELETE_OUTBOUND_USER_TOKENS = "/v1/mgmt/outbound/user/tokens";
 
     // Outbound App CRUD
     public static final String MANAGEMENT_OUTBOUND_APP_CREATE_LINK = "/v1/mgmt/outbound/app/create";
     public static final String MANAGEMENT_OUTBOUND_APP_UPDATE_LINK = "/v1/mgmt/outbound/app/update";
     public static final String MANAGEMENT_OUTBOUND_APP_DELETE_LINK = "/v1/mgmt/outbound/app/delete";
     public static final String MANAGEMENT_OUTBOUND_APP_LOAD_LINK = "/v1/mgmt/outbound/app";
+    public static final String MANAGEMENT_OUTBOUND_APP_LOAD_BY_ID_LINK = "/v1/mgmt/outbound/app/";
     public static final String MANAGEMENT_OUTBOUND_APP_LOAD_ALL_LINK = "/v1/mgmt/outbound/apps";
   
     // Outbound App token fetch (latest + tenant)
@@ -290,6 +312,7 @@ public class Routes {
     public static final String MANAGEMENT_OUTBOUND_SCIM_UPDATE = "/v1/mgmt/outbound/scim/update";
     public static final String MANAGEMENT_OUTBOUND_SCIM_SET_ENABLED = "/v1/mgmt/outbound/scim/enabled/set";
     public static final String MANAGEMENT_OUTBOUND_SCIM_LOAD = "/v1/mgmt/outbound/scim/";
+    public static final String MANAGEMENT_OUTBOUND_SCIM_DELETE = "/v1/mgmt/outbound/scim/delete";
 
     // License
     public static final String MANAGEMENT_LICENSE_LINK = "/v1/mgmt/license";
@@ -310,6 +333,16 @@ public class Routes {
     // Descoper
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
     public static final String MANAGEMENT_DESCOPER_LIST_LINK = "/v1/mgmt/descoper/list";
+
+    // Auth access policy; tenant routes end with the tenant ID
+    public static final String MANAGEMENT_AUTH_ACCESS_RULE_LINK = "/v1/mgmt/authaccess/rule";
+    public static final String MANAGEMENT_AUTH_ACCESS_TENANT_RULE_LINK = "/v1/mgmt/authaccess/rule/tenant/";
+    public static final String MANAGEMENT_AUTH_ACCESS_RULES_LINK = "/v1/mgmt/authaccess/rule/all";
+    public static final String MANAGEMENT_AUTH_ACCESS_TENANT_RULES_LINK = "/v1/mgmt/authaccess/rule/all/tenant/";
+    public static final String MANAGEMENT_AUTH_ACCESS_REORDER_LINK = "/v1/mgmt/authaccess/rule/reorder";
+    public static final String MANAGEMENT_AUTH_ACCESS_TENANT_REORDER_LINK = "/v1/mgmt/authaccess/rule/reorder/tenant/";
+    public static final String MANAGEMENT_AUTH_ACCESS_SETTINGS_LINK = "/v1/mgmt/authaccess/settings";
+    public static final String MANAGEMENT_AUTH_ACCESS_TENANT_SETTINGS_LINK = "/v1/mgmt/authaccess/settings/tenant/";
 
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
@@ -357,6 +390,7 @@ public class Routes {
 
     // User (parity)
     public static final String USER_DELETE_BATCH_LINK = "/v1/mgmt/user/delete/batch";
+    public static final String USERS_LOAD_LINK = "/v1/mgmt/users/load";
     public static final String USER_UPDATE_RECOVERY_EMAIL_LINK = "/v1/mgmt/user/update/recovery/email";
     public static final String USER_UPDATE_RECOVERY_PHONE_LINK = "/v1/mgmt/user/update/recovery/phone";
     public static final String USER_REMOVE_ALL_PASSKEYS_LINK = "/v1/mgmt/user/passkeys/delete";

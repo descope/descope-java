@@ -46,6 +46,7 @@ import com.descope.model.outbound.UploadOutboundAppUserAPIKeyRequest;
 import com.descope.model.outbound.UploadOutboundAppUserTokenRequest;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.TestUtils;
 import com.descope.sdk.mgmt.OutboundAppsService;
 import com.descope.utils.UriUtils;
@@ -372,7 +373,7 @@ class OutboundAppsServiceImplTest {
       return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
     }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       call.run();
     }
     ClassicHttpRequest request = captor.getValue();
@@ -730,5 +731,181 @@ class OutboundAppsServiceImplTest {
     assertEquals("GET", request.getMethod());
     assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/scim/a%2F1"));
     assertScim(res.get());
+  }
+
+  @Test
+  void testDeleteSCIMConfiguration() throws Exception {
+    OutboundAppsService service = mgmtKeyService();
+    assertInvalid("appId", () -> service.deleteSCIMConfiguration(""));
+    ClassicHttpRequest request = captureRequest("{}", () -> service.deleteSCIMConfiguration("a1"));
+    assertEquals("POST", request.getMethod());
+    assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/scim/delete"));
+    assertEquals(mapOf("appId", "a1"), requestBody(request));
+  }
+
+  @Test
+  void testUpdateOutboundApp() throws Exception {
+    OutboundAppsService service = mgmtKeyService();
+    assertInvalid("app", () -> service.updateOutboundApp(null));
+    assertInvalid("app.id", () -> service.updateOutboundApp(OutboundApp.builder().name("n").build()));
+    assertInvalid("app.name", () -> service.updateOutboundApp(OutboundApp.builder().id("aid").build()));
+    AtomicReference<OutboundApp> res = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest(APP_JSON, () -> res.set(service.updateOutboundApp(
+        OutboundApp.builder()
+            .id("aid")
+            .name("n")
+            .description("d")
+            .clientId("cid")
+            .clientSecret("cs")
+            .logo("l")
+            .discoveryUrl("du")
+            .authorizationUrl("au")
+            .authorizationUrlParams(Arrays.asList(OutboundAppURLParam.builder().key("k").value("v").build()))
+            .tokenUrl("tu")
+            .tokenUrlParams(Arrays.asList(OutboundAppURLParam.builder().key("k2").value("v2").build()))
+            .revocationUrl("ru")
+            .defaultScopes(Arrays.asList("s"))
+            .defaultRedirectUrl("dr")
+            .callbackDomain("cd")
+            .pkce(true)
+            .accessType(OutboundAppAccessType.OFFLINE)
+            .prompt(Arrays.asList(OutboundAppPrompt.CONSENT))
+            .appType(OutboundAppType.OAUTH)
+            .useDcr(true)
+            .dcrUrl("dcr")
+            .tenantId("t1")
+            .tokenEndpointAuthMethod(OutboundAppTokenEndpointAuthMethod.PRIVATE_KEY_JWT)
+            .tokenEndpointAuthSigningAlg(OutboundAppTokenEndpointAuthSigningAlg.RS512)
+            .useNonce(true)
+            .build())));
+    assertEquals("POST", request.getMethod());
+    assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/app/update"));
+    Map<?, ?> body = requestBody(request);
+    assertEquals(1, body.size());
+    Map<?, ?> app = (Map<?, ?>) body.get("app");
+    assertEquals(25, app.size());
+    assertEquals("aid", app.get("id"));
+    assertEquals("n", app.get("name"));
+    assertEquals("cs", app.get("clientSecret"));
+    assertEquals(Arrays.asList(mapOf("key", "k", "value", "v")), app.get("authorizationUrlParams"));
+    assertEquals("offline", app.get("accessType"));
+    assertEquals(Arrays.asList("consent"), app.get("prompt"));
+    assertEquals("oauth", app.get("appType"));
+    assertEquals("private_key_jwt", app.get("tokenEndpointAuthMethod"));
+    assertEquals("RS512", app.get("tokenEndpointAuthSigningAlg"));
+    assertEquals(true, app.get("useNonce"));
+    assertFullApp(res.get());
+
+    request = captureRequest("{}", () -> res.set(service.updateOutboundApp(new OutboundApp("aid", "n"))));
+    assertEquals(mapOf("app", mapOf("id", "aid", "name", "n")), requestBody(request));
+  }
+
+  @Test
+  void testLoadOutboundApp() throws Exception {
+    OutboundAppsService service = mgmtKeyService();
+    assertInvalid("id", () -> service.loadOutboundApp(" "));
+    AtomicReference<OutboundApp> res = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest(APP_JSON, () -> res.set(service.loadOutboundApp("a/1")));
+    assertEquals("GET", request.getMethod());
+    assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/app/a%2F1"));
+    assertFullApp(res.get());
+  }
+
+  @Test
+  void testDeleteOutboundAppUserTokensByAppAndUser() throws Exception {
+    OutboundAppsService service = mgmtKeyService();
+    assertInvalid("appId", () -> service.deleteOutboundAppUserTokens("", "u1"));
+    assertInvalid("userId", () -> service.deleteOutboundAppUserTokens("a1", null));
+    ClassicHttpRequest request = captureRequest("{}", () -> service.deleteOutboundAppUserTokens("a1", "u 1"));
+    assertEquals("DELETE", request.getMethod());
+    URI uri = new URI(request.getRequestUri());
+    assertEquals("/v1/mgmt/outbound/user/tokens", uri.getPath());
+    assertEquals(mapOf("appId", Arrays.asList("a1"), "userId", Arrays.asList("u 1")),
+        UriUtils.splitQuery(request.getUri().toURL()));
+  }
+
+  private static final String TOKEN_JSON = "{\"token\":{\"id\":\"tid\",\"appId\":\"a1\",\"userId\":\"u1\","
+      + "\"tokenSub\":\"sub\",\"accessToken\":\"at\",\"accessTokenType\":\"bearer\",\"accessTokenExpiry\":\"100\","
+      + "\"hasRefreshToken\":true,\"refreshToken\":\"rt\",\"lastRefreshTime\":\"200\",\"lastRefreshError\":\"err\","
+      + "\"scopes\":[\"s1\"],\"tenantId\":\"t1\",\"grantedBy\":\"g1\",\"externalIdentifier\":\"ext\","
+      + "\"refreshTokenExpiry\":\"904167348389067208\",\"unknownField\":1}}";
+
+  private static void assertFullToken(OutboundAppToken token) {
+    assertEquals("tid", token.getId());
+    assertEquals("a1", token.getAppId());
+    assertEquals("u1", token.getUserId());
+    assertEquals("sub", token.getTokenSub());
+    assertEquals("at", token.getAccessToken());
+    assertEquals("bearer", token.getAccessTokenType());
+    assertEquals(Instant.ofEpochSecond(100), token.getAccessTokenExpiry());
+    assertTrue(token.isHasRefreshToken());
+    assertEquals("rt", token.getRefreshToken());
+    assertEquals(Instant.ofEpochSecond(200), token.getLastRefreshTime());
+    assertEquals("err", token.getLastRefreshError());
+    assertEquals(Arrays.asList("s1"), token.getScopes());
+    assertEquals("t1", token.getTenantId());
+    assertEquals("g1", token.getGrantedBy());
+    assertEquals("ext", token.getExternalIdentifier());
+    assertEquals(904167348389067208L, token.getRefreshTokenExpiry());
+  }
+
+  @Test
+  void testFetchUserTokenNewFields() throws Exception {
+    OutboundAppsService service = mgmtKeyService();
+    AtomicReference<FetchOutboundAppUserTokenResponse> res = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest(TOKEN_JSON, () -> res.set(service.fetchOutboundAppUserToken(
+        FetchOutboundAppUserTokenRequest.builder().appId("a1").userId("u1").scopes(Arrays.asList("s1"))
+            .tenantId("t1").externalIdentifier("ext").build())));
+    assertEquals("POST", request.getMethod());
+    assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/app/user/token"));
+    assertEquals(mapOf("appId", "a1", "userId", "u1", "scopes", Arrays.asList("s1"), "tenantId", "t1",
+        "externalIdentifier", "ext"), requestBody(request));
+    assertFullToken(res.get().getToken());
+    // 64-bit times may also arrive as numbers
+    captureRequest(TOKEN_JSON.replace("\"904167348389067208\"", "904167348389067208"),
+        () -> res.set(service.fetchOutboundAppUserToken(
+            new FetchOutboundAppUserTokenRequest("a1", "u1", Arrays.asList("s1"), null))));
+    assertFullToken(res.get().getToken());
+  }
+
+  @Test
+  void testFetchLatestUserTokenNewFields() throws Exception {
+    OutboundAppsService service = mgmtKeyService();
+    AtomicReference<FetchOutboundAppUserTokenResponse> res = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest(TOKEN_JSON, () -> res.set(service.fetchLatestOutboundAppUserToken(
+        FetchLatestOutboundAppUserTokenRequest.builder().appId("a1").userId("u1").tenantId("t1")
+            .externalIdentifier("ext").build())));
+    assertEquals("POST", request.getMethod());
+    assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/app/user/token/latest"));
+    assertEquals(mapOf("appId", "a1", "userId", "u1", "tenantId", "t1", "externalIdentifier", "ext"),
+        requestBody(request));
+    assertFullToken(res.get().getToken());
+    request = captureRequest(TOKEN_JSON, () -> service.fetchLatestOutboundAppUserToken(
+        new FetchLatestOutboundAppUserTokenRequest("a1", "u1", null, null)));
+    assertEquals(mapOf("appId", "a1", "userId", "u1"), requestBody(request));
+  }
+
+  @Test
+  void testFetchTenantTokenNewFields() throws Exception {
+    OutboundAppsService service = mgmtKeyService();
+    AtomicReference<FetchOutboundAppTenantTokenResponse> res = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest(TOKEN_JSON, () -> res.set(
+        service.fetchOutboundAppTenantTokenByScopes(FetchOutboundAppTenantTokenRequest.builder().appId("a1")
+            .tenantId("t1").scopes(Arrays.asList("s1")).externalIdentifier("ext").build())));
+    assertEquals("POST", request.getMethod());
+    assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/app/tenant/token"));
+    assertEquals(mapOf("appId", "a1", "tenantId", "t1", "scopes", Arrays.asList("s1"), "externalIdentifier", "ext"),
+        requestBody(request));
+    assertFullToken(res.get().getToken());
+
+    request = captureRequest(TOKEN_JSON, () -> res.set(service.fetchLatestOutboundAppTenantToken(
+        FetchOutboundAppTenantTokenRequest.builder().appId("a1").tenantId("t1").externalIdentifier("ext").build())));
+    assertEquals("POST", request.getMethod());
+    assertTrue(request.getRequestUri().endsWith("/v1/mgmt/outbound/app/tenant/token/latest"));
+    assertEquals(mapOf("appId", "a1", "tenantId", "t1", "externalIdentifier", "ext"), requestBody(request));
+    assertFullToken(res.get().getToken());
+    request = captureRequest(TOKEN_JSON, () -> service.fetchLatestOutboundAppTenantToken(
+        new FetchOutboundAppTenantTokenRequest("a1", "t1", null, null)));
+    assertEquals(mapOf("appId", "a1", "tenantId", "t1"), requestBody(request));
   }
 }

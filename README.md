@@ -75,9 +75,10 @@ These sections show how to use the SDK to perform various authentication/authori
 5. [SSO/SAML](#ssosaml)
 6. [TOTP Authentication](#totp-authentication)
 7. [Passwords](#passwords)
-8. [Session Validation](#session-validation)
-9. [Roles & Permission Validation](#roles--permission-validation)
-10. [Logging Out](#logging-out)
+8. [Email Verification](#email-verification)
+9. [Session Validation](#session-validation)
+10. [Roles & Permission Validation](#roles--permission-validation)
+11. [Logging Out](#logging-out)
 
 ## Management Functions
 
@@ -98,6 +99,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 13. [Manage Inbound Applications](#manage-inbound-applications)
 14. [Manage Project](#manage-project)
 15. [Manage Descopers](#manage-descopers)
+16. [Manage Auth Access Policy](#manage-auth-access-policy)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -496,6 +498,23 @@ try {
 
 ```
 
+### Email Verification
+
+Get a single-use nonce for the hidden email-verification-token input of a sign-in page. The browser binds it into
+the email verification token it issues, so the token can only be redeemed once and only for this project.
+This is in beta, and available when the project enabled Email Verification.
+
+```java
+EmailVerificationService evs = descopeClient.getAuthenticationServices().getEmailVerificationService();
+
+try {
+    EmailVerificationStartResponse resp = evs.start();
+    // Use resp.getNonce() for the sign-in page's hidden email-verification-token input
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
 ### Session Validation
 
 Every secure request performed between your client and server needs to be validated.
@@ -522,6 +541,17 @@ try {
 // have the session validated and automatically refreshed when expired
 try {
     Token t = as.validateAndRefreshSessionWithTokens(sessionToken, refreshToken);
+} catch (DescopeException de) {
+    // unauthorized error
+}
+
+// Exchange an access key for a session token. Use exchangeAccessKeyWithResponse
+// to also get the ID of the access key
+try {
+    ExchangeAccessKeyResponse resp = as.exchangeAccessKeyWithResponse(accessKey,
+            new AccessKeyLoginOptions(mapOf("k", "v")));
+    Token t = resp.getToken();
+    String keyId = resp.getKeyId();
 } catch (DescopeException de) {
     // unauthorized error
 }
@@ -713,9 +743,86 @@ try {
     // Handle the error
 }
 
+// Create a tenant with all its settings, as a sub-tenant of "parent-tenant-id"
+try {
+    String tenantId = ts.create(CreateTenantRequest.builder()
+            .name("My Tenant")
+            .parent("parent-tenant-id")
+            .selfProvisioningDomains(Arrays.asList("domain.com"))
+            .approvedDomains(Arrays.asList("vanity.example.com"))
+            .enforceSSOExclusionPermissions(Arrays.asList("SSO Exempt"))
+            .permittedIps(Arrays.asList("10.0.0.0/8"))
+            .roleInheritance(TenantRoleInheritance.USER_ONLY.getValue())
+            .strict(true) // fail on custom attributes the project does not declare
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create up to 100 tenants in one call; failed tenants are returned without failing the others
+try {
+    CreateTenantsBatchResponse res = ts.createBatch(Arrays.asList(
+            CreateTenantRequest.builder().name("Tenant A").build(),
+            CreateTenantRequest.builder().name("Tenant B").build()), null);
+    for (CreateTenantBatchFailureResponse failed : res.getFailedTenants()) {
+        // failed.getFailure(), failed.getTenant()
+    }
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update replaces the tenant's settings: unset fields are cleared, except approvedDomains
+try {
+    ts.update(UpdateTenantRequest.builder()
+            .id("my-custom-id")
+            .name("My Tenant")
+            .approvedDomains(Arrays.asList("vanity.example.com"))
+            .enforceSSOExclusionPermissions(Arrays.asList("SSO Exempt"))
+            .permittedIps(Arrays.asList("10.0.0.0/8"))
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update up to 100 tenants in one call
+try {
+    UpdateTenantsBatchResponse res = ts.updateBatch(Arrays.asList(
+            UpdateTenantRequest.builder().id("tenant-a").name("Tenant A").build(),
+            UpdateTenantRequest.builder().id("tenant-b").name("Tenant B").build()), null);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Patch changes only the fields that are set
+try {
+    ts.patch("my-custom-id", PatchTenantRequest.builder()
+            .disabled(true)
+            .permittedIps(Arrays.asList("10.0.0.1"))
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Tenant deletion cannot be undone. Use carefully.
 try {
     ts.delete("my-custom-id");
+    // Or cascade the deletion
+    ts.delete("my-custom-id", true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete up to 100 tenants in one call
+try {
+    DeleteTenantsBatchResponse res = ts.deleteBatch(Arrays.asList("tenant-a", "tenant-b"), false);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a tenant
+try {
+    Tenant tenant = ts.load("my-custom-id");
+    // tenant.getParent(), tenant.getSuccessors(), tenant.getApprovedDomains(), tenant.getPermittedIps()...
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -740,6 +847,33 @@ try {
     for (Tenant t : tenants) {
         // Do something
     }
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Search the top level tenants, the sub-tenants of a parent, or by SSO domains
+try {
+    List<Tenant> tenants = ts.searchAll(TenantSearchRequest.builder()
+            .ssoDomains(Arrays.asList("sso.domain.com"))
+            .parentTenantId("parent-tenant-id")
+            .topLevelOnly(false)
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load and configure the tenant settings, including step-up token expiration and the SSO Setup Suite
+try {
+    TenantSettings current = ts.getSettings("my-custom-id");
+    // Only the settings that are set are sent
+    ts.configureSettings("my-custom-id", TenantSettings.builder()
+            .stepupTokenExpiration(10)
+            .stepupTokenExpirationUnit("minutes")
+            .ssoSetupSuiteSettings(SSOSetupSuiteSettings.builder()
+                    .enabled(true)
+                    .disabledFeatures(SSOSetupSuiteSettingsDisabledFeatures.builder().scim(true).build())
+                    .build())
+            .build());
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -839,6 +973,16 @@ try {
 // If needed, users can be loaded using their ID as well
 try {
     us.loadByUserId("<user-id>");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load multiple users by their IDs, optionally including invalid (e.g. expired or disabled) users
+try {
+    AllUsersResponseDetails res = us.loadUsers(Arrays.asList("<user-id-1>", "<user-id-2>"), false);
+    for (UserResponse u : res.getUsers()) {
+        // Do something
+    }
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -982,9 +1126,50 @@ try {
     // Handle the error
 }
 
+// Search access keys with more filters and a sort order
+try {
+    AccessKeyResponseList resp = aks.search(AccessKeySearchRequest.builder()
+            .tenantIds(Arrays.asList("tenant-ID1"))
+            .text("access-key")
+            .boundUserId("bound-user-id")
+            .creatingUser("creating-user-id")
+            .customAttributes(mapOf("attr1", "value1"))
+            .sort(Arrays.asList(SortField.builder().field("createdTime").desc(true).build()))
+            .build());
+    for (AccessKeyResponseDetails key : resp.getKeys()) {
+        // Each key also carries getBoundUserId(), getCustomClaims() and getCustomAttributes()
+    }
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create an access key with custom attributes
+try {
+    AccessKeyResponse resp = aks.create(AccessKeyRequest.builder()
+            .name("access-key-1")
+            .customAttributes(mapOf("attr1", "value1"))
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Update will override all fields as is. Use carefully.
 try {
     AccessKeyResponse resp = aks.update("access-key-1", "updated-name");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Replace the key's tenants and custom attributes. An empty tenant list clears the tenants;
+// keyTenants can't be combined with non-empty roleNames.
+try {
+    AccessKeyResponse resp = aks.update(AccessKeyUpdateRequest.builder()
+            .id("access-key-1")
+            .name("updated-name")
+            .customAttributes(mapOf("attr1", "value1"))
+            .keyTenants(MgmtUtils.createAssociatedTenantList(Arrays.asList(
+                AssociatedTenant.builder().tenantId("tenant-ID1").roleNames(Arrays.asList("Role names")).build())))
+            .build());
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1196,6 +1381,7 @@ try {
 try {
     PermissionResponse resp = ps.loadAll();
     for (Permission p : resp.getPermissions()) {
+        String id = p.getId();
         // Do something
     }
 } catch (DescopeException de) {
@@ -1395,6 +1581,23 @@ try {
     // Handle the error
 }
 
+// Export the flow and its screens based on the given id, as raw JSON data
+try {
+    Map<String, Object> exported = fs.exportFlowV2("sign-up");
+    Object metadata = exported.get("metadata");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Import exported flow data as the given id, overriding the existing flow (irreversible).
+// The given id overrides any flowId in the flow data. changelog is optional.
+try {
+    fs.importFlowV2("sign-up", exported);
+    fs.importFlowV2("sign-up", exported, "Updated the sign-up screen");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Export the current theme of the project
 try {
     Theme t = fs.exportTheme();
@@ -1432,6 +1635,11 @@ try {
                 put("custom-key1", "custom-value1");
                 put("custom-key2", "custom-value2");
             }}).getJwt();
+    // Optionally also set a new expiration in seconds (null or 0 keeps the current one)
+    String res2 = jwts.updateJWTWithCustomClaims("original-jwt",
+            new HashMap<String, Object>() {{
+                put("custom-key1", "custom-value1");
+            }}, 3600).getJwt();
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1501,8 +1709,58 @@ try {
             new HashMap<String, Object>() {{ put("custom-key1", "custom-value1"); }}, "tenant-id");
     // Step-up impersonation (requires an existing session)
     String stepupJwt = jwtService.impersonateStepup("impersonator-id", "target-login-id", true, null, "tenant-id");
+    // Optionally set the refresh token duration (seconds) and the session cookie name
+    String customJwt = jwtService.impersonate("impersonator-id", "target-login-id", true, null, "tenant-id",
+            3600, "my-session-cookie");
+    String customStepupJwt = jwtService.impersonateStepup("impersonator-id", "target-login-id", true, null,
+            "tenant-id", 3600, "my-session-cookie");
     // Return to the original user
     String originalJwt = jwtService.stopImpersonation(jwt, null, "tenant-id");
+    // Optionally set the refresh duration of the returned JWT
+    String originalJwtWithRefresh = jwtService.stopImpersonation(jwt, null, "tenant-id", 3600);
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+Manage JWT templates, and create templates from the library of starter templates shipped by Descope.
+
+```java
+JwtService jwtService = descopeClient.getManagementServices().getJwtService();
+try {
+    // Create a template; name and type are required
+    JwtTemplate created = jwtService.createJwtTemplate(JwtTemplate.builder()
+        .name("My template")
+        .description("Adds the department claim")
+        .type(JwtTemplateType.USER)
+        .authSchema(JwtTemplateAuthSchema.DEFAULT)
+        .template(new HashMap<String, Object>() {{ put("department", "{{user.customAttributes.department}}"); }})
+        .tags(Arrays.asList("hr"))
+        .build());
+    // Validate a template without saving it, by its ID, an inline template, or both
+    ValidateJwtTemplateResponse validation = jwtService.validateJwtTemplate(created.getId(), null);
+    if (!Boolean.TRUE.equals(validation.getValid())) {
+        for (JwtTemplateValidationIssue issue : validation.getIssues()) {
+            // issue.getField(), issue.getCode(), issue.getMessage(), issue.getHint()
+        }
+    }
+    // Update a template; all fields override the existing template
+    created.setName("My renamed template");
+    JwtTemplate updated = jwtService.updateJwtTemplate(created);
+    // Load one template or list them all
+    JwtTemplate loaded = jwtService.loadJwtTemplate(updated.getId());
+    List<JwtTemplate> templates = jwtService.listJwtTemplates();
+    // Delete a template. This action is irreversible.
+    jwtService.deleteJwtTemplate(updated.getId());
+
+    // Browse the template library and create a template from an entry
+    List<JwtTemplateLibraryEntry> entries = jwtService.listJwtTemplateLibrary();
+    JwtTemplateLibraryEntry entry = jwtService.loadJwtTemplateLibraryEntry(entries.get(0).getId());
+    JwtTemplate fromLibrary = jwtService.applyJwtTemplateFromLibrary(ApplyJwtTemplateFromLibraryRequest.builder()
+        .libraryEntryId(entry.getId())
+        .nameOverride("My library template")
+        .tagsOverride(Arrays.asList("starter"))
+        .build());
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1661,6 +1919,17 @@ try {
 AuthzService authz = descopeClient.getManagementServices().getAuthzService();
 List<String> targets = authz.whoCanAccess("doc1", "viewer", "document", context);
 List<Relation> relationsForTarget = authz.whatCanTargetAccess("user123", context);
+// relation.getTargetNamespace() is the namespace (type) of each returned relation's target
+// Only return targets of the given type (namespace); null returns all targets
+List<String> userTargets = authz.whoCanAccess("doc1", "viewer", "document", "user", context);
+List<Relation> viewableDocs = authz.whatCanTargetAccessWithRelation("user123", "viewer", "document", context);
+
+// Delete all relations in which the given resources are the resource
+try {
+    authz.deleteResourceRelationsForResources(Arrays.asList("doc1", "doc2"));
+} catch (DescopeException de) {
+    // Handle the error
+}
 
 // Delete relations
 try {
@@ -1728,6 +1997,8 @@ try {
             .appId("app-id") // required
             .userId("user-id") // required
             .scopes(Arrays.asList("read", "write")) // required, at least one scope
+            // .tenantId("tenant-id") // optional
+            // .externalIdentifier("key-1") // optional
             // .options(
             //     FetchOutboundAppTokenOptions.builder() // optional
             //         .withRefreshToken(false)
@@ -1760,6 +2031,13 @@ try {
     // Handle the error
 }
 
+// Delete all of a user's tokens for an outbound app
+try {
+    outboundAppsService.deleteOutboundAppUserTokens("app-id", "user-id"); // both required
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Create an outbound application
 try {
     OutboundAppCreateResponse res = outboundAppsService.createApplication(
@@ -1784,6 +2062,30 @@ try {
             .build()
     );
     OutboundApp app = res.getApp();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update an outbound application. Unset tokenEndpointAuthMethod, tokenEndpointAuthSigningAlg and useNonce keep
+// their stored value
+try {
+    OutboundApp app = outboundAppsService.updateOutboundApp(
+        OutboundApp.builder()
+            .id("app-id") // required
+            .name("My Outbound App") // required
+            // .description("optional-description")
+            // .clientSecret("client-secret")
+            // .tokenUrl("https://provider.com/token")
+            // .defaultScopes(Arrays.asList("read"))
+            .build()
+    );
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load an outbound application by ID
+try {
+    OutboundApp app = outboundAppsService.loadOutboundApp("app-id");
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1884,6 +2186,7 @@ try {
     );
     scim = outboundAppsService.setSCIMEnabled("app-id", true);
     scim = outboundAppsService.loadSCIMConfiguration("app-id");
+    outboundAppsService.deleteSCIMConfiguration("app-id");
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -2208,6 +2511,86 @@ try {
 
 ```
 
+### Manage Auth Access Policy
+
+You can manage the rules that allow or block authentication, for the project and for each tenant. Rules are evaluated
+in order and the first matching rule decides; when none matches, the settings' default action decides. Every project
+method has a tenant variant that takes the tenant ID first.
+
+```java
+AuthAccessService aas = descopeClient.getManagementServices().getAuthAccessService();
+
+// Create a rule. The effect is required; the rule is appended at the end of the evaluation order.
+// All conditions must match. Values are in canonical form, e.g. uppercase countries and lowercase emails.
+try {
+    AuthAccessRule rule = aas.createRule(AuthAccessRule.builder()
+        .name("Block some countries")
+        .description("Block sign-ins from these countries")
+        .enabled(true)
+        .effect(AuthAccessRuleEffect.BLOCK)
+        .expireTime(0L) // epoch seconds, 0 means never
+        .conditionsList(AuthAccessConditionList.builder()
+            .items(Arrays.asList(AuthAccessCondition.builder()
+                .key("request.country")
+                .operator("in")
+                .values(Arrays.asList("XX", "YY"))
+                .build()))
+            .build())
+        .build());
+    // For a tenant: aas.createTenantRule("tenant-id", rule)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load a rule, or all rules in evaluation order
+try {
+    AuthAccessRule rule = aas.loadRule("rule-id");
+    List<AuthAccessRule> rules = aas.loadAllRules();
+    // For a tenant: aas.loadTenantRule("tenant-id", "rule-id"), aas.loadAllTenantRules("tenant-id")
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a rule. The ID is required; fields that are not set keep their stored values.
+// A null conditionsList keeps the conditions, an empty one clears them.
+try {
+    AuthAccessRule rule = aas.updateRule(AuthAccessRule.builder().id("rule-id").enabled(false).build());
+    // For a tenant: aas.updateTenantRule("tenant-id", rule)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Move a rule to a 1-based position in the evaluation order. Returns all rules in their new order.
+try {
+    List<AuthAccessRule> rules = aas.reorderRule("rule-id", 1);
+    // For a tenant: aas.reorderTenantRule("tenant-id", "rule-id", 1)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete a rule
+try {
+    aas.deleteRule("rule-id");
+    // For a tenant: aas.deleteTenantRule("tenant-id", "rule-id")
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load and update the settings: the default action and the full evaluation order.
+// ruleIds, when set, must list every rule exactly once. Fields that are not set keep their stored values.
+try {
+    AuthAccessSettings settings = aas.loadSettings();
+    settings = aas.configureSettings(AuthAccessSettings.builder()
+        .defaultAction(AuthAccessDefaultAction.ALLOW)
+        .ruleIds(Arrays.asList("rule-id-1", "rule-id-2"))
+        .build());
+    // For a tenant: aas.loadTenantSettings("tenant-id"), aas.configureTenantSettings("tenant-id", settings)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 ## Code Examples
 
 You can find various usage examples in the [examples folder](https://github.com/descope/java-sdk/blob/main/examples).
@@ -2356,6 +2739,18 @@ try {
     // var params = UriUtils.splitQuery("https://example.com" + res.getLink());
     // enchantedLinkService.verify(params.get("t").get(0));
     // var authInfo = enchantedLinkService.getSession(res.getPendingRef());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Each of the above also accepts login options, and the links a redirect URL, for example:
+try {
+    LoginOptions loginOptions = LoginOptions.builder().mfa(true).tenantId("T1").build();
+    OTPTestUserResponse otpRes = us.generateOtpForTestUser("desmond@descope.com", DeliveryMethod.EMAIL, loginOptions);
+    MagicLinkTestUserResponse mlRes = us.generateMagicLinkForTestUser("desmond@descope.com",
+        "https://example.com/verify", DeliveryMethod.EMAIL, loginOptions);
+    EnchantedLinkTestUserResponse elRes = us.generateEnchantedLinkForTestUser("desmond@descope.com",
+        "https://example.com/verify", loginOptions);
 } catch (DescopeException de) {
     // Handle the error
 }
