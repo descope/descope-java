@@ -1122,6 +1122,54 @@ public class UserServiceImplTest {
     assertEquals("The page argument is invalid", thrown.getMessage());
   }
 
+  @Test
+  void testLoadUsersForSuccess() throws Exception {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mockHttpClient(captor, 200,
+        "{\"users\":[{\"userId\":\"u1\",\"loginIds\":[\"a@b.c\"],\"email\":\"a@b.c\","
+            + "\"status\":\"enabled\"},{\"userId\":\"u2\",\"status\":\"disabled\"}],\"total\":2}");
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
+      AllUsersResponseDetails res = mgmtKeyUserService().loadUsers(Arrays.asList("u1", "u2"), true);
+      assertEquals(2, res.getTotal());
+      assertEquals(2, res.getUsers().size());
+      assertEquals("u1", res.getUsers().get(0).getUserId());
+      assertEquals(Arrays.asList("a@b.c"), res.getUsers().get(0).getLoginIds());
+      assertEquals("a@b.c", res.getUsers().get(0).getEmail());
+      assertEquals("enabled", res.getUsers().get(0).getStatus());
+      assertEquals("u2", res.getUsers().get(1).getUserId());
+      assertEquals("disabled", res.getUsers().get(1).getStatus());
+      ClassicHttpRequest request = captor.getValue();
+      assertEquals("POST", request.getMethod());
+      assertTrue(request.getRequestUri().endsWith("/v1/mgmt/users/load"));
+      assertEquals("Bearer " + MGMT_PROJECT_ID + ":" + MGMT_KEY, request.getFirstHeader("Authorization").getValue());
+      assertEquals(mapOf("userIds", Arrays.asList("u1", "u2"), "includeInvalidUsers", true), requestBody(request));
+    }
+  }
+
+  @Test
+  void testLoadUsersSendsIncludeInvalidUsersFalse() throws Exception {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mockHttpClient(captor, 200, "{\"users\":null}");
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
+      AllUsersResponseDetails res = mgmtKeyUserService().loadUsers(Arrays.asList("u1"), false);
+      assertEquals(mapOf("userIds", Arrays.asList("u1"), "includeInvalidUsers", false),
+          requestBody(captor.getValue()));
+      assertNull(res.getUsers());
+      assertEquals(0, res.getTotal());
+    }
+  }
+
+  @Test
+  void testLoadUsersForEmptyUserIds() {
+    ServerCommonException thrown = assertThrows(ServerCommonException.class,
+        () -> userService.loadUsers(Collections.emptyList(), false));
+    assertEquals("The User IDs argument is invalid", thrown.getMessage());
+    thrown = assertThrows(ServerCommonException.class, () -> userService.loadUsers(null, false));
+    assertEquals("The User IDs argument is invalid", thrown.getMessage());
+  }
+
   @RetryingTest(value = 3, suspendForMs = 30000, onExceptions = RateLimitExceededException.class)
   void testFunctionalFullCycle() {
     String loginId = TestUtils.getRandomName("u-");
@@ -1798,6 +1846,19 @@ public class UserServiceImplTest {
       assertEquals("404", thrown.getCode());
       assertEquals("Logout session range not found", thrown.getMessage());
     }
+  }
+
+  private static final String MGMT_PROJECT_ID = "P123456789012345678901234567";
+  private static final String MGMT_KEY = "some-management-key";
+
+  private UserService mgmtKeyUserService() {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(MGMT_PROJECT_ID)
+        .managementKey(MGMT_KEY)
+        .sdkInfo(SdkInfo.builder().name("java").build())
+        .build();
+    return ManagementServiceBuilder.buildServices(client).getUserService();
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})
