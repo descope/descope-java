@@ -1971,6 +1971,8 @@ try {
             .appId("app-id") // required
             .userId("user-id") // required
             .scopes(Arrays.asList("read", "write")) // required, at least one scope
+            // .tenantId("tenant-id") // optional
+            // .externalIdentifier("key-1") // optional
             // .options(
             //     FetchOutboundAppTokenOptions.builder() // optional
             //         .withRefreshToken(false)
@@ -2003,6 +2005,13 @@ try {
     // Handle the error
 }
 
+// Delete all of a user's tokens for an outbound app
+try {
+    outboundAppsService.deleteOutboundAppUserTokens("app-id", "user-id"); // both required
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Create an outbound application
 try {
     OutboundAppCreateResponse res = outboundAppsService.createApplication(
@@ -2027,6 +2036,30 @@ try {
             .build()
     );
     OutboundApp app = res.getApp();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update an outbound application. Unset tokenEndpointAuthMethod, tokenEndpointAuthSigningAlg and useNonce keep
+// their stored value
+try {
+    OutboundApp app = outboundAppsService.updateOutboundApp(
+        OutboundApp.builder()
+            .id("app-id") // required
+            .name("My Outbound App") // required
+            // .description("optional-description")
+            // .clientSecret("client-secret")
+            // .tokenUrl("https://provider.com/token")
+            // .defaultScopes(Arrays.asList("read"))
+            .build()
+    );
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load an outbound application by ID
+try {
+    OutboundApp app = outboundAppsService.loadOutboundApp("app-id");
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -2127,6 +2160,7 @@ try {
     );
     scim = outboundAppsService.setSCIMEnabled("app-id", true);
     scim = outboundAppsService.loadSCIMConfiguration("app-id");
+    outboundAppsService.deleteSCIMConfiguration("app-id");
 } catch (DescopeException de) {
     // Handle the error
 }

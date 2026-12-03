@@ -271,12 +271,14 @@ public class Routes {
     public static final String MANAGEMENT_FETCH_OUTBOUND_APP_USER_TOKEN = "/v1/mgmt/outbound/app/user/token";
     public static final String MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKEN_BY_ID = "/v1/mgmt/outbound/token";
     public static final String MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKENS = "/v1/mgmt/outbound/tokens";
+    public static final String MANAGEMENT_DELETE_OUTBOUND_USER_TOKENS = "/v1/mgmt/outbound/user/tokens";
 
     // Outbound App CRUD
     public static final String MANAGEMENT_OUTBOUND_APP_CREATE_LINK = "/v1/mgmt/outbound/app/create";
     public static final String MANAGEMENT_OUTBOUND_APP_UPDATE_LINK = "/v1/mgmt/outbound/app/update";
     public static final String MANAGEMENT_OUTBOUND_APP_DELETE_LINK = "/v1/mgmt/outbound/app/delete";
     public static final String MANAGEMENT_OUTBOUND_APP_LOAD_LINK = "/v1/mgmt/outbound/app";
+    public static final String MANAGEMENT_OUTBOUND_APP_LOAD_BY_ID_LINK = "/v1/mgmt/outbound/app/";
     public static final String MANAGEMENT_OUTBOUND_APP_LOAD_ALL_LINK = "/v1/mgmt/outbound/apps";
   
     // Outbound App token fetch (latest + tenant)
@@ -310,6 +312,7 @@ public class Routes {
     public static final String MANAGEMENT_OUTBOUND_SCIM_UPDATE = "/v1/mgmt/outbound/scim/update";
     public static final String MANAGEMENT_OUTBOUND_SCIM_SET_ENABLED = "/v1/mgmt/outbound/scim/enabled/set";
     public static final String MANAGEMENT_OUTBOUND_SCIM_LOAD = "/v1/mgmt/outbound/scim/";
+    public static final String MANAGEMENT_OUTBOUND_SCIM_DELETE = "/v1/mgmt/outbound/scim/delete";
 
     // License
     public static final String MANAGEMENT_LICENSE_LINK = "/v1/mgmt/license";
