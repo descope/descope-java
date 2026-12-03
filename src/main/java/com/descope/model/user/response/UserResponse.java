@@ -41,6 +41,45 @@ public class UserResponse {
    * this is greater than now.
    */
   Long tempLockExpiration;
+  List<String> externalIds;
+  Boolean webauthn;
+  Boolean password;
+  Boolean SCIM;
+  Boolean push;
+  List<String> permissions;
+  Boolean OIDC;
+  Long consentExpiration;
+  String recoveryEmail;
+  Boolean verifiedRecoveryEmail;
+  String recoveryPhone;
+  Boolean verifiedRecoveryPhone;
+  Long modifiedTime;
+  /** Role IDs; order does not match roleNames. */
+  List<String> roleIds;
+  /** Whether the user has set up recovery codes. */
+  Boolean recoveryCodes;
+  Boolean dependent;
+  List<UserFamily> userFamilies;
+  /** Tenant whose SCIM connection provisioned the user, empty when none or ambiguous. */
+  String scimTenantId;
+  /** Tenant whose SAML SSO created or merged the user, empty when none or ambiguous. */
+  String samlTenantId;
+  /** Tenant whose OIDC SSO created or merged the user, empty when none or ambiguous. */
+  String oidcTenantId;
+  String consentTenantId;
+  /** Last authentication time in unix seconds, 0 when never. */
+  Long lastLoginTime;
+
+  public UserResponse(String userId, List<String> loginIds, String email, Boolean verifiedEmail, String phone,
+      Boolean verifiedPhone, String name, String givenName, String middleName, String familyName,
+      List<String> roleNames, List<AssociatedTenant> userTenants, String status, String picture, Boolean test,
+      Long createdTime, Map<String, Object> customAttributes, Boolean totp, Boolean saml,
+      Map<String, Boolean> oauth, List<String> ssoAppIds, String lockReason, Long tempLockExpiration) {
+    this(userId, loginIds, email, verifiedEmail, phone, verifiedPhone, name, givenName, middleName, familyName,
+        roleNames, userTenants, status, picture, test, createdTime, customAttributes, totp, saml, oauth, ssoAppIds,
+        lockReason, tempLockExpiration, null, null, null, null, null, null, null, null, null, null, null, null,
+        null, null, null, null, null, null, null, null, null, null);
+  }
 
   // API sends these keys; Lombok won't copy JsonAlias to setters
   @JsonAlias({"TOTP"})
@@ -56,5 +95,15 @@ public class UserResponse {
   @JsonAlias({"OAuth"})
   public void setOAuth(Map<String, Boolean> oauth) {
     this.oAuth = oauth;
+  }
+
+  @JsonAlias({"SCIM"})
+  public void setSCIM(Boolean scim) {
+    this.SCIM = scim;
+  }
+
+  @JsonAlias({"OIDC"})
+  public void setOIDC(Boolean oidc) {
+    this.OIDC = oidc;
   }
 }
