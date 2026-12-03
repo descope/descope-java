@@ -20,6 +20,9 @@ public class LoginOptions {
   private String jwt;
   private String locale;
   private String templateId;
+  private String ssoAppId;
+  // Base64 of the PKCE challenge
+  private String pkceChallenge;
 
   public LoginOptions(boolean stepup, boolean mfa, Map<String, Object> customClaims,
                       Map<String, String> templateOptions) {
@@ -39,6 +42,13 @@ public class LoginOptions {
     this.revokeOtherSessions = revokeOtherSessions;
     this.revokeOtherSessionsTypes = revokeOtherSessionsTypes;
     this.jwt = jwt;
+  }
+
+  public LoginOptions(boolean stepup, boolean mfa, Map<String, Object> customClaims,
+                      Map<String, String> templateOptions, boolean revokeOtherSessions,
+                      String[] revokeOtherSessionsTypes, String jwt, String locale, String templateId) {
+    this(stepup, mfa, customClaims, templateOptions, revokeOtherSessions, revokeOtherSessionsTypes, jwt, locale,
+        templateId, null, null);
   }
 
   public boolean isJWTRequired() {

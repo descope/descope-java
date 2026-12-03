@@ -372,12 +372,15 @@ User user = User.builder()
     .name("Desmond Copeland")
     .phone("212-555-1234")
     .email(loginId)
+    .recoveryEmail("desmond.recovery@descope.com")
     .build();
 
 TOTPService ts = descopeClient.getAuthenticationServices().getTOTPService();
 
 try {
     TOTPResponse resp = ts.signUp(loginId, user);
+    // Or sign up into a specific SSO application
+    // TOTPResponse resp = ts.signUp(loginId, user, "my-sso-app-id");
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -397,7 +400,9 @@ the app produces.
 // The optional `w http.ResponseWriter` adds the session and refresh cookies to the response automatically.
 // Otherwise they're available via authInfo
 try {
+    LoginOptions loginOptions = LoginOptions.builder().ssoAppId("my-sso-app-id").build();
     AuthenticationInfo info = ts.signInCode(loginId, code, loginOptions);
+    UserResponse u = info.getUser(); // e.g. u.getRecoveryEmail(), u.getLastLoginTime()
 } catch (DescopeException de) {
     // Handle the error
 }
