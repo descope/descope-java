@@ -315,6 +315,16 @@ public class Routes {
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
     public static final String MANAGEMENT_DESCOPER_LIST_LINK = "/v1/mgmt/descoper/list";
 
+    // Auth access policy; tenant routes end with the tenant ID
+    public static final String MANAGEMENT_AUTH_ACCESS_RULE_LINK = "/v1/mgmt/authaccess/rule";
+    public static final String MANAGEMENT_AUTH_ACCESS_TENANT_RULE_LINK = "/v1/mgmt/authaccess/rule/tenant/";
+    public static final String MANAGEMENT_AUTH_ACCESS_RULES_LINK = "/v1/mgmt/authaccess/rule/all";
+    public static final String MANAGEMENT_AUTH_ACCESS_TENANT_RULES_LINK = "/v1/mgmt/authaccess/rule/all/tenant/";
+    public static final String MANAGEMENT_AUTH_ACCESS_REORDER_LINK = "/v1/mgmt/authaccess/rule/reorder";
+    public static final String MANAGEMENT_AUTH_ACCESS_TENANT_REORDER_LINK = "/v1/mgmt/authaccess/rule/reorder/tenant/";
+    public static final String MANAGEMENT_AUTH_ACCESS_SETTINGS_LINK = "/v1/mgmt/authaccess/settings";
+    public static final String MANAGEMENT_AUTH_ACCESS_TENANT_SETTINGS_LINK = "/v1/mgmt/authaccess/settings/tenant/";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 
