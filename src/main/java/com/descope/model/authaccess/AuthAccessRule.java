@@ -19,12 +19,12 @@ public class AuthAccessRule {
   private Boolean enabled;
   // Required on create; evaluation is first-match
   private AuthAccessRuleEffect effect;
-  private Integer createdTime;
-  private Integer modifiedTime;
+  private Long createdTime;
+  private Long modifiedTime;
   // 1-based, set through reorder and settings
   private Integer evaluationOrder;
   // Epoch seconds; 0 means never
-  private Integer expireTime;
+  private Long expireTime;
   // All must match; null keeps the current conditions, empty items clear them
   private AuthAccessConditionList conditionsList;
 }

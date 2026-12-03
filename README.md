@@ -2227,7 +2227,7 @@ try {
         .description("Block sign-ins from these countries")
         .enabled(true)
         .effect(AuthAccessRuleEffect.BLOCK)
-        .expireTime(0) // epoch seconds, 0 means never
+        .expireTime(0L) // epoch seconds, 0 means never
         .conditionsList(AuthAccessConditionList.builder()
             .items(Arrays.asList(AuthAccessCondition.builder()
                 .key("request.country")

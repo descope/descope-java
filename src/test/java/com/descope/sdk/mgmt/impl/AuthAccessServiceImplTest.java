@@ -105,10 +105,10 @@ class AuthAccessServiceImplTest {
     assertEquals("d", r.getDescription());
     assertEquals(true, r.getEnabled());
     assertEquals(AuthAccessRuleEffect.BLOCK, r.getEffect());
-    assertEquals(10, r.getCreatedTime());
-    assertEquals(11, r.getModifiedTime());
+    assertEquals(10L, r.getCreatedTime());
+    assertEquals(11L, r.getModifiedTime());
     assertEquals(2, r.getEvaluationOrder());
-    assertEquals(12, r.getExpireTime());
+    assertEquals(12L, r.getExpireTime());
     AuthAccessCondition c = r.getConditionsList().getItems().get(0);
     assertEquals("request.country", c.getKey());
     assertEquals("in", c.getOperator());
@@ -126,7 +126,7 @@ class AuthAccessServiceImplTest {
         .description("d")
         .enabled(true)
         .effect(AuthAccessRuleEffect.BLOCK)
-        .expireTime(12)
+        .expireTime(12L)
         .conditionsList(AuthAccessConditionList.builder().items(Collections.singletonList(
             AuthAccessCondition.builder().key("request.country").operator("in").values(Arrays.asList("US", "CA"))
                 .build())).build())
