@@ -2,7 +2,10 @@ package com.descope.model.mgmt;
 
 import com.descope.sdk.mgmt.AccessKeyService;
 import com.descope.sdk.mgmt.AuditService;
+import com.descope.sdk.mgmt.AuthAccessService;
 import com.descope.sdk.mgmt.AuthzService;
+import com.descope.sdk.mgmt.DescoperService;
+import com.descope.sdk.mgmt.EngineService;
 import com.descope.sdk.mgmt.FGAService;
 import com.descope.sdk.mgmt.FlowService;
 import com.descope.sdk.mgmt.GroupService;
@@ -12,6 +15,7 @@ import com.descope.sdk.mgmt.OutboundAppsByTokenService;
 import com.descope.sdk.mgmt.OutboundAppsService;
 import com.descope.sdk.mgmt.PasswordSettingsService;
 import com.descope.sdk.mgmt.PermissionService;
+import com.descope.sdk.mgmt.ProjectSecretService;
 import com.descope.sdk.mgmt.ProjectService;
 import com.descope.sdk.mgmt.RolesService;
 import com.descope.sdk.mgmt.SsoApplicationService;
@@ -44,4 +48,8 @@ public class ManagementServices {
   OutboundAppsByTokenService outboundAppsByTokenService;
   InboundAppsService inboundAppsService;
   UserCustomAttributesService userCustomAttributesService;
+  DescoperService descoperService;
+  AuthAccessService authAccessService;
+  ProjectSecretService projectSecretService;
+  EngineService engineService;
 }
