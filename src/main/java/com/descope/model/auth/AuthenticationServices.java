@@ -1,6 +1,7 @@
 package com.descope.model.auth;
 
 import com.descope.sdk.auth.AuthenticationService;
+import com.descope.sdk.auth.EmailVerificationService;
 import com.descope.sdk.auth.EnchantedLinkService;
 import com.descope.sdk.auth.MagicLinkService;
 import com.descope.sdk.auth.NOTPService;
@@ -28,4 +29,5 @@ public class AuthenticationServices {
   EnchantedLinkService enchantedLinkService;
   WebAuthnService webAuthnService;
   NOTPService notpService;
+  EmailVerificationService emailVerificationService;
 }
