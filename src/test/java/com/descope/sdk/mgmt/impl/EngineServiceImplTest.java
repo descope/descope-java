@@ -43,7 +43,7 @@ class EngineServiceImplTest {
   private static final String BASE_URI = "https://api.descope.com";
 
   private final Engine mockEngine =
-      Engine.builder().id("eid").name("ename").secret("esecret").createdTime(1700000000L).build();
+      Engine.builder().id("eid").name("ename").secret("esecret").createdTime(1700000000).build();
   private EngineService engineService;
   private ApiProxy apiProxy;
   private final AtomicReference<String> authHeader = new AtomicReference<>();
@@ -74,7 +74,7 @@ class EngineServiceImplTest {
     assertEquals("eid", engine.getId());
     assertEquals("ename", engine.getName());
     assertEquals("esecret", engine.getSecret());
-    assertEquals(1700000000L, engine.getCreatedTime());
+    assertEquals(1700000000, engine.getCreatedTime());
   }
 
   @Test
@@ -166,8 +166,8 @@ class EngineServiceImplTest {
 
   @Test
   void testLoadAllEngines() {
-    Engine e1 = Engine.builder().id("eng1").name("first").secret("").createdTime(1700000000L).build();
-    Engine e2 = Engine.builder().id("eng2").name("second").createdTime(1700000001L).build();
+    Engine e1 = Engine.builder().id("eng1").name("first").secret("").createdTime(1700000000).build();
+    Engine e2 = Engine.builder().id("eng2").name("second").createdTime(1700000001).build();
     doReturn(new LoadAllEnginesResponse(Arrays.asList(e1, e2))).when(apiProxy).get(any(), any());
     List<Engine> engines;
     try (MockedStatic<ApiProxyBuilder> mocked = mockProxy()) {
@@ -179,10 +179,10 @@ class EngineServiceImplTest {
     assertEquals("eng1", engines.get(0).getId());
     assertEquals("first", engines.get(0).getName());
     assertEquals("", engines.get(0).getSecret());
-    assertEquals(1700000000L, engines.get(0).getCreatedTime());
+    assertEquals(1700000000, engines.get(0).getCreatedTime());
     assertEquals("eng2", engines.get(1).getId());
     assertEquals("second", engines.get(1).getName());
-    assertEquals(1700000001L, engines.get(1).getCreatedTime());
+    assertEquals(1700000001, engines.get(1).getCreatedTime());
   }
 
   @Test
@@ -211,7 +211,7 @@ class EngineServiceImplTest {
     assertEquals(2, res.getEngines().size());
     assertEquals("eng1", res.getEngines().get(0).getId());
     assertEquals("first", res.getEngines().get(0).getName());
-    assertEquals(1700000000L, res.getEngines().get(0).getCreatedTime());
+    assertEquals(1700000000, res.getEngines().get(0).getCreatedTime());
     assertEquals("eng2", res.getEngines().get(1).getId());
   }
 }

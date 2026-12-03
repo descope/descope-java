@@ -15,5 +15,5 @@ public class Engine {
   // Only set by create, empty when loaded; rotateEngineSecret returns the new secret directly
   private String secret;
   // Epoch seconds
-  private Long createdTime;
+  private Integer createdTime;
 }
