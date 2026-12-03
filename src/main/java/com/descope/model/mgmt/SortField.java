@@ -7,9 +7,10 @@ import lombok.NoArgsConstructor;
 
 @Data
 @Builder
-@NoArgsConstructor
 @AllArgsConstructor
+@NoArgsConstructor
 public class SortField {
+  /** Required. */
   private String field;
-  private Boolean desc;
+  private boolean desc;
 }
