@@ -2,7 +2,9 @@ package com.descope.model.user.request;
 
 import static com.descope.utils.CollectionUtils.addIfNotNull;
 
+import com.descope.enums.UserStatusValue;
 import com.descope.model.auth.AssociatedTenant;
+import com.descope.model.user.AssociatedFamily;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -31,6 +33,36 @@ public class UserRequest {
   Boolean test;
   List<String> additionalIdentifiers;
   List<String> ssoAppIds;
+  UserStatusValue status;
+  String recoveryEmail;
+  String recoveryPhone;
+  Boolean verifiedRecoveryEmail;
+  Boolean verifiedRecoveryPhone;
+  List<AssociatedFamily> familyAssociations;
+  /** When true, setting custom attributes the project does not declare fails the request. */
+  Boolean strict;
+
+  // Keeps the constructor callers used before the recovery, status, family and strict fields
+  public UserRequest(String email, Boolean verifiedEmail, String phone, Boolean verifiedPhone, String displayName,
+      String givenName, String middleName, String familyName, List<String> roleNames,
+      List<AssociatedTenant> userTenants, Map<String, Object> customAttributes, String picture, Boolean test,
+      List<String> additionalIdentifiers, List<String> ssoAppIds) {
+    this.email = email;
+    this.verifiedEmail = verifiedEmail;
+    this.phone = phone;
+    this.verifiedPhone = verifiedPhone;
+    this.displayName = displayName;
+    this.givenName = givenName;
+    this.middleName = middleName;
+    this.familyName = familyName;
+    this.roleNames = roleNames;
+    this.userTenants = userTenants;
+    this.customAttributes = customAttributes;
+    this.picture = picture;
+    this.test = test;
+    this.additionalIdentifiers = additionalIdentifiers;
+    this.ssoAppIds = ssoAppIds;
+  }
 
   public Map<String, Object> toMap() {
     Map<String, Object> m = new HashMap<>();
@@ -49,6 +81,13 @@ public class UserRequest {
     addIfNotNull(m, "test", test);
     addIfNotNull(m, "additionalIdentifiers", additionalIdentifiers);
     addIfNotNull(m, "ssoAppIDs", ssoAppIds);
+    addIfNotNull(m, "status", status);
+    addIfNotNull(m, "recoveryEmail", recoveryEmail);
+    addIfNotNull(m, "recoveryPhone", recoveryPhone);
+    addIfNotNull(m, "verifiedRecoveryEmail", verifiedRecoveryEmail);
+    addIfNotNull(m, "verifiedRecoveryPhone", verifiedRecoveryPhone);
+    addIfNotNull(m, "familyAssociations", familyAssociations);
+    addIfNotNull(m, "strict", strict);
     return m;
   }
 }

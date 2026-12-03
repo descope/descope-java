@@ -4,11 +4,13 @@ import com.descope.model.auth.AssociatedTenant;
 import com.fasterxml.jackson.annotation.JsonAlias;
 import java.util.List;
 import java.util.Map;
+import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
 @Data
 @NoArgsConstructor
+@AllArgsConstructor
 @SuppressWarnings("checkstyle:MemberName")
 public class UserResponse {
   String userId;

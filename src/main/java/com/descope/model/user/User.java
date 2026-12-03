@@ -23,7 +23,13 @@ public class User {
     this(name, email, phone, null, null, null);
   }
 
+  // Keeps the constructor callers used before recoveryEmail and recoveryPhone
   public User(String name, String email, String phone, String givenName, String middleName, String familyName) {
-    this(name, email, phone, givenName, middleName, familyName, null, null);
+    this.name = name;
+    this.email = email;
+    this.phone = phone;
+    this.givenName = givenName;
+    this.middleName = middleName;
+    this.familyName = familyName;
   }
 }

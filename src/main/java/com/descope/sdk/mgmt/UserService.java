@@ -4,21 +4,27 @@ import com.descope.enums.DeliveryMethod;
 import com.descope.exception.DescopeException;
 import com.descope.model.auth.InviteOptions;
 import com.descope.model.magiclink.LoginOptions;
+import com.descope.model.user.AssociatedFamily;
 import com.descope.model.user.User;
+import com.descope.model.user.request.BatchPatchUserRequest;
+import com.descope.model.user.request.BatchUserPasswordHashed;
 import com.descope.model.user.request.BatchUserRequest;
 import com.descope.model.user.request.PatchUserRequest;
 import com.descope.model.user.request.UserRequest;
 import com.descope.model.user.request.UserSearchRequest;
 import com.descope.model.user.response.AllUsersResponseDetails;
 import com.descope.model.user.response.EnchantedLinkTestUserResponse;
+import com.descope.model.user.response.ImportUsersResponse;
 import com.descope.model.user.response.LogoutSessionRange;
 import com.descope.model.user.response.MagicLinkTestUserResponse;
 import com.descope.model.user.response.OTPTestUserResponse;
 import com.descope.model.user.response.ProviderTokenResponse;
+import com.descope.model.user.response.TrustedDevice;
 import com.descope.model.user.response.UserHistoryResponse;
 import com.descope.model.user.response.UserPasskey;
 import com.descope.model.user.response.UserResponseDetails;
 import com.descope.model.user.response.UsersBatchResponse;
+import com.descope.model.user.response.UsersPatchBatchResponse;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -40,6 +46,21 @@ public interface UserService {
   UserResponseDetails create(String loginId, UserRequest request) throws DescopeException;
 
   /**
+   * Create a new user with a password. Functions exactly the same as the Create function, and also
+   * sets the user's password, given either in clear text or as a hash imported from another system.
+   *
+   * @param loginId The loginID is required and will determine what the user will use to sign in.
+   * @param request request is optional, and if provided, all attributes within it are optional.
+   * @param password Optional (nullable) clear text password.
+   * @param hashedPassword Optional (nullable) hashed password.
+   * @return {@link UserResponseDetails UserResponseDetails}
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  UserResponseDetails create(String loginId, UserRequest request, String password,
+      BatchUserPasswordHashed hashedPassword) throws DescopeException;
+
+  /**
    * Create users in batch.
    *
    * @param users the {@link List} of users
@@ -47,6 +68,16 @@ public interface UserService {
    * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
    */
   UsersBatchResponse createBatch(List<BatchUserRequest> users) throws DescopeException;
+
+  /**
+   * Create users in batch.
+   *
+   * @param users the {@link List} of users
+   * @param strict Optional (nullable), when true setting custom attributes the project does not declare fails
+   * @return {@link UsersBatchResponse} with successfully created users and failed users
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  UsersBatchResponse createBatch(List<BatchUserRequest> users, Boolean strict) throws DescopeException;
 
   /**
    * Create a new test user. You can later generate OTP, Magic link and enchanted link to use in the
@@ -108,6 +139,23 @@ public interface UserService {
   UserResponseDetails update(String loginIdOrUserId, UserRequest request) throws DescopeException;
 
   /**
+   * Update an existing user, and set or remove the user's session classification.
+   *
+   * <p>IMPORTANT: All parameters will override whatever values are currently set in the existing
+   * user. Use carefully.
+   *
+   * @param loginIdOrUserId The loginID or userID is required.
+   * @param request request is optional, and if provided, all attributes within it are optional.
+   * @param sessionClassification Optional (nullable) session classification name. Null keeps the
+   *     current one, an empty string removes it.
+   * @return {@link UserResponseDetails UserResponseDetails}
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  UserResponseDetails update(String loginIdOrUserId, UserRequest request, String sessionClassification)
+      throws DescopeException;
+
+  /**
    * Patches an existing user.
    * 
    * <p>Only the fields that are set in the request will be updated.
@@ -118,6 +166,40 @@ public interface UserService {
    * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
    */
   UserResponseDetails patch(String loginIdOrUserId, PatchUserRequest request) throws DescopeException;
+
+  /**
+   * Patches existing users in batch. Only the fields that are set on each user will be updated.
+   * Set {@code userTenantsList} rather than {@code userTenants} to change a user's tenants.
+   *
+   * @param users The users to patch, each with its login ID or user ID.
+   * @return {@link UsersPatchBatchResponse} with the patched users and failed users
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  UsersPatchBatchResponse patchBatch(List<BatchPatchUserRequest> users) throws DescopeException;
+
+  /**
+   * Patches existing users in batch. Only the fields that are set on each user will be updated.
+   * Set {@code userTenantsList} rather than {@code userTenants} to change a user's tenants.
+   *
+   * @param users The users to patch, each with its login ID or user ID.
+   * @param strict Optional (nullable), when true setting custom attributes the project does not declare fails
+   * @return {@link UsersPatchBatchResponse} with the patched users and failed users
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  UsersPatchBatchResponse patchBatch(List<BatchPatchUserRequest> users, Boolean strict) throws DescopeException;
+
+  /**
+   * Import users, with their hashed passwords, from another system.
+   *
+   * @param source The source the users are exported from, is required.
+   * @param users Optional (nullable) users export file contents.
+   * @param hashes Optional (nullable) password hashes export file contents.
+   * @param dryrun When true, validates the import without saving any user.
+   * @return {@link ImportUsersResponse} with the imported users and failures
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  ImportUsersResponse importUsers(String source, byte[] users, byte[] hashes, boolean dryrun)
+      throws DescopeException;
 
   /**
    * Logout user from all devices.
@@ -140,6 +222,38 @@ public interface UserService {
    *                          
    */
   void logoutUserByUserId(String userId, String... sessionTypes) throws DescopeException;
+
+  /**
+   * Logout users from all devices.
+   *
+   * @param loginIdsOrUserIds The login IDs or user IDs of the users, at least one is required.
+   * @param sessionTypes Optional list of session types that should be expired, null or empty for all sessions
+   * @return The identifiers that matched no user, and were therefore not logged out
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  List<String> logoutUsers(List<String> loginIdsOrUserIds, List<String> sessionTypes) throws DescopeException;
+
+  /**
+   * Logout a user from a single session. The user's other sessions keep working.
+   *
+   * @param loginId The loginID is required.
+   * @param sessionId The session ID is required: the fti claim of the session's session JWT or refresh JWT,
+   *     or the refresh JWT's jti when it has no fti.
+   * @return true when the session was already logged out before this call
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  Boolean logoutUserSession(String loginId, String sessionId) throws DescopeException;
+
+  /**
+   * Logout a user from a single session by user ID. The user's other sessions keep working.
+   *
+   * @param userId The userID is required.
+   * @param sessionId The session ID is required: the fti claim of the session's session JWT or refresh JWT,
+   *     or the refresh JWT's jti when it has no fti.
+   * @return true when the session was already logged out before this call
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  Boolean logoutUserSessionByUserId(String userId, String sessionId) throws DescopeException;
 
   /**
    * Logs out sessions created in the given time range (optionally only the given session types).
@@ -371,6 +485,21 @@ public interface UserService {
       throws DescopeException;
 
   /**
+   * Update an existing user's custom attribute.
+   *
+   * @param loginId The loginID is required.
+   * @param key key should be a custom attribute that was already declared in the Descope console
+   *     app.
+   * @param value value should match the type of the declared attribute
+   * @param strict Optional (nullable), when true an undeclared key fails the request
+   * @return {@link UserResponseDetails UserResponseDetails}
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  UserResponseDetails updateCustomAttributes(String loginId, String key, Object value, Boolean strict)
+      throws DescopeException;
+
+  /**
    * Update the email address for an existing user.
    *
    * @param loginId The loginID is required.
@@ -572,6 +701,22 @@ public interface UserService {
   ProviderTokenResponse getProviderToken(String loginId, String provider)
       throws DescopeException;
 
+  /**
+   * Get the provider token for the given login ID.
+   * Only users that sign-in using social providers will have token.
+   * Note: The 'Manage tokens from provider' setting must be enabled.
+   *
+   * @param loginId The loginId we are retrieving token for and is required
+   * @param provider The provider for whom we retrieve the token from the list of providers under AppConstants or custom
+   * @param withRefreshToken Optional (nullable), when true the response also carries the refresh token
+   * @param forceRefresh Optional (nullable), when true the token is refreshed with the provider first
+   * @return The token details
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  ProviderTokenResponse getProviderToken(String loginId, String provider, Boolean withRefreshToken,
+      Boolean forceRefresh) throws DescopeException;
+
 
   /**
    * Generate OTP for the given login ID of a test user. This is useful when running tests and don't
@@ -724,6 +869,58 @@ public interface UserService {
    *     thrown.
    */
   List<UserPasskey> listPasskeys(String loginId) throws DescopeException;
+
+  /**
+   * Remove all recovery codes of the user with the given login ID or user ID.
+   *
+   * @param loginIdOrUserId The loginID or userID is required.
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  void removeRecoveryCodes(String loginIdOrUserId) throws DescopeException;
+
+  /**
+   * List the trusted devices of the given users.
+   *
+   * @param loginIdsOrUserIds The login IDs or user IDs of the users.
+   * @return {{@link List} of {@link TrustedDevice}} of the users' trusted devices.
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  List<TrustedDevice> listTrustedDevices(List<String> loginIdsOrUserIds) throws DescopeException;
+
+  /**
+   * Remove trusted devices of the user with the given login ID or user ID.
+   *
+   * @param loginIdOrUserId The loginID or userID is required.
+   * @param deviceIds The IDs of the trusted devices to remove.
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  void removeTrustedDevices(String loginIdOrUserId, List<String> deviceIds) throws DescopeException;
+
+  /**
+   * Add family memberships to the user with the given login ID or user ID.
+   *
+   * @param loginIdOrUserId The loginID or userID is required.
+   * @param families The families to add, each with its roles and family scoped attributes, at least one
+   *     is required.
+   * @return The updated {@link UserResponseDetails}.
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  UserResponseDetails addFamilies(String loginIdOrUserId, List<AssociatedFamily> families) throws DescopeException;
+
+  /**
+   * Remove family memberships from the user with the given login ID or user ID.
+   *
+   * @param loginIdOrUserId The loginID or userID is required.
+   * @param familyIds The IDs of the families to remove, at least one is required.
+   * @return The updated {@link UserResponseDetails}.
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  UserResponseDetails removeFamilies(String loginIdOrUserId, List<String> familyIds) throws DescopeException;
 
   /**
    * Update the recovery email for the user with the given login ID.
