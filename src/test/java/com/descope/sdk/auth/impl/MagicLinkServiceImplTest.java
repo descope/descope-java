@@ -22,6 +22,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 
@@ -86,6 +87,25 @@ class MagicLinkServiceImplTest {
     this.magicLinkService =
         AuthenticationServiceBuilder.buildServices(client).getMagicLinkService();
     this.userService = ManagementServiceBuilder.buildServices(client).getUserService();
+  }
+
+  @Test
+  void testIMDeliveryMethodIsRejected() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      User user = User.builder().phone(MOCK_PHONE).build();
+      assertEquals("The DeliveryMethod argument is invalid", assertThrows(ServerCommonException.class,
+          () -> magicLinkService.signIn(DeliveryMethod.IM, MOCK_PHONE, MOCK_URL, null, null)).getMessage());
+      assertEquals("The DeliveryMethod argument is invalid", assertThrows(ServerCommonException.class,
+          () -> magicLinkService.signUp(DeliveryMethod.IM, MOCK_PHONE, MOCK_URL, user)).getMessage());
+      assertEquals("The DeliveryMethod argument is invalid", assertThrows(ServerCommonException.class,
+          () -> magicLinkService.signUpOrIn(DeliveryMethod.IM, MOCK_PHONE, MOCK_URL)).getMessage());
+      assertEquals("The Method argument is invalid", assertThrows(ServerCommonException.class,
+          () -> magicLinkService.updateUserPhone(DeliveryMethod.IM, MOCK_PHONE, MOCK_PHONE, MOCK_URL,
+              MOCK_REFRESH_TOKEN, null)).getMessage());
+    }
+    verify(apiProxy, never()).post(any(), any(), any());
   }
 
   @Test

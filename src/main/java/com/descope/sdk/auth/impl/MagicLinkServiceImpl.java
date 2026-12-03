@@ -64,6 +64,7 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("Login ID");
     }
+    verifyNotIM(deliveryMethod);
 
     ApiProxy apiProxy;
     Class<? extends Masked> maskedClass = getMaskedValue(deliveryMethod);
@@ -99,6 +100,7 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
       user = new User();
     }
 
+    verifyNotIM(deliveryMethod);
     verifyDeliveryMethod(deliveryMethod, loginId, user);
     Class<? extends Masked> maskedClass = getMaskedValue(deliveryMethod);
     URI magicLinkSignUpURL = composeMagicLinkSignUpURI(deliveryMethod);
@@ -140,6 +142,7 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("Login ID");
     }
+    verifyNotIM(deliveryMethod);
 
     Class<? extends Masked> maskedClass = getMaskedValue(deliveryMethod);
     URI magicLinkSignUpOrInURL = composeMagicLinkSignUpOrInURI(deliveryMethod);
@@ -259,6 +262,13 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
       signInRequest.setUseRecovery(signInOptions.getUseRecovery());
     }
     return signInRequest;
+  }
+
+  // Magic links have no IM route
+  private static void verifyNotIM(DeliveryMethod deliveryMethod) {
+    if (deliveryMethod == DeliveryMethod.IM) {
+      throw ServerCommonException.invalidArgument("DeliveryMethod");
+    }
   }
 
   private URI composeMagicLinkSignInURI(DeliveryMethod deliveryMethod) {
