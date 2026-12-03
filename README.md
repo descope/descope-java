@@ -1662,6 +1662,17 @@ try {
 AuthzService authz = descopeClient.getManagementServices().getAuthzService();
 List<String> targets = authz.whoCanAccess("doc1", "viewer", "document", context);
 List<Relation> relationsForTarget = authz.whatCanTargetAccess("user123", context);
+// relation.getTargetNamespace() is the namespace (type) of each returned relation's target
+// Only return targets of the given type (namespace); null returns all targets
+List<String> userTargets = authz.whoCanAccess("doc1", "viewer", "document", "user", context);
+List<Relation> viewableDocs = authz.whatCanTargetAccessWithRelation("user123", "viewer", "document", context);
+
+// Delete all relations in which the given resources are the resource
+try {
+    authz.deleteResourceRelationsForResources(Arrays.asList("doc1", "doc2"));
+} catch (DescopeException de) {
+    // Handle the error
+}
 
 // Delete relations
 try {
