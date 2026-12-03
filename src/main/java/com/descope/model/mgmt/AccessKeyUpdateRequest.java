@@ -16,4 +16,7 @@ public class AccessKeyUpdateRequest {
   private List<Map<String, Object>> keyTenants;
   private Map<String, Object> customClaims;
   private List<String> permittedIps;
+  private Map<String, Object> customAttributes;
+  /** Replaces the key's tenants; an empty list clears them. Can't be combined with non-empty roleNames. */
+  private AssociatedTenantList keyTenantsList;
 }

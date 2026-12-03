@@ -982,9 +982,52 @@ try {
     // Handle the error
 }
 
+// Search access keys with more filters and a sort order
+try {
+    AccessKeyResponseList resp = aks.search(AccessKeySearchRequest.builder()
+            .tenantIds(Arrays.asList("tenant-ID1"))
+            .text("access-key")
+            .boundUserId("bound-user-id")
+            .creatingUser("creating-user-id")
+            .customAttributes(mapOf("attr1", "value1"))
+            .sort(Arrays.asList(SortField.builder().field("createdTime").desc(true).build()))
+            .build());
+    for (AccessKeyResponseDetails key : resp.getKeys()) {
+        // Each key also carries getBoundUserId(), getCustomClaims() and getCustomAttributes()
+    }
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create an access key with custom attributes
+try {
+    AccessKeyResponse resp = aks.create(AccessKeyRequest.builder()
+            .name("access-key-1")
+            .customAttributes(mapOf("attr1", "value1"))
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 // Update will override all fields as is. Use carefully.
 try {
     AccessKeyResponse resp = aks.update("access-key-1", "updated-name");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Replace the key's tenants and custom attributes. An empty tenant list clears the tenants;
+// keyTenantsList can't be combined with non-empty roleNames.
+try {
+    AccessKeyResponse resp = aks.update(AccessKeyUpdateRequest.builder()
+            .id("access-key-1")
+            .name("updated-name")
+            .customAttributes(mapOf("attr1", "value1"))
+            .keyTenantsList(AssociatedTenantList.builder()
+                .items(MgmtUtils.createAssociatedTenantList(Arrays.asList(
+                    AssociatedTenant.builder().tenantId("tenant-ID1").roleNames(Arrays.asList("Role names")).build())))
+                .build())
+            .build());
 } catch (DescopeException de) {
     // Handle the error
 }
