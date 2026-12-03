@@ -901,7 +901,7 @@ public class UserServiceImplTest {
     ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
     CloseableHttpClient httpClient = mockHttpClient(captor, 200, "{\"loginId\":\"someLoginId\",\"code\":\"123456\"}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       OTPTestUserResponse response = testUserService().generateOtpForTestUser("someLoginId", DeliveryMethod.EMAIL,
           testUserLoginOptions());
       assertEquals("someLoginId", response.getLoginId());
@@ -924,7 +924,7 @@ public class UserServiceImplTest {
     ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
     CloseableHttpClient httpClient = mockHttpClient(captor, 200, "{\"loginId\":\"someLoginId\",\"code\":\"123456\"}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       testUserService().generateOtpForTestUser("someLoginId", DeliveryMethod.EMAIL, null);
       Map<?, ?> body = requestBody(captor.getValue());
       assertEquals(2, body.size());
@@ -945,7 +945,7 @@ public class UserServiceImplTest {
     ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
     CloseableHttpClient httpClient = mockHttpClient(captor, 200, "{\"loginId\":\"someLoginId\",\"link\":\"link\"}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       MagicLinkTestUserResponse response = testUserService().generateMagicLinkForTestUser("someLoginId", mockUrl,
           DeliveryMethod.EMAIL, testUserLoginOptions());
       assertEquals("someLoginId", response.getLoginId());
@@ -979,7 +979,7 @@ public class UserServiceImplTest {
     CloseableHttpClient httpClient = mockHttpClient(captor, 200,
         "{\"loginId\":\"someLoginId\",\"link\":\"link\",\"pendingRef\":\"pref\"}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       EnchantedLinkTestUserResponse response = testUserService().generateEnchantedLinkForTestUser("someLoginId",
           mockUrl, testUserLoginOptions());
       assertEquals("someLoginId", response.getLoginId());
