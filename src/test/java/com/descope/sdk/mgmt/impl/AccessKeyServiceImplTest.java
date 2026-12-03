@@ -28,7 +28,6 @@ import com.descope.model.mgmt.AccessKeyResponseDetails;
 import com.descope.model.mgmt.AccessKeyResponseList;
 import com.descope.model.mgmt.AccessKeySearchRequest;
 import com.descope.model.mgmt.AccessKeyUpdateRequest;
-import com.descope.model.mgmt.AssociatedTenantList;
 import com.descope.model.mgmt.SortField;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
@@ -345,7 +344,7 @@ class AccessKeyServiceImplTest {
             .id("k1")
             .name("n")
             .customAttributes(mapOf("a1", "v1"))
-            .keyTenantsList(AssociatedTenantList.builder().items(tenants).build())
+            .keyTenants(tenants)
             .build())));
     assertEquals("POST", request.getMethod());
     assertTrue(request.getRequestUri().endsWith("/v1/mgmt/accesskey/update"));
@@ -359,7 +358,7 @@ class AccessKeyServiceImplTest {
         () -> res.set(service.update(AccessKeyUpdateRequest.builder()
             .id("k1")
             .name("n")
-            .keyTenantsList(new AssociatedTenantList(Collections.emptyList()))
+            .keyTenants(Collections.emptyList())
             .build())));
     assertEquals(mapOf("id", "k1", "name", "n", "keyTenantsList", mapOf("items", Collections.emptyList())),
         requestBody(request));
@@ -389,8 +388,7 @@ class AccessKeyServiceImplTest {
             .id("k1")
             .name("n")
             .roleNames(mockRoles)
-            .keyTenantsList(AssociatedTenantList.builder()
-                .items(MgmtUtils.createAssociatedTenantList(mockKeyTenants)).build())
+            .keyTenants(MgmtUtils.createAssociatedTenantList(mockKeyTenants))
             .build()));
     assertEquals("The req.KeyTenantsList argument is invalid", thrown.getMessage());
   }

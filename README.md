@@ -1017,16 +1017,14 @@ try {
 }
 
 // Replace the key's tenants and custom attributes. An empty tenant list clears the tenants;
-// keyTenantsList can't be combined with non-empty roleNames.
+// keyTenants can't be combined with non-empty roleNames.
 try {
     AccessKeyResponse resp = aks.update(AccessKeyUpdateRequest.builder()
             .id("access-key-1")
             .name("updated-name")
             .customAttributes(mapOf("attr1", "value1"))
-            .keyTenantsList(AssociatedTenantList.builder()
-                .items(MgmtUtils.createAssociatedTenantList(Arrays.asList(
-                    AssociatedTenant.builder().tenantId("tenant-ID1").roleNames(Arrays.asList("Role names")).build())))
-                .build())
+            .keyTenants(MgmtUtils.createAssociatedTenantList(Arrays.asList(
+                AssociatedTenant.builder().tenantId("tenant-ID1").roleNames(Arrays.asList("Role names")).build())))
             .build());
 } catch (DescopeException de) {
     // Handle the error

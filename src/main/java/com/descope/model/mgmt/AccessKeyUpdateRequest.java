@@ -3,8 +3,10 @@ package com.descope.model.mgmt;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import java.util.List;
 import java.util.Map;
+import lombok.AccessLevel;
 import lombok.Builder;
 import lombok.Data;
+import lombok.Setter;
 
 
 @Data
@@ -18,6 +20,7 @@ public class AccessKeyUpdateRequest {
   private List<String> permittedIps;
   private Map<String, Object> customAttributes;
   /** Replaces the key's tenants; an empty list clears them. Can't be combined with non-empty roleNames. */
+  @Setter(AccessLevel.NONE)
   private AssociatedTenantList keyTenantsList;
 
   // Alias for keyTenantsList items
@@ -32,6 +35,11 @@ public class AccessKeyUpdateRequest {
   }
 
   public static class AccessKeyUpdateRequestBuilder {
+    private AccessKeyUpdateRequestBuilder keyTenantsList(AssociatedTenantList keyTenantsList) {
+      this.keyTenantsList = keyTenantsList;
+      return this;
+    }
+
     // Alias: sets keyTenantsList
     public AccessKeyUpdateRequestBuilder keyTenants(List<Map<String, Object>> keyTenants) {
       return keyTenantsList(keyTenants == null ? null : new AssociatedTenantList(keyTenants));
