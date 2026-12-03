@@ -7,11 +7,13 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doReturn;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 import com.descope.exception.RateLimitExceededException;
 import com.descope.exception.ServerCommonException;
@@ -30,18 +32,31 @@ import com.descope.model.client.Client;
 import com.descope.model.mgmt.ManagementServices;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.TestUtils;
 import com.descope.sdk.mgmt.AuthzService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.dataformat.yaml.YAMLFactory;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.IOException;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.Period;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicReference;
+import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
+import org.apache.hc.client5.http.impl.classic.HttpClients;
+import org.apache.hc.core5.http.ClassicHttpRequest;
+import org.apache.hc.core5.http.ClassicHttpResponse;
+import org.apache.hc.core5.http.HttpEntity;
+import org.apache.hc.core5.http.io.HttpClientResponseHandler;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junitpioneer.jupiter.RetryingTest;
@@ -49,7 +64,49 @@ import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 public class AuthzServiceImplTest {
+  private static final String MGMT_PROJECT_ID = "P123456789012345678901234567";
+  private static final String MGMT_KEY = "some-management-key";
+
   private AuthzService authzService;
+
+  private static AuthzService httpAuthzService() {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(MGMT_PROJECT_ID)
+        .managementKey(MGMT_KEY)
+        .build();
+    return ManagementServiceBuilder.buildServices(client).getAuthzService();
+  }
+
+  // Runs the call against a mocked HTTP client and returns the request it sent.
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private static ClassicHttpRequest captureRequest(String responseBody, Runnable call) throws IOException {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mock(CloseableHttpClient.class);
+    doAnswer(inv -> {
+      ClassicHttpResponse response = mock(ClassicHttpResponse.class);
+      when(response.getCode()).thenReturn(200);
+      HttpEntity entity = mock(HttpEntity.class);
+      when(entity.getContent())
+          .thenReturn(new ByteArrayInputStream(responseBody.getBytes(StandardCharsets.UTF_8)));
+      when(response.getEntity()).thenReturn(entity);
+      return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
+    }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
+      call.run();
+    }
+    ClassicHttpRequest request = captor.getValue();
+    assertEquals("POST", request.getMethod());
+    assertEquals("Bearer " + MGMT_PROJECT_ID + ":" + MGMT_KEY, request.getFirstHeader("Authorization").getValue());
+    return request;
+  }
+
+  private static Map<?, ?> requestBody(ClassicHttpRequest request) throws IOException {
+    ByteArrayOutputStream bs = new ByteArrayOutputStream();
+    request.getEntity().writeTo(bs);
+    return new ObjectMapper().readValue(bs.toByteArray(), Map.class);
+  }
 
   @BeforeEach
   void setUp() {
@@ -514,6 +571,162 @@ public class AuthzServiceImplTest {
         () -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
       authzService.whatCanTargetAccessWithRelation("kiki", "rd", "ns");
     }
+  }
+
+  @Test
+  void testDeleteResourceRelationsForResourcesForNoResources() {
+    ServerCommonException thrown =
+        assertThrows(
+            ServerCommonException.class,
+            () -> authzService.deleteResourceRelationsForResources(null));
+    assertEquals("The resources argument is invalid", thrown.getMessage());
+    thrown =
+        assertThrows(
+            ServerCommonException.class,
+            () -> authzService.deleteResourceRelationsForResources(Collections.emptyList()));
+    assertEquals("The resources argument is invalid", thrown.getMessage());
+  }
+
+  @Test
+  void testDeleteResourceRelationsForResourcesForSuccess() throws IOException {
+    AuthzService service = httpAuthzService();
+    ClassicHttpRequest request = captureRequest("{}",
+        () -> service.deleteResourceRelationsForResources(Arrays.asList("r1", "r2")));
+    assertEquals("/v1/mgmt/authz/re/deleteresourcesrelations", request.getRequestUri());
+    Map<String, Object> expected = new HashMap<>();
+    expected.put("resources", Arrays.asList("r1", "r2"));
+    assertEquals(expected, requestBody(request));
+  }
+
+  @Test
+  void testWhoCanAccessWithTargetTypeForInvalidInputs() {
+    ServerCommonException thrown =
+        assertThrows(
+            ServerCommonException.class,
+            () -> authzService.whoCanAccess(null, "rd", "ns", "user", null));
+    assertEquals("The resource argument is invalid", thrown.getMessage());
+    thrown =
+        assertThrows(
+            ServerCommonException.class,
+            () -> authzService.whoCanAccess("r", null, "ns", "user", null));
+    assertEquals("The relationDefinition argument is invalid", thrown.getMessage());
+    thrown =
+        assertThrows(
+            ServerCommonException.class,
+            () -> authzService.whoCanAccess("r", "rd", null, "user", null));
+    assertEquals("The namespace argument is invalid", thrown.getMessage());
+  }
+
+  @Test
+  void testWhoCanAccessWithTargetType() throws IOException {
+    AuthzService service = httpAuthzService();
+    Map<String, Object> context = new HashMap<>();
+    context.put("role", "admin");
+    AtomicReference<List<String>> result = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest("{\"targets\":[\"u1\",\"u2\"],\"unknown\":1}",
+        () -> result.set(service.whoCanAccess("doc1", "viewer", "doc", "user", context)));
+    assertEquals("/v1/mgmt/authz/re/who", request.getRequestUri());
+    Map<String, Object> expected = new HashMap<>();
+    expected.put("resource", "doc1");
+    expected.put("relationDefinition", "viewer");
+    expected.put("namespace", "doc");
+    expected.put("targetType", "user");
+    expected.put("context", context);
+    assertEquals(expected, requestBody(request));
+    assertEquals(Arrays.asList("u1", "u2"), result.get());
+  }
+
+  @Test
+  void testWhoCanAccessWithoutTargetType() throws IOException {
+    AuthzService service = httpAuthzService();
+    ClassicHttpRequest request = captureRequest("{}",
+        () -> service.whoCanAccess("doc1", "viewer", "doc", "", null));
+    Map<?, ?> body = requestBody(request);
+    assertFalse(body.containsKey("targetType"));
+    assertFalse(body.containsKey("context"));
+  }
+
+  @Test
+  void testWhatCanTargetAccessReadsTargetNamespace() throws IOException {
+    AuthzService service = httpAuthzService();
+    AtomicReference<List<Relation>> result = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest("{\"relations\":[{\"resource\":\"doc1\","
+        + "\"relationDefinition\":\"viewer\",\"namespace\":\"doc\",\"target\":\"u1\","
+        + "\"targetNamespace\":\"user\",\"targetSetResource\":\"g1\",\"targetSetRelationDefinition\":\"member\","
+        + "\"targetSetRelationDefinitionNamespace\":\"group\",\"unknown\":1}]}",
+        () -> result.set(service.whatCanTargetAccess("u1")));
+    assertEquals("/v1/mgmt/authz/re/targetall", request.getRequestUri());
+    Relation relation = result.get().get(0);
+    assertEquals("doc1", relation.getResource());
+    assertEquals("viewer", relation.getRelationDefinition());
+    assertEquals("doc", relation.getNamespace());
+    assertEquals("u1", relation.getTarget());
+    assertEquals("user", relation.getTargetNamespace());
+    assertEquals("g1", relation.getTargetSetResource());
+    assertEquals("member", relation.getTargetSetRelationDefinition());
+    assertEquals("group", relation.getTargetSetRelationDefinitionNamespace());
+  }
+
+  @Test
+  void testRelationOmitsUnsetTargetNamespace() throws IOException {
+    AuthzService service = httpAuthzService();
+    ClassicHttpRequest request = captureRequest("{}",
+        () -> service.createRelations(Arrays.asList(new Relation("doc1", "viewer", "doc", "u1", null, null, null,
+            null))));
+    Map<?, ?> relation = (Map<?, ?>) ((List<?>) requestBody(request).get("relations")).get(0);
+    assertFalse(relation.containsKey("targetNamespace"));
+  }
+
+  @Test
+  void testWhatCanTargetAccessWithRelationWithContextForInvalidInputs() {
+    ServerCommonException thrown =
+        assertThrows(
+            ServerCommonException.class,
+            () -> authzService.whatCanTargetAccessWithRelation(null, "rd", "ns", null));
+    assertEquals("The target argument is invalid", thrown.getMessage());
+    thrown =
+        assertThrows(
+            ServerCommonException.class,
+            () -> authzService.whatCanTargetAccessWithRelation("t", null, "ns", null));
+    assertEquals("The relationDefinition argument is invalid", thrown.getMessage());
+    thrown =
+        assertThrows(
+            ServerCommonException.class,
+            () -> authzService.whatCanTargetAccessWithRelation("t", "rd", null, null));
+    assertEquals("The namespace argument is invalid", thrown.getMessage());
+  }
+
+  @Test
+  void testWhatCanTargetAccessWithRelationWithContext() throws IOException {
+    AuthzService service = httpAuthzService();
+    Map<String, Object> context = new HashMap<>();
+    context.put("role", "admin");
+    AtomicReference<List<Relation>> result = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest("{\"resources\":[\"doc1\"],\"unknown\":1}",
+        () -> result.set(service.whatCanTargetAccessWithRelation("u1", "viewer", "doc", context)));
+    assertEquals("/v1/mgmt/authz/re/targetwithrelation", request.getRequestUri());
+    Map<String, Object> expected = new HashMap<>();
+    expected.put("target", "u1");
+    expected.put("relationDefinition", "viewer");
+    expected.put("namespace", "doc");
+    expected.put("context", context);
+    assertEquals(expected, requestBody(request));
+    assertEquals(1, result.get().size());
+    Relation relation = result.get().get(0);
+    assertEquals("doc1", relation.getResource());
+    assertEquals("u1", relation.getTarget());
+    assertEquals("viewer", relation.getRelationDefinition());
+    assertEquals("doc", relation.getNamespace());
+  }
+
+  @Test
+  void testWhatCanTargetAccessWithRelationForMissingResources() throws IOException {
+    AuthzService service = httpAuthzService();
+    AtomicReference<List<Relation>> result = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest("{}",
+        () -> result.set(service.whatCanTargetAccessWithRelation("u1", "viewer", "doc", new HashMap<>())));
+    assertFalse(requestBody(request).containsKey("context"));
+    assertTrue(result.get().isEmpty());
   }
 
   @Test

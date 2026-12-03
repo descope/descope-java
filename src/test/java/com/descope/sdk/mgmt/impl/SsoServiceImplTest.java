@@ -32,6 +32,7 @@ import com.descope.model.sso.SSOSettingsResponse;
 import com.descope.model.sso.SSOTenantSettingsResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.TestUtils;
 import com.descope.sdk.mgmt.RolesService;
 import com.descope.sdk.mgmt.SsoService;
@@ -349,14 +350,14 @@ class SsoServiceImplTest {
     CloseableHttpClient httpClient = mockHttpClient(captor,
         "{\"tenant\":{\"id\":\"t1\"},\"saml\":{\"acceptedAudiences\":[\"urn:other:audience\",\"\"]}}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       SSOTenantSettingsResponse resp = ssoService.loadSettings("t1");
       assertTrue(captor.getValue().getRequestUri().contains("/v2/mgmt/sso/settings"));
       assertEquals(Arrays.asList("urn:other:audience", ""), resp.getSaml().getAcceptedAudiences());
     }
     httpClient = mockHttpClient(captor, "{\"tenant\":{\"id\":\"t1\"},\"saml\":{}}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       assertNull(ssoService.loadSettings("t1").getSaml().getAcceptedAudiences());
     }
   }
@@ -374,7 +375,7 @@ class SsoServiceImplTest {
     ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
     CloseableHttpClient httpClient = mockHttpClient(captor, "{}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       configure.run();
     }
     ClassicHttpRequest request = captor.getValue();
