@@ -22,6 +22,7 @@ import lombok.SneakyThrows;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.io.input.TeeInputStream;
 import org.apache.commons.lang3.StringUtils;
+import org.apache.hc.client5.http.config.RequestConfig;
 import org.apache.hc.client5.http.impl.classic.CloseableHttpClient;
 import org.apache.hc.client5.http.impl.classic.HttpClients;
 import org.apache.hc.core5.http.ClassicHttpRequest;
@@ -31,6 +32,7 @@ import org.apache.hc.core5.http.HttpException;
 import org.apache.hc.core5.http.io.HttpClientResponseHandler;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.http.io.support.ClassicRequestBuilder;
+import org.apache.hc.core5.util.Timeout;
 
 @Slf4j
 abstract class AbstractProxyImpl {
@@ -91,7 +93,17 @@ abstract class AbstractProxyImpl {
   <B, R> R exchange(ClassicHttpRequest req, Class<R> returnClz, TypeReference<R> typeReference) {
     addHeaders(req);
     log.debug(String.format("Sending %s request to %s", req.getMethod(), req.getRequestUri()));
-    try (final CloseableHttpClient httpClient = HttpClients.createDefault()) {
+    // Configure explicit timeouts to prevent indefinite hangs
+    Timeout timeout = Timeout.ofSeconds(
+        client != null && client.getHttpTimeoutSeconds() > 0 ? client.getHttpTimeoutSeconds() : 30);
+    RequestConfig requestConfig = RequestConfig.custom()
+        .setConnectTimeout(timeout)
+        .setResponseTimeout(timeout)
+        .setConnectionRequestTimeout(timeout)
+        .build();
+    try (final CloseableHttpClient httpClient = HttpClients.custom()
+        .setDefaultRequestConfig(requestConfig)
+        .build()) {
       for (int retryIdx = 0; ; retryIdx++) {
         final int currentRetryIdx = retryIdx;
         try {
@@ -103,6 +115,10 @@ abstract class AbstractProxyImpl {
                 if (retryableStatusCodes.contains(res.getCode())
                     && currentRetryIdx < retryDelaysMs.length) {
                   throw new RetryableStatusException(res.getCode());
+                }
+                // google.protobuf.Empty may come back as no body, an empty body or {}
+                if (isVoid(returnClz) && res.getCode() >= 200 && res.getCode() <= 299) {
+                  return null;
                 }
                 final ObjectMapper objectMapper = new ObjectMapper()
                     .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
@@ -179,6 +195,10 @@ abstract class AbstractProxyImpl {
     }
   }
 
+  private static boolean isVoid(Class<?> returnClz) {
+    return returnClz == Void.class || returnClz == void.class;
+  }
+
   private void addHeaders(ClassicHttpRequest req) {
     req.addHeader("Content-Type", "application/json");
     if (StringUtils.isNotBlank(authHeaderKey)) {
@@ -239,6 +259,17 @@ abstract class AbstractProxyImpl {
   @SneakyThrows
   protected <B, R> R patch(URI uri, B body, Class<R> returnClz) {
     final ClassicRequestBuilder builder = ClassicRequestBuilder.patch(uri);
+    if (body != null) {
+      final ObjectMapper objectMapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
+      final byte[] payload = objectMapper.writeValueAsBytes(body);
+      builder.setEntity(new ByteArrayEntity(payload, ContentType.APPLICATION_JSON));
+    }
+    return exchange(builder.build(), returnClz, null);
+  }
+
+  @SneakyThrows
+  protected <B, R> R put(URI uri, B body, Class<R> returnClz) {
+    final ClassicRequestBuilder builder = ClassicRequestBuilder.put(uri);
     if (body != null) {
       final ObjectMapper objectMapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
       final byte[] payload = objectMapper.writeValueAsBytes(body);

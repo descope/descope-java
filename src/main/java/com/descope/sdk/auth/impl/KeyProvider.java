@@ -11,6 +11,7 @@ import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
 import com.descope.utils.AuthUtils;
 import com.descope.utils.UriUtils;
+import io.jsonwebtoken.security.Jwks;
 import java.math.BigInteger;
 import java.net.URI;
 import java.security.Key;
@@ -22,7 +23,9 @@ import java.util.HashMap;
 import java.util.Map;
 import lombok.SneakyThrows;
 import lombok.experimental.UtilityClass;
+import lombok.extern.slf4j.Slf4j;
 
+@Slf4j
 @UtilityClass
 public class KeyProvider {
 
@@ -36,7 +39,15 @@ public class KeyProvider {
     }
     Map<String, Key> keys = new HashMap<>();
     for (SigningKey sk : signingKeys.getKeys()) {
-      keys.put(sk.getKid(), getPublicKey(sk));
+      try {
+        keys.put(sk.getKid(), getPublicKey(sk));
+      } catch (Exception e) {
+        log.warn("Skipping unusable signing key: kid={} kty={} crv={} error={}",
+            sk.getKid(), sk.getKty(), sk.getCrv(), e.getMessage());
+      }
+    }
+    if (keys.isEmpty()) {
+      throw ServerCommonException.invalidSigningKey("No usable keys were found in the response");
     }
     return keys;
   }
@@ -44,6 +55,12 @@ public class KeyProvider {
   @SneakyThrows
   // https://mojoauth.com/blog/jwt-validation-with-jwks-java/
   public static PublicKey getPublicKey(SigningKey signingKey) {
+    if ("EC".equals(signingKey.getKty())) {
+      return getEcPublicKey(signingKey);
+    }
+    if (!"RSA".equals(signingKey.getKty())) {
+      throw new IllegalArgumentException("Unsupported key type: " + signingKey.getKty());
+    }
     byte[] exponentB = Base64.getUrlDecoder().decode(signingKey.getE());
     byte[] modulusB = Base64.getUrlDecoder().decode(signingKey.getN());
     BigInteger bigExponent = new BigInteger(1, exponentB);
@@ -51,5 +68,14 @@ public class KeyProvider {
 
     return KeyFactory.getInstance(signingKey.getKty())
         .generatePublic(new RSAPublicKeySpec(bigModulus, bigExponent));
+  }
+
+  private static PublicKey getEcPublicKey(SigningKey signingKey) {
+    Map<String, String> jwk = new HashMap<>();
+    jwk.put("kty", signingKey.getKty());
+    jwk.put("crv", signingKey.getCrv());
+    jwk.put("x", signingKey.getX());
+    jwk.put("y", signingKey.getY());
+    return (PublicKey) Jwks.builder().add(jwk).build().toKey();
   }
 }
