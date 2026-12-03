@@ -75,11 +75,12 @@ These sections show how to use the SDK to perform various authentication/authori
 5. [OAuth](#oauth)
 6. [SSO/SAML](#ssosaml)
 7. [TOTP Authentication](#totp-authentication)
-8. [Passwords](#passwords)
-9. [Email Verification](#email-verification)
-10. [Session Validation](#session-validation)
-11. [Roles & Permission Validation](#roles--permission-validation)
-12. [Logging Out](#logging-out)
+8. [Recovery Codes](#recovery-codes)
+9. [Passwords](#passwords)
+10. [Email Verification](#email-verification)
+11. [Session Validation](#session-validation)
+12. [Roles & Permission Validation](#roles--permission-validation)
+13. [Logging Out](#logging-out)
 
 ## Management Functions
 
@@ -467,6 +468,24 @@ try {
 ```
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
+
+### Recovery Codes
+
+A signed-in user can generate a new set of recovery codes, to be shown to them once and kept somewhere safe.
+
+```java
+RecoveryCodesService rcs = descopeClient.getAuthenticationServices().getRecoveryCodesService();
+
+try {
+    // The refresh token of the signed-in user is required
+    RecoveryCodesResponse resp = rcs.generate("desmond@descope.com", refreshToken);
+    for (RecoveryCode code : resp.getCodes()) {
+        // code.getCode()
+    }
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
 
 ### Passwords
 
