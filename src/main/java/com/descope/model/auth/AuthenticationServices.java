@@ -1,8 +1,10 @@
 package com.descope.model.auth;
 
 import com.descope.sdk.auth.AuthenticationService;
+import com.descope.sdk.auth.EmailVerificationService;
 import com.descope.sdk.auth.EnchantedLinkService;
 import com.descope.sdk.auth.MagicLinkService;
+import com.descope.sdk.auth.NOTPService;
 import com.descope.sdk.auth.OAuthService;
 import com.descope.sdk.auth.OTPService;
 import com.descope.sdk.auth.PasswordService;
@@ -28,4 +30,6 @@ public class AuthenticationServices {
   EnchantedLinkService enchantedLinkService;
   WebAuthnService webAuthnService;
   RecoveryCodesService recoveryCodesService;
+  NOTPService notpService;
+  EmailVerificationService emailVerificationService;
 }
