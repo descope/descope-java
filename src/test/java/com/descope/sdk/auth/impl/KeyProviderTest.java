@@ -9,12 +9,16 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.SigningKey;
 import com.descope.model.jwt.response.SigningKeysResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
+import com.descope.utils.JwtUtils;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
 import java.math.BigInteger;
 import java.security.Key;
@@ -27,6 +31,7 @@ import java.security.spec.ECGenParameterSpec;
 import java.util.Arrays;
 import java.util.Base64;
 import java.util.Map;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
@@ -79,19 +84,31 @@ class KeyProviderTest {
         .build();
   }
 
-  private static Map<String, Key> loadKeysFromJwks(SigningKey... jwks) {
+  private static <T> T withJwks(Supplier<T> call, SigningKey... jwks) {
     ApiProxy proxy = mock(ApiProxy.class);
     when(proxy.get(any(), eq(SigningKeysResponse.class)))
         .thenReturn(new SigningKeysResponse(Arrays.asList(jwks)));
     try (MockedStatic<ApiProxyBuilder> builder = mockStatic(ApiProxyBuilder.class)) {
       builder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(proxy);
-      return KeyProvider.getKeys("P123", "https://api.descope.com", mock(Client.class));
+      return call.get();
     }
   }
 
+  private static Map<String, Key> loadKeysFromJwks(SigningKey... jwks) {
+    return withJwks(() -> KeyProvider.getKeys("P123", "https://api.descope.com", mock(Client.class)), jwks);
+  }
+
+  private static Jws<Claims> parseThroughSdk(String jwt, SigningKey... jwks) {
+    Client client = Client.builder().projectId("P123").uri("https://api.descope.com").build();
+    return withJwks(() -> JwtUtils.getClaimsJws(jwt, client), jwks);
+  }
+
+  private static String signedToken(String keyId, KeyPair signer) {
+    return Jwts.builder().subject("user").header().keyId(keyId).and().signWith(signer.getPrivate()).compact();
+  }
+
   private static void assertTokenValidates(String keyId, KeyPair signer, Map<String, Key> keys) {
-    String jwt = Jwts.builder().subject("user").header().keyId(keyId).and()
-        .signWith(signer.getPrivate()).compact();
+    String jwt = signedToken(keyId, signer);
     String subject = Jwts.parser().verifyWith((PublicKey) keys.get(keyId)).build()
         .parseSignedClaims(jwt).getPayload().getSubject();
     assertEquals("user", subject);
@@ -127,5 +144,20 @@ class KeyProviderTest {
     SigningKey unknownType = SigningKey.builder().kid("okp").kty("OKP").build();
     SigningKey unknownCurve = SigningKey.builder().kid("broken").kty("EC").crv("P-999").build();
     assertThrows(ServerCommonException.class, () -> loadKeysFromJwks(unknownType, unknownCurve));
+  }
+
+  @Test
+  void es256SessionTokenValidatesThroughSdk() {
+    Jws<Claims> claims = parseThroughSdk(signedToken("ec256", p256Pair),
+        rsaJwk("rsa"), ecJwk("ec256", p256Pair, "P-256", 32));
+    assertEquals("ES256", claims.getHeader().getAlgorithm());
+    assertEquals("user", claims.getPayload().getSubject());
+  }
+
+  @Test
+  void es256TokenWithKidOfRsaKeyIsRejectedThroughSdk() {
+    String jwt = signedToken("rsa", p256Pair);
+    assertThrows(ClientFunctionalException.class,
+        () -> parseThroughSdk(jwt, rsaJwk("rsa"), ecJwk("ec256", p256Pair, "P-256", 32)));
   }
 }
