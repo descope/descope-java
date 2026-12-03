@@ -2498,7 +2498,7 @@ try {
     // Handle the error
 }
 
-// Patch an inbound application (v2): only the fields you set change; set "" or false to clear one
+// Patch an inbound application (v2): only the fields you set change; set "" or false to clear a string or boolean field (enum fields cannot be cleared)
 try {
     inboundAppsService.patchApplicationV2(
         InboundAppV2PatchRequest.builder()

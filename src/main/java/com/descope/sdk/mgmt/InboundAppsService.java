@@ -127,8 +127,9 @@ public interface InboundAppsService {
   void updateApplicationV2(InboundAppV2UpdateRequest request) throws DescopeException;
 
   /**
-   * Update only the fields set on the request; unset fields keep their stored value. Set a field to an empty value
-   * or false to clear it. The legacy attribute scopes are always cleared.
+   * Update only the fields set on the request; unset fields keep their stored value. Set a string, list or boolean
+   * field to an empty value or false to clear it; enum fields can only be changed, not cleared. The legacy attribute
+   * scopes are always cleared.
    *
    * @param request {@link InboundAppV2PatchRequest}; id is required
    * @throws DescopeException If there occurs any exception
