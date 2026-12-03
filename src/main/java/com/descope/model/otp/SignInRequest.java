@@ -14,4 +14,12 @@ public class SignInRequest {
 
   private String loginId;
   private LoginOptions loginOptions;
+  private String providerId;
+  private String ssoAppId;
+  private Boolean useRecovery;
+
+  // Keeps the old all-args constructor
+  public SignInRequest(String loginId, LoginOptions loginOptions) {
+    this(loginId, loginOptions, null, null, null);
+  }
 }

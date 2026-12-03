@@ -75,9 +75,10 @@ These sections show how to use the SDK to perform various authentication/authori
 5. [SSO/SAML](#ssosaml)
 6. [TOTP Authentication](#totp-authentication)
 7. [Passwords](#passwords)
-8. [Session Validation](#session-validation)
-9. [Roles & Permission Validation](#roles--permission-validation)
-10. [Logging Out](#logging-out)
+8. [WebAuthn (Passkeys)](#webauthn-passkeys)
+9. [Session Validation](#session-validation)
+10. [Roles & Permission Validation](#roles--permission-validation)
+11. [Logging Out](#logging-out)
 
 ## Management Functions
 
@@ -145,6 +146,36 @@ try {
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
+Instant messages (`DeliveryMethod.IM`) are supported for OTP only. Overloads that take OTP-specific options return an `OTPOperationResponse` with the masked address and the number of verification attempts:
+
+```java
+try {
+  OTPOperationResponse res = otps.signIn(DeliveryMethod.SMS, loginId,
+      LoginOptions.builder().tenantId("tenant-id").build(), null,
+      OTPSignInOptions.builder().providerId("provider-id").useRecovery(true).build());
+  String maskedPhone = res.getMaskedPhone();
+  Integer verificationAttempts = res.getVerificationAttempts();
+
+  // Sign up or in with login options
+  res = otps.signUpOrIn(DeliveryMethod.IM, loginId, LoginOptions.builder().tenantId("tenant-id").build(), null,
+      OTPSignInOptions.builder().providerId("provider-id").build());
+
+  // Sign up with a recovery email and a template
+  User recoveryUser = User.builder().phone("+12025550100").recoveryEmail("desmond@descope.com").build();
+  res = otps.signUp(DeliveryMethod.SMS, loginId, recoveryUser,
+      SignUpOptions.builder().tenantId("tenant-id").locale("en").build(),
+      OTPSignUpOptions.builder().providerId("provider-id").templateId("template-id").build());
+
+  // Update the user's phone, keeping the current auth methods (MFA)
+  res = otps.updateUserPhone(DeliveryMethod.SMS, loginId, "+12025550100", refreshToken, null, null,
+      OTPUpdateOptions.builder().mfa(true).failOnConflict(true).locale("en").build());
+  res = otps.updateUserEmail(loginId, "desmond@descope.com", refreshToken, null, null,
+      OTPUpdateOptions.builder().providerId("provider-id").templateId("template-id").build());
+} catch (DescopeException de) {
+  // Handle the error
+}
+```
+
 ### Magic Link
 
 Send a user a Magic Link using your preferred delivery method (_email / SMS / WhatsApp_).
@@ -170,6 +201,57 @@ MagicLinkService mls = descopeClient.getAuthenticationServices().getMagicLinkSer
 try {
     String uri = "http://myapp.com/verify-magic-link";
     String maskedAddress = mls.signUp(DeliveryMethod.EMAIL, loginId, uri, user);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+Sign in, sign up or sign up or in can also choose the tenant, SSO app, messaging provider and template:
+
+```java
+LoginOptions loginOptions = LoginOptions.builder()
+    .tenantId("tenant-id")
+    .ssoAppId("sso-app-id")
+    .build();
+SignInOptions signInOptions = SignInOptions.builder()
+    .providerId("provider-id")
+    .useRecovery(false)
+    .build();
+SignUpOptions signUpOptions = SignUpOptions.builder()
+    .tenantId("tenant-id")
+    .templateId("template-id")
+    .locale("en")
+    .build();
+
+try {
+    String uri = "http://myapp.com/verify-magic-link";
+    // token is only needed for step-up or MFA login options
+    String maskedAddress = mls.signIn(DeliveryMethod.EMAIL, loginId, uri, null, loginOptions, signInOptions);
+    maskedAddress = mls.signUpOrIn(DeliveryMethod.EMAIL, loginId, uri, null, loginOptions, signInOptions);
+    maskedAddress = mls.signUp(DeliveryMethod.EMAIL, loginId, uri, user, signUpOptions, "provider-id", "template-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+To update a user's email or phone, pass the refresh token of their session. The update options can also choose the messaging provider, template and locale:
+
+```java
+UpdateOptions updateOptions = UpdateOptions.builder()
+    .addToLoginIds(true)
+    .providerId("provider-id")
+    .templateId("template-id")
+    .locale("en")
+    .failOnConflict(true)
+    .build();
+
+try {
+    String uri = "http://myapp.com/verify-magic-link";
+    String maskedEmail = mls.updateUserEmail(loginId, "new@descope.com", uri, refreshToken, updateOptions);
+    String maskedPhone = mls.updateUserPhone(DeliveryMethod.SMS, loginId, "+12125551234", uri, refreshToken,
+        updateOptions);
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -238,6 +320,51 @@ try {
 
 ```
 
+Overloads take optional request fields: a messaging provider, an SSO app, recovery delivery,
+a tenant and a PKCE challenge (raw bytes, sent base64-encoded; verified later with `verify(token, pkceVerifier)`).
+
+```java
+LoginOptions loginOptions = LoginOptions.builder()
+    .tenantId("tenant-id")
+    .ssoAppId("sso-app-id")
+    .pkceChallenge(pkceChallenge)
+    .build();
+EnchantedLinkSignInOptions signInOptions = EnchantedLinkSignInOptions.builder()
+    .providerId("provider-id")
+    .useRecovery(true)
+    .build();
+try {
+    res = els.signIn(loginId, uri, null, loginOptions, signInOptions);
+    res = els.signUpOrIn(loginId, uri, null, loginOptions, signInOptions);
+    // Sign up: template and provider at the top level, recovery contacts on the user
+    User newUser = User.builder().email(loginId).recoveryEmail("recovery@example.com").build();
+    SignUpOptions signUpOptions = SignUpOptions.builder().tenantId("tenant-id").locale("en").build();
+    res = els.signUp(loginId, uri, newUser, signUpOptions,
+        EnchantedLinkSignUpOptions.builder().providerId("provider-id").templateId("template-id").build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+To update a user's email or phone, `UpdateOptions` also takes a provider, template, locale
+and whether to fail when the new address belongs to another user.
+
+```java
+UpdateOptions updateOptions = UpdateOptions.builder()
+    .providerId("provider-id")
+    .templateId("template-id")
+    .locale("en")
+    .failOnConflict(true)
+    .build();
+try {
+    res = els.updateUserEmail(loginId, newEmail, uri, refreshToken, updateOptions);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 After sending the link, you must poll to receive a valid session using the `PendingRef` from
 the previous step. A valid session will be returned only after the user clicks the right link.
 
@@ -267,11 +394,16 @@ To verify an enchanted link, your redirect page must call the validation functio
 
 try {
     els.verify(token);
+    // Or, when the sign-in sent a PKCE challenge
+    els.verify(token, pkceVerifier);
 } catch (DescopeException de) {
     // Token is invalid, handle the error
 }
 
 ```
+
+The `AuthenticationInfo` from `getSession` also carries the response's session expiration,
+claims, tenant SSO ID, cookie names and device JWTs, for example `info.getTenantSSOID()`.
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
@@ -299,6 +431,27 @@ try {
     String refreshToken = "user-refresh-jwt"; // the user's current refresh JWT
     LoginOptions stepUpOptions = LoginOptions.builder().stepup(true).jwt(refreshToken).build();
     oas.start("google", returnUrl, stepUpOptions);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Optionally pass prompts, a login hint and the initiating email to the provider.
+// startSignIn and startSignUp have the same overload.
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    LoginOptions tenantOptions = LoginOptions.builder().tenantId("tenant-id").build();
+    oas.start("google", returnUrl, tenantOptions, null,
+        Arrays.asList(OAuthPrompt.LOGIN, OAuthPrompt.CONSENT), "user@example.com", "user@example.com");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add an OAuth provider to a signed-in user
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    String refreshToken = "user-refresh-jwt"; // the user's current refresh JWT
+    boolean allowAllMerge = true;
+    oas.updateUser("google", returnUrl, refreshToken, allowAllMerge, new LoginOptions());
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -339,6 +492,18 @@ try {
 
 ```
 
+To pass prompt, force-authentication, login hint or initiating email to the IdP, use the extended overload. With step-up or MFA set in `loginOptions`, put the user's refresh JWT in its `jwt` field:
+
+```java
+try {
+    String url = ss.start("my-tenant-ID", returnURL, loginOptions,
+        Arrays.asList(SAMLPrompt.LOGIN, SAMLPrompt.CONSENT), true, "user@example.com", "user@example.com");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 The user will authenticate with the authentication provider configured for that tenant, and will be redirected back to the redirect URL, with an appended `code` HTTP URL parameter. Exchange it to validate the user:
 
 ```java
@@ -355,6 +520,8 @@ try {
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
 When `info.getSsoAuthenticationOnly()` is true (login through an authentication-only SSO configuration), no session was issued and `info.getToken()` is null: do not treat the result as a login.
+
+`info.getTenantSSOID()` holds the SSO configuration the user authenticated with, and `info.getIdpResponse()` the raw and generated SAML or OIDC data from the IdP.
 
 ### TOTP Authentication
 
@@ -373,12 +540,15 @@ User user = User.builder()
     .name("Desmond Copeland")
     .phone("212-555-1234")
     .email(loginId)
+    .recoveryEmail("desmond.recovery@descope.com")
     .build();
 
 TOTPService ts = descopeClient.getAuthenticationServices().getTOTPService();
 
 try {
     TOTPResponse resp = ts.signUp(loginId, user);
+    // Or sign up into a specific SSO application
+    // TOTPResponse resp = ts.signUp(loginId, user, "my-sso-app-id");
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -398,7 +568,9 @@ the app produces.
 // The optional `w http.ResponseWriter` adds the session and refresh cookies to the response automatically.
 // Otherwise they're available via authInfo
 try {
+    LoginOptions loginOptions = LoginOptions.builder().ssoAppId("my-sso-app-id").build();
     AuthenticationInfo info = ts.signInCode(loginId, code, loginOptions);
+    UserResponse u = info.getUser(); // e.g. u.getRecoveryEmail(), u.getLastLoginTime()
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -445,6 +617,30 @@ try {
 
 ```
 
+Sign up and sign in also accept options. A sign in with `stepup` or `mfa` set requires the user's refresh token.
+
+```java
+User user = User.builder()
+    .name("Desmond Copeland")
+    .email(loginId)
+    .recoveryEmail("desmond.recovery@descope.com")
+    .build();
+SignUpOptions signUpOptions = SignUpOptions.builder()
+    .customClaims(Collections.singletonMap("claim", "value"))
+    .build();
+LoginOptions loginOptions = LoginOptions.builder()
+    .stepup(true)
+    .build();
+try {
+    AuthenticationInfo info = ps.signUp(loginId, user, password, signUpOptions);
+    // ssoAppId is optional
+    info = ps.signIn(loginId, password, "my-sso-app-id", loginOptions, refreshToken);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
 In case the user needs to update their password, one of two methods are available: Resetting their password or replacing their password
@@ -464,6 +660,19 @@ String loginId = "desmond@descope.com";
 String redirectUrl = "https://myapp.com/password-reset";
 try {
     ps.sendPasswordReset(loginId, redirectUrl);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Or send it with options, and read how it was sent
+PasswordResetOptions resetOptions = PasswordResetOptions.builder()
+    .templateId("my-template-id")
+    .locale("en")
+    .useRecovery(true)
+    .build();
+try {
+    PasswordResetResponse res = ps.sendPasswordReset(loginId, redirectUrl, null, resetOptions);
+    String maskedEmail = res.getMaskedEmail();
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -491,10 +700,84 @@ Alternatively, it is also possible to replace an existing active password with a
 // Replaces the user's current password with a new one
 try {
     AuthenticationInfo info = ps.replaceUserPassword(loginId, oldPassword, newPassword);
+    // Or, to also revoke the user's other sessions:
+    // AuthenticationInfo info = ps.replaceUserPassword(loginId, oldPassword, newPassword, true, null);
 } catch (DescopeException de) {
     // Handle the error
 }
 
+```
+
+The password policy configured in the Descope console can be fetched, for example to validate new passwords on the client side.
+
+```java
+try {
+    PasswordPolicy policy = ps.getPasswordPolicy();
+    Integer minLength = policy.getMinLength();
+    Boolean strengthScoreEnabled = policy.getStrengthScoreEnabled();
+    Integer strengthScore = policy.getStrengthScore();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### WebAuthn (Passkeys)
+
+The server side of a WebAuthn ceremony: each `start` call returns the options to pass to the browser's
+`navigator.credentials` API, and the matching `finish` call takes the browser's response.
+`PasskeyOptions`, the sign up options, the step-up/MFA refresh token and the passkey display name are optional.
+
+```java
+WebAuthnService ws = descopeClient.getAuthenticationServices().getWebAuthnService();
+String loginId = "desmond@descope.com";
+String origin = "https://myapp.com"; // document.location.origin in the browser
+PasskeyOptions passkeyOptions = PasskeyOptions.builder()
+    .authenticatorSelection(PasskeyAuthenticatorSelection.builder()
+        .authenticatorAttachment(PasskeyAuthenticatorAttachment.PLATFORM)
+        .residentKey(PasskeyResidentKey.REQUIRED)
+        .build())
+    .attestation(PasskeyAttestation.NONE)
+    .userVerification(PasskeyUserVerification.PREFERRED)
+    .build();
+
+try {
+    // Sign up a new user
+    User user = User.builder().name("Desmond Copeland").email(loginId).recoveryEmail("desmond@example.com").build();
+    SignUpOptions signUpOptions = SignUpOptions.builder().tenantId("tenant-id").build();
+    WebAuthnTransactionResponse start = ws.signUpStart(loginId, user, origin, signUpOptions, passkeyOptions,
+        "Desmond's laptop");
+    // Pass start.getOptions() to navigator.credentials.create() and send back its response
+    AuthenticationInfo info = ws.signUpFinish(new WebAuthnFinishRequest(start.getTransactionId(), browserResponse));
+
+    // Sign in an existing user
+    LoginOptions loginOptions = LoginOptions.builder().tenantId("tenant-id").build();
+    start = ws.signInStart(loginId, origin, null, loginOptions, passkeyOptions);
+    // Pass start.getOptions() to navigator.credentials.get() and send back its response
+    info = ws.signInFinish(new WebAuthnFinishRequest(start.getTransactionId(), browserResponse));
+
+    // Sign in, or sign up when the user does not exist; start.isCreate() tells which browser API
+    // and finish method to use
+    start = ws.signUpOrInStart(loginId, origin, null, loginOptions, null, passkeyOptions, "Desmond's laptop");
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+A signed-in user can add a passkey with their refresh token. With `mfa` set to `true`,
+`updateUserDeviceFinishWithSession` returns a new session whose amr merges the factors the user
+already passed with the new passkey; otherwise it returns `null`.
+
+```java
+try {
+    WebAuthnTransactionResponse start = ws.updateUserDeviceStart(loginId, origin, refreshToken, passkeyOptions,
+        true, "Desmond's phone");
+    // Pass start.getOptions() to navigator.credentials.create() and send back its response
+    AuthenticationInfo info = ws.updateUserDeviceFinishWithSession(
+        new WebAuthnFinishRequest(start.getTransactionId(), browserResponse));
+} catch (DescopeException de) {
+    // Handle the error
+}
 ```
 
 ### Session Validation
@@ -515,6 +798,14 @@ try {
 // If ValidateSessionWithRequest raises an exception, you will need to refresh the session using
 try {
     Token t = as.refreshSessionWithToken(refreshToken);
+} catch (DescopeException de) {
+    // Handle the unauthorized error
+}
+
+// To get the full authentication info, optionally sending an external token with the refresh
+try {
+    AuthenticationInfo info = as.refreshSessionWithTokenAuthenticationInfo(refreshToken, "external-token");
+    // e.g. info.getTenantSSOID(), info.getNextRefreshSeconds(), info.getUser().getLastLoginTime()
 } catch (DescopeException de) {
     // Handle the unauthorized error
 }
@@ -556,6 +847,26 @@ try {
     String tenantId = "t1";
     AuthenticationInfo jwtResponse = as.selectTenant(tenantId, refreshToken);
     // Use jwtResponse.getToken().getJwt() and jwtResponse.getRefreshToken().getJwt()
+    // The response also carries details such as jwtResponse.getSessionExpiration(),
+    // jwtResponse.getTenantSSOID() and jwtResponse.getUser().getRoleIds()
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+### My details and tenants
+
+Get the details of the user behind a refresh token, or the tenants they belong to.
+Set `dct` to get the tenant set on the token's dct claim, or pass the IDs of the tenants to get.
+
+```java
+AuthenticationService as = descopeClient.getAuthenticationServices().getAuthService();
+try {
+    UserResponse user = as.me(refreshToken);
+    MyTenantsResponse tenants = as.myTenants(refreshToken, false, Arrays.asList("t1"));
+    for (MyTenant tenant : tenants.getTenants()) {
+        // Use tenant.getId(), tenant.getName() and tenant.getCustomAttributes()
+    }
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -900,6 +1211,123 @@ try {
     List<LogoutSessionRange> ranges = us.listLogoutSessionRanges();
     // Stops logging out matching sessions not logged out yet, sessions already logged out stay logged out
     us.deleteLogoutSessionRange(range.getId());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create a user with a password, recovery details, status and family memberships.
+// strict fails the request when it sets custom attributes the project does not declare.
+try {
+    UserResponseDetails res = us.create("desmond@descope.com", UserRequest.builder()
+            .email("desmond@descope.com")
+            .status(UserStatusValue.ENABLED)
+            .recoveryEmail("recovery@descope.com")
+            .verifiedRecoveryEmail(true)
+            .familyAssociations(Arrays.asList(AssociatedFamily.builder()
+                .familyId("family-ID1")
+                .roleNames(Arrays.asList("role-name1")).build()))
+            .strict(true)
+            .build(), "some-password", null);
+    Boolean created = res.getCreated();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Create users in batch, failing on undeclared custom attributes
+try {
+    UsersBatchResponse res = us.createBatch(Arrays.asList(BatchUserRequest.builder()
+            .loginId("desmond@descope.com")
+            .seed("<totp-seed>")
+            .build()), true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a user and set (or, with "", remove) their session classification
+try {
+    us.update("desmond@descope.com", UserRequest.builder()
+            .email("desmond@descope.com")
+            .build(), "session-classification-name");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Patch users in batch. A null list keeps a user's tenants or families, an empty list clears them.
+try {
+    UsersPatchBatchResponse res = us.patchBatch(Arrays.asList(BatchPatchUserRequest.builder()
+            .loginId("desmond@descope.com")
+            .status(UserStatusValue.DISABLED)
+            .userTenants(Arrays.asList(AssociatedTenant.builder().tenantId("tenant-ID1").build()))
+            .familyAssociationsList(Collections.emptyList())
+            .build()), true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Import users and their password hashes exported from another system. dryrun validates without saving.
+try {
+    ImportUsersResponse res = us.importUsers("auth0", usersFileBytes, hashesFileBytes, true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Log out several users from all their devices, or a user from a single session
+try {
+    List<String> notFound = us.logoutUsers(Arrays.asList("desmond@descope.com", "<user-id>"), null);
+    Boolean alreadyRevoked = us.logoutUserSession("desmond@descope.com", "<session-id>");
+    us.logoutUserSessionByUserId("<user-id>", "<session-id>");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Manage a user's recovery codes and trusted devices
+try {
+    us.removeRecoveryCodes("desmond@descope.com");
+    List<TrustedDevice> devices = us.listTrustedDevices(Arrays.asList("desmond@descope.com"));
+    us.removeTrustedDevices("desmond@descope.com", Arrays.asList(devices.get(0).getId()));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add or remove a user's family memberships
+try {
+    us.addFamilies("desmond@descope.com", Arrays.asList(AssociatedFamily.builder()
+            .familyId("family-ID1")
+            .roleNames(Arrays.asList("role-name1"))
+            .familyScopedAttributes(Collections.singletonMap("attribute-name", "value")).build()));
+    us.removeFamilies("desmond@descope.com", Arrays.asList("family-ID1"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Get a user's provider token together with its refresh token, refreshing it with the provider first
+try {
+    ProviderTokenResponse token = us.getProviderToken("desmond@descope.com", "google", true, true);
+    String refreshToken = token.getRefreshToken();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update a custom attribute, failing when the project does not declare it
+try {
+    us.updateCustomAttributes("desmond@descope.com", "attribute-name", "value", true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Manage family scoped custom attributes, whose values a user holds per family
+UserCustomAttributesService cas = descopeClient.getManagementServices().getUserCustomAttributesService();
+try {
+    cas.createFamilyScopedCustomAttributes(new CreateCustomAttributesRequest(Arrays.asList(
+        CustomAttribute.builder()
+            .name("attribute-name")
+            .type(1)
+            .displayName("Attribute Name")
+            .viewPermissions(Arrays.asList("permission-name"))
+            .editPermissions(Arrays.asList("permission-name"))
+            .defaultValue("value").build())));
+    CustomAttributesResponse attributes = cas.getFamilyScopedCustomAttributes();
+    cas.deleteFamilyScopedCustomAttributes(new DeleteCustomAttributesRequest(Arrays.asList("attribute-name")));
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1505,6 +1933,17 @@ loginOptions.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key2", "custom-value2");
 }});
 AuthenticationInfo res = jwtService.signIn("dummy", loginOptions);
+
+// Optionally set the SSO app, refresh duration and selected tenant, and keep the user's
+// existing tenants that enforce SSO (they are left out of the JWT by default)
+MgmtSignInOptions signInOptions = MgmtSignInOptions.builder()
+    .ssoAppId("sso-app-id")
+    .refreshDuration(3600)
+    .selectedTenantId("tenant-id")
+    .ignoreEnforceSSO(true)
+    .build();
+res = jwtService.signIn("dummy", loginOptions, signInOptions);
+String tenantSSOID = res.getTenantSSOID();
 ```
 
 Generate a JWT for a user, simulating a signup request.
@@ -1517,6 +1956,17 @@ mgmtSignUpUser.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key2", "custom-value2");
 		}});
 AuthenticationInfo res = jwtService.signUp("Dummy", mgmtSignUpUser);
+
+// Optionally set recovery details, the refresh duration and the selected tenant
+mgmtSignUpUser.setUser(User.builder()
+    .email("dummy@example.com")
+    .recoveryEmail("recovery@example.com")
+    .recoveryPhone("+15555555555")
+    .build());
+mgmtSignUpUser.setRefreshDuration(3600);
+mgmtSignUpUser.setSelectedTenantId("tenant-id");
+mgmtSignUpUser.setIgnoreEnforceSSO(true);
+res = jwtService.signUp("Dummy", mgmtSignUpUser);
 ```
 
 Generate a JWT for a user, simulates a signup or in request.
@@ -1529,6 +1979,16 @@ mgmtSignUpUser.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key2", "custom-value2");
 		}});
 AuthenticationInfo res = jwtService.signUpOrIn("Dummy", mgmtSignUpUser);
+```
+
+Generate a JWT for an anonymous user, optionally with roles.
+
+```java
+JwtService jwtService = descopeClient.getManagementServices().getJwtService();
+AuthenticationInfo res = jwtService.anonymous(AnonymousUserRequest.builder()
+    .selectedTenant("tenant-id")
+    .roles(Arrays.asList("role-name"))
+    .build());
 ```
 
 Generate a client assertion JWT for OAuth 2.0 client credentials flow.

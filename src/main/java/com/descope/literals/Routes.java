@@ -14,6 +14,7 @@ public class Routes {
     // My details
     public static final String ME_LINK = "/v1/auth/me";
     public static final String HISTORY_LINK = "/v1/auth/me/history";
+    public static final String MY_TENANTS_LINK = "/v1/auth/me/tenants";
 
     // MagicLink
     public static final String SIGN_IN_MAGIC_LINK = "/v1/auth/magiclink/signin";
@@ -49,6 +50,7 @@ public class Routes {
     public static final String COMPOSE_OAUTH_LINK = "/v1/auth/oauth/authorize";
     public static final String COMPOSE_OAUTH_LINK_SIGN_IN = "/v1/auth/oauth/authorize/signin";
     public static final String COMPOSE_OAUTH_LINK_SIGN_UP = "/v1/auth/oauth/authorize/signup";
+    public static final String COMPOSE_OAUTH_LINK_UPDATE = "/v1/auth/oauth/authorize/update";
     public static final String EXCHANGE_OAUTH_LINK = "/v1/auth/oauth/exchange";
 
     // SAML
@@ -250,6 +252,12 @@ public class Routes {
     public static final String MANAGEMENT_GET_USER_CUSTOM_ATTRIBUTES = "/v1/mgmt/user/customattributes";
     public static final String MANAGEMENT_CREATE_USER_CUSTOM_ATTRIBUTES = "/v1/mgmt/user/customattribute/create";
     public static final String MANAGEMENT_DELETE_USER_CUSTOM_ATTRIBUTES = "/v1/mgmt/user/customattribute/delete";
+    public static final String MANAGEMENT_GET_FAMILY_SCOPED_CUSTOM_ATTRIBUTES =
+        "/v1/mgmt/user/families/customattributes";
+    public static final String MANAGEMENT_CREATE_FAMILY_SCOPED_CUSTOM_ATTRIBUTES =
+        "/v1/mgmt/user/families/customattribute/create";
+    public static final String MANAGEMENT_DELETE_FAMILY_SCOPED_CUSTOM_ATTRIBUTES =
+        "/v1/mgmt/user/families/customattribute/delete";
 
     // Outbound
     public static final String MANAGEMENT_FETCH_OUTBOUND_APP_USER_TOKEN = "/v1/mgmt/outbound/app/user/token";
@@ -376,5 +384,14 @@ public class Routes {
     public static final String USER_REMOVE_PASSKEY_LINK = "/v1/mgmt/user/passkey/delete";
     public static final String USER_LIST_PASSKEYS_LINK = "/v1/mgmt/user/passkeys/list";
     public static final String USER_REMOVE_TOTP_SEED_LINK = "/v1/mgmt/user/totp/delete";
+    public static final String PATCH_USERS_BATCH_LINK = "/v1/mgmt/user/patch/batch";
+    public static final String USER_IMPORT_LINK = "/v1/mgmt/user/import";
+    public static final String LOGOUT_USERS_LINK = "/v1/mgmt/user/logout/batch";
+    public static final String LOGOUT_USER_SESSION_LINK = "/v1/mgmt/user/logout/session";
+    public static final String USER_REMOVE_RECOVERY_CODES_LINK = "/v1/mgmt/user/recovery-codes/delete";
+    public static final String USER_LIST_TRUSTED_DEVICES_LINK = "/v1/mgmt/user/trusteddevices/list";
+    public static final String USER_REMOVE_TRUSTED_DEVICES_LINK = "/v1/mgmt/user/trusteddevices/remove";
+    public static final String USER_ADD_FAMILIES_LINK = "/v1/mgmt/user/update/family/add";
+    public static final String USER_REMOVE_FAMILIES_LINK = "/v1/mgmt/user/update/family/remove";
   }
 }

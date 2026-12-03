@@ -1,5 +1,6 @@
 package com.descope.model.password;
 
+import com.descope.model.magiclink.LoginOptions;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -12,4 +13,10 @@ import lombok.NoArgsConstructor;
 public class AuthenticationPasswordSignInRequestBody {
   private String loginId;
   private String password;
+  private String ssoAppId;
+  private LoginOptions loginOptions;
+
+  public AuthenticationPasswordSignInRequestBody(String loginId, String password) {
+    this(loginId, password, null, null);
+  }
 }

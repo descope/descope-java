@@ -33,4 +33,32 @@ public interface UserCustomAttributesService {
    * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
    */
   CustomAttributesResponse deleteCustomAttributes(DeleteCustomAttributesRequest request) throws DescopeException;
+
+  /**
+   * Get all family scoped user custom attributes.
+   *
+   * @return {@link CustomAttributesResponse}
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  CustomAttributesResponse getFamilyScopedCustomAttributes() throws DescopeException;
+
+  /**
+   * Create family scoped user custom attributes, whose values a user holds per family.
+   *
+   * @param request the custom attributes (1 or more) to create, each with a name and a type
+   * @return {@link CustomAttributesResponse}
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  CustomAttributesResponse createFamilyScopedCustomAttributes(CreateCustomAttributesRequest request)
+      throws DescopeException;
+
+  /**
+   * Delete family scoped user custom attributes.
+   *
+   * @param request the names of the attributes to delete
+   * @return {@link CustomAttributesResponse}
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be thrown.
+   */
+  CustomAttributesResponse deleteFamilyScopedCustomAttributes(DeleteCustomAttributesRequest request)
+      throws DescopeException;
 }

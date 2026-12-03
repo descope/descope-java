@@ -7,6 +7,7 @@ import static com.descope.literals.Routes.AuthEndPoints.HISTORY_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.LOG_OUT_ALL_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.LOG_OUT_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.ME_LINK;
+import static com.descope.literals.Routes.AuthEndPoints.MY_TENANTS_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.TENANT_SELECT_LINK;
 import static com.descope.utils.CollectionUtils.mapOf;
 
@@ -19,6 +20,7 @@ import com.descope.model.auth.ExchangeTokenRequest;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.Token;
 import com.descope.model.jwt.response.JWTResponse;
+import com.descope.model.user.response.MyTenantsResponse;
 import com.descope.model.user.response.UserHistoryResponse;
 import com.descope.model.user.response.UserResponse;
 import com.descope.proxy.ApiProxy;
@@ -70,11 +72,17 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
 
   @Override
   public AuthenticationInfo refreshSessionWithTokenAuthenticationInfo(String refreshToken) throws DescopeException {
+    return refreshSessionWithTokenAuthenticationInfo(refreshToken, null);
+  }
+
+  @Override
+  public AuthenticationInfo refreshSessionWithTokenAuthenticationInfo(String refreshToken, String externalToken)
+      throws DescopeException {
     if (StringUtils.isBlank(refreshToken)) {
       throw ServerCommonException.missingArguments("refresh token");
     }
 
-    AuthenticationInfo authInfo = refreshSession(refreshToken);
+    AuthenticationInfo authInfo = refreshSession(refreshToken, externalToken);
     if (authInfo.getRefreshToken() == null) { // refresh token is not returned because jwt rotation is not enabled
       authInfo.setRefreshToken(validateAndCreateToken(refreshToken));
     }
@@ -261,6 +269,21 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     ApiProxy apiProxy = getApiProxy(refreshToken);
     return apiProxy.getArray(getUri(HISTORY_LINK), new TypeReference<List<UserHistoryResponse>>() {
     });
+  }
+
+  @Override
+  public MyTenantsResponse myTenants(String refreshToken, boolean dct, List<String> tenantIds)
+      throws DescopeException {
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.missingArguments("refresh token");
+    }
+    validateJWT(refreshToken); // Will make sure token is still valid
+    ApiProxy apiProxy = getApiProxy(refreshToken);
+    Map<String, Object> body = mapOf("dct", dct);
+    if (tenantIds != null) {
+      body.put("ids", tenantIds);
+    }
+    return apiProxy.post(getUri(MY_TENANTS_LINK), body, MyTenantsResponse.class);
   }
 
   @Override

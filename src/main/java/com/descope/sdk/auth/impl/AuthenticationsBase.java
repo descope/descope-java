@@ -9,6 +9,7 @@ import static com.descope.utils.PatternUtils.PHONE_PATTERN;
 import com.descope.enums.DeliveryMethod;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AuthenticationInfo;
+import com.descope.model.auth.RefreshSessionRequest;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.Token;
 import com.descope.model.jwt.response.JWTResponse;
@@ -66,6 +67,7 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
       case SMS:
       case VOICE:
       case WHATSAPP:
+      case IM:
         String phone = user.getPhone();
         if (StringUtils.isBlank(phone)) {
           phone = loginId;
@@ -94,6 +96,7 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
       case SMS:
       case VOICE:
       case WHATSAPP:
+      case IM:
         return MaskedPhoneRes.class;
       case EMAIL:
         return MaskedEmailRes.class;
@@ -121,11 +124,18 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
   }
 
   AuthenticationInfo refreshSession(String refreshToken) {
+    return refreshSession(refreshToken, null);
+  }
+
+  AuthenticationInfo refreshSession(String refreshToken, String externalToken) {
     validateJWT(refreshToken);
     ApiProxy apiProxy = getApiProxy(refreshToken);
     URI refreshTokenLinkURL = composeRefreshTokenLinkURL();
 
-    JWTResponse jwtResponse = apiProxy.post(refreshTokenLinkURL, null, JWTResponse.class);
+    // No body without an external token, as before
+    RefreshSessionRequest body =
+        StringUtils.isBlank(externalToken) ? null : new RefreshSessionRequest(externalToken);
+    JWTResponse jwtResponse = apiProxy.post(refreshTokenLinkURL, body, JWTResponse.class);
     return getAuthenticationInfo(jwtResponse);
   }
 
@@ -144,9 +154,21 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
     if (StringUtils.isNotBlank(jwtResponse.getRefreshJwt())) {
       refreshToken = validateAndCreateToken(jwtResponse.getRefreshJwt());
     }
-    return new AuthenticationInfo(
+    AuthenticationInfo info = new AuthenticationInfo(
         sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
         jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly());
+    info.setSessionExpiration(jwtResponse.getSessionExpiration());
+    info.setExternalToken(jwtResponse.getExternalToken());
+    info.setClaims(jwtResponse.getClaims());
+    info.setTenantSSOID(jwtResponse.getTenantSSOID());
+    info.setTrustedDeviceJwt(jwtResponse.getTrustedDeviceJwt());
+    info.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
+    info.setCookieName(jwtResponse.getCookieName());
+    info.setSessionCookieName(jwtResponse.getSessionCookieName());
+    info.setSessionCookieDomain(jwtResponse.getSessionCookieDomain());
+    info.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
+    info.setExternalPasskey(jwtResponse.getExternalPasskey());
+    return info;
   }
 
   @SuppressWarnings("unchecked")

@@ -2,8 +2,13 @@ package com.descope.sdk.auth;
 
 import com.descope.exception.DescopeException;
 import com.descope.model.auth.AuthenticationInfo;
+import com.descope.model.magiclink.LoginOptions;
+import com.descope.model.magiclink.SignUpOptions;
 import com.descope.model.password.PasswordPolicy;
+import com.descope.model.password.PasswordResetOptions;
+import com.descope.model.password.PasswordResetResponse;
 import com.descope.model.user.User;
+import java.util.List;
 import java.util.Map;
 
 public interface PasswordService {
@@ -20,6 +25,19 @@ public interface PasswordService {
   AuthenticationInfo signUp(String loginId, User user, String password) throws DescopeException;
 
   /**
+   * Use to create a new user that authenticates with a password.
+   *
+   * @param loginId - new user login ID
+   * @param user - new user details
+   * @param password - new user cleartext password
+   * @param signUpOptions - optional {@link SignUpOptions} for the sign up
+   * @return {@link AuthenticationInfo} the authentication info created from the sign up
+   * @throws DescopeException - error upon failure
+   */
+  AuthenticationInfo signUp(String loginId, User user, String password, SignUpOptions signUpOptions)
+      throws DescopeException;
+
+  /**
    * Use to login a user by authenticating with a password.
    *
    * @param loginId - the user login ID
@@ -28,6 +46,20 @@ public interface PasswordService {
    * @throws DescopeException - error upon failure
    */
   AuthenticationInfo signIn(String loginId, String password) throws DescopeException;
+
+  /**
+   * Use to login a user by authenticating with a password.
+   *
+   * @param loginId - the user login ID
+   * @param password - the cleartext password for the user
+   * @param ssoAppId - optional SSO application ID to sign in to
+   * @param loginOptions - optional {@link LoginOptions LoginOptions}
+   * @param refreshToken - the user's refresh token, required when loginOptions sets stepup or mfa
+   * @return {@link AuthenticationInfo} the authentication info created from the sign in
+   * @throws DescopeException - error upon failure
+   */
+  AuthenticationInfo signIn(String loginId, String password, String ssoAppId, LoginOptions loginOptions,
+      String refreshToken) throws DescopeException;
 
   /**
    * Sends a password reset prompt to the user with the given login ID according to the password settings
@@ -59,6 +91,24 @@ public interface PasswordService {
       throws DescopeException;
 
   /**
+   * Sends a password reset prompt to the user with the given login ID according to the password settings
+   * defined in the Descope console.
+   * The user must be verified according to the configured password reset method.
+   * Once verified, use UpdateUserPassword to change the user's password.
+   *
+   * @param loginId - the user login ID
+   * @param redirectURL - an optional parameter that is used by Magic Link or Enchanted Link if those are the chosen
+   *                      reset methods. See the Magic Link and Enchanted Link sections for more details.
+   * @param templateOptions - used to pass dynamic options for the messaging (Email / SMS / Voice call / WhatsApp)
+   *                          template
+   * @param options - optional {@link PasswordResetOptions} for the reset
+   * @return {@link PasswordResetResponse} how the reset was sent
+   * @throws DescopeException - error upon failure
+   */
+  PasswordResetResponse sendPasswordReset(String loginId, String redirectURL, Map<String, String> templateOptions,
+      PasswordResetOptions options) throws DescopeException;
+
+  /**
    * Updates a user's password according to the given login ID.
    * This function requires the user to have an active session.
    *
@@ -86,6 +136,24 @@ public interface PasswordService {
    */
   AuthenticationInfo replaceUserPassword(String loginId, String oldPassword, String newPassword)
       throws DescopeException;
+
+  /**
+   * Updates a user's password according to the given login ID.
+   * This function requires the current or 'oldPassword' to be active.
+   * If the user can be successfully authenticated using the oldPassword, the user's
+   * password will be updated to newPassword.
+   *
+   * @param loginId - the user login ID
+   * @param oldPassword - the old valid password for the user
+   * @param newPassword - the new cleartext password that must conform to the password policy defined
+   *                      in the password settings in the Descope console.
+   * @param revokeOtherSessions - optional, revoke the user's other sessions
+   * @param revokeOtherSessionsTypes - optional, the session types to revoke
+   * @return {@link AuthenticationInfo} the authentication info created from the sign in with the new password
+   * @throws DescopeException - error upon failure
+   */
+  AuthenticationInfo replaceUserPassword(String loginId, String oldPassword, String newPassword,
+      Boolean revokeOtherSessions, List<String> revokeOtherSessionsTypes) throws DescopeException;
 
   /**
    * Fetch the rules for valid passwords configured in the policy in the Descope console.

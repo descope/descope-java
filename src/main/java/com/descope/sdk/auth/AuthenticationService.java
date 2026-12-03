@@ -4,6 +4,7 @@ import com.descope.exception.DescopeException;
 import com.descope.model.auth.AccessKeyLoginOptions;
 import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.jwt.Token;
+import com.descope.model.user.response.MyTenantsResponse;
 import com.descope.model.user.response.UserHistoryResponse;
 import com.descope.model.user.response.UserResponse;
 import java.util.List;
@@ -41,6 +42,18 @@ public interface AuthenticationService {
    * @throws DescopeException - error upon failure
    */
   AuthenticationInfo refreshSessionWithTokenAuthenticationInfo(String refreshToken) throws DescopeException;
+
+  /**
+   * Use to refresh the given session using a refresh token, sending an external token with the request.
+   * Returns the new authentication info with tokens.
+   *
+   * @param refreshToken - Refresh Token
+   * @param externalToken - optional external token, not sent when null or empty
+   * @return {@link AuthenticationInfo the full authentication info including refresh token and user}
+   * @throws DescopeException - error upon failure
+   */
+  AuthenticationInfo refreshSessionWithTokenAuthenticationInfo(String refreshToken, String externalToken)
+      throws DescopeException;
 
   /**
     * For a user with access to multiple tenants, set a specific tenant as the
@@ -275,4 +288,15 @@ public interface AuthenticationService {
    * @throws DescopeException if there is an error or token is not valid
    */
   List<UserHistoryResponse> history(String refreshToken) throws DescopeException;
+
+  /**
+   * Use to retrieve the tenants of the current session user. The request requires a valid refresh token.
+   *
+   * @param refreshToken a valid refresh token
+   * @param dct true to get the tenant set on the token's dct claim
+   * @param tenantIds IDs of tenants the user belongs to, to get; may be null
+   * @return {@link MyTenantsResponse} returns the user's tenants.
+   * @throws DescopeException if there is an error or token is not valid
+   */
+  MyTenantsResponse myTenants(String refreshToken, boolean dct, List<String> tenantIds) throws DescopeException;
 }

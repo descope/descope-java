@@ -13,4 +13,14 @@ import lombok.NoArgsConstructor;
 public class SignUpOptions {
   private Map<String, Object> customClaims;
   private Map<String, String> templateOptions;
+  private String locale;
+  // Sent base64 encoded
+  private byte[] pkceChallenge;
+  private String templateId;
+  private String tenantId;
+
+  public SignUpOptions(Map<String, Object> customClaims, Map<String, String> templateOptions) {
+    this.customClaims = customClaims;
+    this.templateOptions = templateOptions;
+  }
 }
