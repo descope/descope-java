@@ -60,6 +60,7 @@ public class ManagementServiceBuilder {
         .descoperService(new DescoperServiceImpl(client))
         .authAccessService(new AuthAccessServiceImpl(client))
         .projectSecretService(new ProjectSecretServiceImpl(client))
+        .engineService(new EngineServiceImpl(client))
         .build();
   }
 

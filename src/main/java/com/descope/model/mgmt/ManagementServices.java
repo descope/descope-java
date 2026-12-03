@@ -5,6 +5,7 @@ import com.descope.sdk.mgmt.AuditService;
 import com.descope.sdk.mgmt.AuthAccessService;
 import com.descope.sdk.mgmt.AuthzService;
 import com.descope.sdk.mgmt.DescoperService;
+import com.descope.sdk.mgmt.EngineService;
 import com.descope.sdk.mgmt.FGAService;
 import com.descope.sdk.mgmt.FlowService;
 import com.descope.sdk.mgmt.GroupService;
@@ -50,4 +51,5 @@ public class ManagementServices {
   DescoperService descoperService;
   AuthAccessService authAccessService;
   ProjectSecretService projectSecretService;
+  EngineService engineService;
 }
