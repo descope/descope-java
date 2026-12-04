@@ -416,5 +416,16 @@ public class Routes {
     public static final String MANAGEMENT_ENGINE_LOAD_LINK = "/v1/mgmt/engine/load";
     public static final String MANAGEMENT_ENGINE_ROTATE_LINK = "/v1/mgmt/engine/rotate";
     public static final String MANAGEMENT_ENGINES_LOAD_LINK = "/v1/mgmt/engines/load";
+
+    // Family
+    public static final String MANAGEMENT_FAMILY_CREATE_LINK = "/v1/mgmt/family/create";
+    public static final String MANAGEMENT_FAMILY_UPDATE_LINK = "/v1/mgmt/family/update";
+    public static final String MANAGEMENT_FAMILY_DELETE_LINK = "/v1/mgmt/family/delete";
+    public static final String MANAGEMENT_FAMILY_SEARCH_LINK = "/v1/mgmt/family/search";
+    public static final String MANAGEMENT_FAMILY_DEPENDENT_CREATE_LINK = "/v1/mgmt/family/dependent/create";
+    public static final String MANAGEMENT_FAMILY_DEPENDENT_DELETE_LINK = "/v1/mgmt/family/dependent/delete";
+    public static final String MANAGEMENT_FAMILY_IMPERSONATE_LINK = "/v1/mgmt/family/impersonate";
+    public static final String MANAGEMENT_FAMILY_STOP_IMPERSONATION_LINK = "/v1/mgmt/family/impersonate/stop";
+    public static final String MANAGEMENT_FAMILY_SETTINGS_LINK = "/v1/mgmt/family/settings";
   }
 }
