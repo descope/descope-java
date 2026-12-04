@@ -22,6 +22,7 @@ import com.descope.sdk.mgmt.ProjectSecretService;
 import com.descope.sdk.mgmt.ProjectService;
 import com.descope.sdk.mgmt.ResourceService;
 import com.descope.sdk.mgmt.RolesService;
+import com.descope.sdk.mgmt.ScimService;
 import com.descope.sdk.mgmt.SsoApplicationService;
 import com.descope.sdk.mgmt.SsoService;
 import com.descope.sdk.mgmt.TenantService;
@@ -60,4 +61,5 @@ public class ManagementServices {
   FamilyService familyService;
   AgenticService agenticService;
   ResourceService resourceService;
+  ScimService scimService;
 }
