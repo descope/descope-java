@@ -36,6 +36,25 @@ public interface OutboundAppsService {
   OutboundApp[] loadAllApplications() throws DescopeException;
 
   /**
+   * Update an outbound application. Unset tokenEndpointAuthMethod, tokenEndpointAuthSigningAlg and
+   * useNonce keep their stored value.
+   *
+   * @param app Required app with id and name
+   * @return The updated application
+   * @throws DescopeException in case of errors
+   */
+  OutboundApp updateOutboundApp(OutboundApp app) throws DescopeException;
+
+  /**
+   * Load an outbound application by its ID.
+   *
+   * @param id Required application ID
+   * @return The application
+   * @throws DescopeException in case of errors
+   */
+  OutboundApp loadOutboundApp(String id) throws DescopeException;
+
+  /**
    * Fetch the requested token (if exists) for the given user and outbound application.
    *
    * @param request The token details including the requested scopes
@@ -90,6 +109,15 @@ public interface OutboundAppsService {
    * @throws DescopeException in case of errors
    */
   void deleteOutboundAppUserTokens(DeleteOutboundAppUserTokensRequest request) throws DescopeException;
+
+  /**
+   * Delete all outbound application tokens of the given user for the given application.
+   *
+   * @param appId required application ID
+   * @param userId required user ID
+   * @throws DescopeException in case of errors
+   */
+  void deleteOutboundAppUserTokens(String appId, String userId) throws DescopeException;
 
   /**
    * Create an outbound application from an existing template.
@@ -202,4 +230,12 @@ public interface OutboundAppsService {
    * @throws DescopeException in case of errors
    */
   OutboundSCIMConfiguration loadSCIMConfiguration(String appId) throws DescopeException;
+
+  /**
+   * Delete the outbound SCIM configuration of an outbound application.
+   *
+   * @param appId required application ID
+   * @throws DescopeException in case of errors
+   */
+  void deleteSCIMConfiguration(String appId) throws DescopeException;
 }

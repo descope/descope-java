@@ -48,6 +48,7 @@ public class ManagementServiceBuilder {
         .accessKeyService(new AccessKeyServiceImpl(client))
         .permissionService(new PermissionServiceImpl(client))
         .auditService(new AuditServiceImpl(client))
+        .analyticsService(new AnalyticsServiceImpl(client))
         .authzService(new AuthzServiceImpl(client))
         .fgaService(new FGAServiceImpl(client))
         .projectService(new ProjectServiceImpl(client))
@@ -58,6 +59,10 @@ public class ManagementServiceBuilder {
         .inboundAppsService(new InboundAppsServiceImpl(client))
         .userCustomAttributesService(new UserCustomAttributesServiceImpl(client))
         .descoperService(new DescoperServiceImpl(client))
+        .authAccessService(new AuthAccessServiceImpl(client))
+        .projectSecretService(new ProjectSecretServiceImpl(client))
+        .engineService(new EngineServiceImpl(client))
+        .familyService(new FamilyServiceImpl(client))
         .agenticService(new AgenticServiceImpl(client))
         .build();
   }
