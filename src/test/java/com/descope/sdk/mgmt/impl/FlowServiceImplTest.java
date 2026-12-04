@@ -174,7 +174,7 @@ class FlowServiceImplTest {
             + "\"omitted\":[\"o1\"],\"roles\":{\"r1\":\"Role 1\"},\"userAttributes\":[\"ua1\"],"
             + "\"tenantAttributes\":[\"ta1\"]},\"unknown\":true}}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       final ExportedTheme theme = keyedFlowService().exportProjectTheme();
       ClassicHttpRequest request = captor.getValue();
       assertEquals("POST", request.getMethod());
@@ -197,7 +197,7 @@ class FlowServiceImplTest {
     ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
     CloseableHttpClient httpClient = mockHttpClient(captor, "{\"theme\":null}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       assertNull(keyedFlowService().exportProjectTheme());
     }
   }
@@ -245,7 +245,7 @@ class FlowServiceImplTest {
             .build())
         .build();
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       keyedFlowService().importProjectTheme(theme);
     }
     ClassicHttpRequest request = captor.getValue();
@@ -257,7 +257,7 @@ class FlowServiceImplTest {
         + "\"componentsVersion\":\"1.2.3\",\"references\":{\"connectors\":{\"c1\":\"Connector 1\"},"
         + "\"oauth\":[\"google\"],\"omitted\":[\"o1\"],\"roles\":{\"r1\":\"Role 1\"},"
         + "\"userAttributes\":[\"ua1\"],\"tenantAttributes\":[\"ta1\"]}}}", Map.class);
-    assertEquals(expected, objectMapper.readValue(requestBody(request), Map.class));
+    assertEquals(expected, objectMapper.readValue(requestBodyString(request), Map.class));
   }
 
   @Test
@@ -265,10 +265,10 @@ class FlowServiceImplTest {
     ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
     CloseableHttpClient httpClient = mockHttpClient(captor, "{}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       keyedFlowService().importProjectTheme(ExportedTheme.builder().styles(Collections.emptyMap()).build());
     }
-    assertEquals("{\"theme\":{\"styles\":{}}}", requestBody(captor.getValue()));
+    assertEquals("{\"theme\":{\"styles\":{}}}", requestBodyString(captor.getValue()));
   }
 
   private static FlowService keyedFlowService() {
@@ -280,7 +280,7 @@ class FlowServiceImplTest {
     return ManagementServiceBuilder.buildServices(client).getFlowService();
   }
 
-  private static String requestBody(ClassicHttpRequest request) throws IOException {
+  private static String requestBodyString(ClassicHttpRequest request) throws IOException {
     ByteArrayOutputStream bs = new ByteArrayOutputStream();
     request.getEntity().writeTo(bs);
     return new String(bs.toByteArray(), StandardCharsets.UTF_8);
