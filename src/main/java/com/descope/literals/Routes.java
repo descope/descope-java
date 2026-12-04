@@ -396,6 +396,11 @@ public class Routes {
     public static final String MANAGEMENT_SCIM_KEY_REVOKE_LINK = "/v1/mgmt/scim/key/revoke";
     public static final String MANAGEMENT_SCIM_KEY_ACTIVATE_LINK = "/v1/mgmt/scim/key/activate";
 
+    // Scope claim mapping
+    public static final String MANAGEMENT_SCOPE_CLAIM_MAPPING_GET_LINK = "/v1/mgmt/scopeClaimMapping/get";
+    public static final String MANAGEMENT_SCOPE_CLAIM_MAPPING_SET_LINK = "/v1/mgmt/scopeClaimMapping/set";
+    public static final String MANAGEMENT_SCOPE_CLAIM_MAPPING_DELETE_LINK = "/v1/mgmt/scopeClaimMapping/delete";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 

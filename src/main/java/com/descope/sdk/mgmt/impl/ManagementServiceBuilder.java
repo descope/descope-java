@@ -66,6 +66,7 @@ public class ManagementServiceBuilder {
         .agenticService(new AgenticServiceImpl(client))
         .resourceService(new ResourceServiceImpl(client))
         .scimService(new ScimServiceImpl(client))
+        .scopeClaimMappingService(new ScopeClaimMappingServiceImpl(client))
         .build();
   }
 

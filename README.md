@@ -109,6 +109,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 21. [Manage Agentic Identities and Governance](#manage-agentic-identities-and-governance)
 22. [Manage Dynamic Registration Templates](#manage-dynamic-registration-templates)
 23. [Manage SCIM Keys](#manage-scim-keys)
+24. [Manage Scope Claim Mapping](#manage-scope-claim-mapping)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -3208,6 +3209,47 @@ try {
     // Handle the error
 }
 
+```
+
+### Manage Scope Claim Mapping
+
+You can get, set and delete the project-wide mapping of OIDC scopes to JWT claims:
+
+```java
+ScopeClaimMappingService scms = descopeClient.getManagementServices().getScopeClaimMappingService();
+
+// Replace the whole mapping. Each claim value may be a static string or a {{...}} template.
+// When two entries set the same claim name, the later entry wins.
+try {
+    scms.setScopeClaimMapping(Arrays.asList(
+        ScopeClaimMappingEntry.builder()
+            .scope("email")
+            .claims(mapOf("email", "{{user.email}}"))
+            .description("Adds the user's email")
+            // Optional: limit a claim to some tokens; a claim without targets goes to every token
+            .claimTargets(mapOf("email", ClaimTokenTargets.builder()
+                .tokens(Arrays.asList(ClaimTokenTarget.ID_TOKEN, ClaimTokenTarget.USER_INFO))
+                .build()))
+            // Optional: add this scope to applications created from now on
+            .addToNewApplications(true)
+            .build()));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Get the mapping (an empty list when none is configured)
+try {
+    List<ScopeClaimMappingEntry> mappings = scms.getScopeClaimMapping();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete the mapping. This action is irreversible.
+try {
+    scms.deleteScopeClaimMapping();
+} catch (DescopeException de) {
+    // Handle the error
+}
 ```
 
 ## Code Examples
