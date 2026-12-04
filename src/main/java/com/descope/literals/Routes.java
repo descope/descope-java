@@ -401,6 +401,10 @@ public class Routes {
     public static final String MANAGEMENT_SCOPE_CLAIM_MAPPING_SET_LINK = "/v1/mgmt/scopeClaimMapping/set";
     public static final String MANAGEMENT_SCOPE_CLAIM_MAPPING_DELETE_LINK = "/v1/mgmt/scopeClaimMapping/delete";
 
+    // Session Classification
+    public static final String MANAGEMENT_SESSION_CLASSIFICATION_LINK = "/v1/mgmt/sessionclassification";
+    public static final String MANAGEMENT_SESSION_CLASSIFICATION_ALL_LINK = "/v1/mgmt/sessionclassification/all";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 

@@ -24,6 +24,7 @@ import com.descope.sdk.mgmt.ResourceService;
 import com.descope.sdk.mgmt.RolesService;
 import com.descope.sdk.mgmt.ScimService;
 import com.descope.sdk.mgmt.ScopeClaimMappingService;
+import com.descope.sdk.mgmt.SessionClassificationService;
 import com.descope.sdk.mgmt.SsoApplicationService;
 import com.descope.sdk.mgmt.SsoService;
 import com.descope.sdk.mgmt.TenantService;
@@ -64,4 +65,5 @@ public class ManagementServices {
   ResourceService resourceService;
   ScimService scimService;
   ScopeClaimMappingService scopeClaimMappingService;
+  SessionClassificationService sessionClassificationService;
 }

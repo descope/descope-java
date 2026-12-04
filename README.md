@@ -110,6 +110,7 @@ These sections show how to use the SDK to perform API management functions. Befo
 22. [Manage Dynamic Registration Templates](#manage-dynamic-registration-templates)
 23. [Manage SCIM Keys](#manage-scim-keys)
 24. [Manage Scope Claim Mapping](#manage-scope-claim-mapping)
+25. [Manage Session Classifications](#manage-session-classifications)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -3250,6 +3251,52 @@ try {
 } catch (DescopeException de) {
     // Handle the error
 }
+```
+
+### Manage Session Classifications
+
+You can get, set, delete and load all session classifications, named sets of session rules applied to the users assigned to them. The name is the ID: unique per project and immutable.
+
+```java
+SessionClassificationService scs = descopeClient.getManagementServices().getSessionClassificationService();
+
+// Create or update a session classification by name. On a new name the defaults are applied;
+// on an existing one, fields left unset keep their stored value.
+try {
+    SessionClassification c = scs.setSessionClassification(SessionClassification.builder()
+        .name("contractors") // required
+        .description("External contractors")
+        .sessionTimeLimitRule(SessionTimeLimitRule.MIN_OF_TENANTS)
+        .accessAllTenants(false)
+        .maxConcurrentSessions(3) // 0 means unlimited
+        .version(4) // optional: the version it was read at, to reject conflicting updates
+        .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Get a session classification by name
+try {
+    SessionClassification c = scs.getSessionClassification("contractors");
+    // c.getSessionTimeLimitRule(), c.getMaxConcurrentSessions(), c.getVersion()
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Delete a session classification. Users assigned to it are left without one.
+try {
+    scs.deleteSessionClassification("contractors");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Load all session classifications
+try {
+    List<SessionClassification> all = scs.loadAllSessionClassifications();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 ```
 
 ## Code Examples
