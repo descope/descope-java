@@ -20,6 +20,7 @@ import com.descope.model.scim.SCIMAccessKey;
 import com.descope.model.scim.SCIMAccessKeyCreateRequest;
 import com.descope.model.scim.SCIMAccessKeyResponse;
 import com.descope.model.scim.SCIMAccessKeyRotateRequest;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.mgmt.ScimService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
@@ -80,7 +81,7 @@ class ScimServiceImplTest {
       return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
     }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       call.run();
     }
     ClassicHttpRequest request = captor.getValue();
