@@ -3,6 +3,7 @@ package com.descope.sdk.mgmt.impl;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_AUDIT_CREATE_EVENT;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_AUDIT_SEARCH_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_AUDIT_WEBHOOK_CREATE;
+import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_AUDIT_WEBHOOK_SET;
 
 import com.descope.enums.AuditType;
 import com.descope.exception.DescopeException;
@@ -166,5 +167,17 @@ class AuditServiceImpl extends ManagementsBase implements AuditService {
     }
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(getUri(MANAGEMENT_AUDIT_WEBHOOK_CREATE), webhook, Void.class);
+  }
+
+  @Override
+  public void setAuditWebhook(AuditWebhook webhook) throws DescopeException {
+    if (webhook == null) {
+      throw ServerCommonException.invalidArgument("AuditWebhook");
+    }
+    if (StringUtils.isBlank(webhook.getName())) {
+      throw ServerCommonException.invalidArgument("AuditWebhook.Name");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(MANAGEMENT_AUDIT_WEBHOOK_SET), webhook, Void.class);
   }
 }

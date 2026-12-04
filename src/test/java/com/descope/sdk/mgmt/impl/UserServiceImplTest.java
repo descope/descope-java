@@ -30,6 +30,7 @@ import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.AuthenticationServices;
 import com.descope.model.auth.InviteOptions;
 import com.descope.model.client.Client;
+import com.descope.model.client.SdkInfo;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.model.mgmt.ManagementServices;
 import com.descope.model.user.User;
@@ -54,6 +55,7 @@ import com.descope.model.user.response.UserResponseDetails;
 import com.descope.model.user.response.UsersBatchResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.TestUtils;
 import com.descope.sdk.auth.AuthenticationService;
 import com.descope.sdk.auth.MagicLinkService;
@@ -243,6 +245,47 @@ public class UserServiceImplTest {
       assertTrue(response.getUser().getVerifiedPhone());
       assertEquals(expectedResponse.getUser().getPicture(), response.getUser().getPicture());
       assertEquals(expectedResponse.getUser().getRoleNames(), response.getUser().getRoleNames());
+    }
+  }
+
+  @Test
+  void testPatchLegacyUserTenantsSendsUserTenantsList() {
+    List<AssociatedTenant> tenants = Collections.singletonList(
+        AssociatedTenant.builder().tenantId("t1").roleNames(Arrays.asList("r1")).build());
+    PatchUserRequest built = PatchUserRequest.builder().userTenants(tenants).build();
+    assertEquals(tenants, built.getUserTenantsList());
+    assertEquals(tenants, built.getUserTenants());
+    PatchUserRequest set = new PatchUserRequest();
+    set.setUserTenants(tenants);
+    PatchUserRequest constructed = new PatchUserRequest(null, null, null, null, null, null, null, tenants, null,
+        null, null, null, null);
+    for (PatchUserRequest patch : Arrays.asList(built, set, constructed)) {
+      Map<String, Object> body = capturePatchBody(patch);
+      assertEquals(Collections.singletonMap("items", tenants), body.get("userTenantsList"));
+      assertFalse(body.containsKey("userTenants"));
+    }
+  }
+
+  @Test
+  void testPatchUserTenantsListNullAndEmpty() {
+    Map<String, Object> body = capturePatchBody(PatchUserRequest.builder().name("n").build());
+    assertFalse(body.containsKey("userTenantsList"));
+    assertFalse(body.containsKey("userTenants"));
+    body = capturePatchBody(PatchUserRequest.builder().userTenants(Collections.emptyList()).build());
+    assertEquals(Collections.singletonMap("items", Collections.emptyList()), body.get("userTenantsList"));
+    assertFalse(body.containsKey("userTenants"));
+  }
+
+  @SuppressWarnings("unchecked")
+  private Map<String, Object> capturePatchBody(PatchUserRequest patch) {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(new UserResponseDetails()).when(apiProxy).patch(any(), any(), any());
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      userService.patch("u1", patch);
+      ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+      verify(apiProxy).patch(any(), captor.capture(), any());
+      return captor.getValue();
     }
   }
 
@@ -925,6 +968,54 @@ public class UserServiceImplTest {
     assertEquals("The page argument is invalid", thrown.getMessage());
   }
 
+  @Test
+  void testLoadUsersForSuccess() throws Exception {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mockHttpClient(captor, 200,
+        "{\"users\":[{\"userId\":\"u1\",\"loginIds\":[\"a@b.c\"],\"email\":\"a@b.c\","
+            + "\"status\":\"enabled\"},{\"userId\":\"u2\",\"status\":\"disabled\"}],\"total\":2}");
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
+      AllUsersResponseDetails res = mgmtKeyUserService().loadUsers(Arrays.asList("u1", "u2"), true);
+      assertEquals(2, res.getTotal());
+      assertEquals(2, res.getUsers().size());
+      assertEquals("u1", res.getUsers().get(0).getUserId());
+      assertEquals(Arrays.asList("a@b.c"), res.getUsers().get(0).getLoginIds());
+      assertEquals("a@b.c", res.getUsers().get(0).getEmail());
+      assertEquals("enabled", res.getUsers().get(0).getStatus());
+      assertEquals("u2", res.getUsers().get(1).getUserId());
+      assertEquals("disabled", res.getUsers().get(1).getStatus());
+      ClassicHttpRequest request = captor.getValue();
+      assertEquals("POST", request.getMethod());
+      assertTrue(request.getRequestUri().endsWith("/v1/mgmt/users/load"));
+      assertEquals("Bearer " + MGMT_PROJECT_ID + ":" + MGMT_KEY, request.getFirstHeader("Authorization").getValue());
+      assertEquals(mapOf("userIds", Arrays.asList("u1", "u2"), "includeInvalidUsers", true), requestBody(request));
+    }
+  }
+
+  @Test
+  void testLoadUsersSendsIncludeInvalidUsersFalse() throws Exception {
+    ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
+    CloseableHttpClient httpClient = mockHttpClient(captor, 200, "{\"users\":null}");
+    try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
+      AllUsersResponseDetails res = mgmtKeyUserService().loadUsers(Arrays.asList("u1"), false);
+      assertEquals(mapOf("userIds", Arrays.asList("u1"), "includeInvalidUsers", false),
+          requestBody(captor.getValue()));
+      assertNull(res.getUsers());
+      assertEquals(0, res.getTotal());
+    }
+  }
+
+  @Test
+  void testLoadUsersForEmptyUserIds() {
+    ServerCommonException thrown = assertThrows(ServerCommonException.class,
+        () -> userService.loadUsers(Collections.emptyList(), false));
+    assertEquals("The User IDs argument is invalid", thrown.getMessage());
+    thrown = assertThrows(ServerCommonException.class, () -> userService.loadUsers(null, false));
+    assertEquals("The User IDs argument is invalid", thrown.getMessage());
+  }
+
   @RetryingTest(value = 3, suspendForMs = 30000, onExceptions = RateLimitExceededException.class)
   void testFunctionalFullCycle() {
     String loginId = TestUtils.getRandomName("u-");
@@ -1494,7 +1585,7 @@ public class UserServiceImplTest {
     CloseableHttpClient httpClient = mockHttpClient(captor, 200,
         "{\"id\":\"r1\",\"after\":\"2026-01-01T00:00:00Z\",\"before\":\"2026-02-01T10:30:00Z\"}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       final LogoutSessionRange range = userService.logoutSessionsCreatedBetween(
           null, Instant.parse("2026-01-01T00:00:00Z"), null);
       Map<?, ?> body = requestBody(captor.getValue());
@@ -1521,7 +1612,7 @@ public class UserServiceImplTest {
         "{\"id\":\"r1\",\"after\":\"2026-01-01T00:00:00Z\",\"before\":\"2026-02-01T10:30:00Z\","
             + "\"sessionTypes\":[\"web\"]}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       final LogoutSessionRange range = userService.logoutSessionsCreatedBetween(
           Instant.parse("2026-02-01T10:30:00Z"), Instant.parse("2026-01-01T00:00:00Z"), Arrays.asList("web"));
       Map<?, ?> body = requestBody(captor.getValue());
@@ -1542,7 +1633,7 @@ public class UserServiceImplTest {
     CloseableHttpClient httpClient = mockHttpClient(captor, 200,
         "{\"id\":\"r1\",\"after\":\"1970-01-01T00:00:00Z\",\"before\":\"2026-02-01T10:30:00Z\"}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       final LogoutSessionRange range = userService.logoutSessionsCreatedBetween(
           Instant.parse("2026-02-01T10:30:00Z"), null, null);
       Map<?, ?> body = requestBody(captor.getValue());
@@ -1563,7 +1654,7 @@ public class UserServiceImplTest {
             + "\"sessionTypes\":[]},{\"id\":\"r2\",\"after\":\"2026-01-01T00:00:00Z\","
             + "\"before\":\"2026-01-02T00:00:00Z\",\"sessionTypes\":[\"web\",\"mobile\"]}]}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       List<LogoutSessionRange> ranges = userService.listLogoutSessionRanges();
       assertTrue(captor.getValue().getRequestUri().endsWith("/v1/mgmt/user/logout/sessions/list"));
       assertTrue(requestBody(captor.getValue()).isEmpty());
@@ -1582,7 +1673,7 @@ public class UserServiceImplTest {
     ArgumentCaptor<ClassicHttpRequest> captor = ArgumentCaptor.forClass(ClassicHttpRequest.class);
     CloseableHttpClient httpClient = mockHttpClient(captor, 200, "{}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       userService.deleteLogoutSessionRange("r1");
       assertTrue(captor.getValue().getRequestUri().endsWith("/v1/mgmt/user/logout/sessions/delete"));
       assertEquals(mapOf("id", "r1"), requestBody(captor.getValue()));
@@ -1595,12 +1686,25 @@ public class UserServiceImplTest {
     CloseableHttpClient httpClient = mockHttpClient(captor, 404,
         "{\"errorDescription\":\"Logout session range not found\"}");
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       ServerCommonException thrown = assertThrows(ServerCommonException.class,
           () -> userService.deleteLogoutSessionRange("unknown"));
       assertEquals("404", thrown.getCode());
       assertEquals("Logout session range not found", thrown.getMessage());
     }
+  }
+
+  private static final String MGMT_PROJECT_ID = "P123456789012345678901234567";
+  private static final String MGMT_KEY = "some-management-key";
+
+  private UserService mgmtKeyUserService() {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(MGMT_PROJECT_ID)
+        .managementKey(MGMT_KEY)
+        .sdkInfo(SdkInfo.builder().name("java").build())
+        .build();
+    return ManagementServiceBuilder.buildServices(client).getUserService();
   }
 
   @SuppressWarnings({"unchecked", "rawtypes"})

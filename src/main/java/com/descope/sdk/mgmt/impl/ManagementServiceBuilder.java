@@ -59,6 +59,10 @@ public class ManagementServiceBuilder {
         .inboundAppsService(new InboundAppsServiceImpl(client))
         .userCustomAttributesService(new UserCustomAttributesServiceImpl(client))
         .descoperService(new DescoperServiceImpl(client))
+        .authAccessService(new AuthAccessServiceImpl(client))
+        .projectSecretService(new ProjectSecretServiceImpl(client))
+        .engineService(new EngineServiceImpl(client))
+        .familyService(new FamilyServiceImpl(client))
         .build();
   }
 
