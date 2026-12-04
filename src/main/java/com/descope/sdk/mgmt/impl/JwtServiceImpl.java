@@ -9,7 +9,9 @@ import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_SIGN_UP
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_SIGN_UP_OR_IN;
 import static com.descope.literals.Routes.ManagementEndPoints.STOP_IMPERSONATION_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.UPDATE_JWT_LINK;
+import static com.descope.utils.CollectionUtils.addIfNotNull;
 import static com.descope.utils.CollectionUtils.mapOf;
+import static com.descope.utils.JwtUtils.ALLOWED_ALGORITHMS;
 
 import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.DescopeException;
@@ -35,7 +37,6 @@ import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
 
 class JwtServiceImpl extends ManagementsBase implements JwtService {
-
   JwtServiceImpl(Client client) {
     super(client);
   }
@@ -166,6 +167,10 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
     if (expiresIn == null || expiresIn <= 0) {
       throw ServerCommonException.invalidArgument("expiresIn");
     }
+    // Validate algorithm against whitelist to prevent algorithm confusion attacks
+    if (algorithm != null && !ALLOWED_ALGORITHMS.contains(algorithm)) {
+      throw ServerCommonException.invalidArgument("algorithm");
+    }
 
     ClientAssertionRequest request = ClientAssertionRequest.builder()
         .issuer(issuer)
@@ -185,18 +190,15 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
   @Override
   public String impersonate(String impersonatorId, String loginId, boolean validateConsent,
       Map<String, Object> customClaims, String tenantId) throws DescopeException {
-    if (StringUtils.isBlank(loginId)) {
-      throw ServerCommonException.invalidArgument("loginId");
-    }
-    if (StringUtils.isBlank(impersonatorId)) {
-      throw ServerCommonException.invalidArgument("impersonatorId");
-    }
-    Map<String, Object> request = mapOf(
-        "loginId", loginId,
-        "impersonatorId", impersonatorId,
-        "validateConsent", validateConsent,
-        "customClaims", customClaims,
-        "selectedTenant", tenantId);
+    return impersonate(impersonatorId, loginId, validateConsent, customClaims, tenantId, null, null);
+  }
+
+  @Override
+  public String impersonate(String impersonatorId, String loginId, boolean validateConsent,
+      Map<String, Object> customClaims, String tenantId, Integer refreshDuration, String sessionCookieName)
+      throws DescopeException {
+    Map<String, Object> request = impersonateRequest(impersonatorId, loginId, validateConsent, customClaims,
+        tenantId, refreshDuration, sessionCookieName);
     ApiProxy apiProxy = getApiProxy();
     UpdateJwtResponse jwtResponse = apiProxy.post(getUri(IMPERSONATE_LINK), request, UpdateJwtResponse.class);
     return jwtResponse.getJwt();
@@ -205,6 +207,45 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
   @Override
   public String impersonateStepup(String impersonatorId, String loginId, boolean validateConsent,
       Map<String, Object> customClaims, String tenantId) throws DescopeException {
+    return impersonateStepup(impersonatorId, loginId, validateConsent, customClaims, tenantId, null, null);
+  }
+
+  @Override
+  public String impersonateStepup(String impersonatorId, String loginId, boolean validateConsent,
+      Map<String, Object> customClaims, String tenantId, Integer refreshDuration, String sessionCookieName)
+      throws DescopeException {
+    Map<String, Object> request = impersonateRequest(impersonatorId, loginId, validateConsent, customClaims,
+        tenantId, refreshDuration, sessionCookieName);
+    ApiProxy apiProxy = getApiProxy();
+    UpdateJwtResponse jwtResponse = apiProxy.post(getUri(IMPERSONATE_STEPUP_LINK), request, UpdateJwtResponse.class);
+    return jwtResponse.getJwt();
+  }
+
+  @Override
+  public String stopImpersonation(String jwt, Map<String, Object> customClaims, String tenantId)
+      throws DescopeException {
+    return stopImpersonation(jwt, customClaims, tenantId, null);
+  }
+
+  @Override
+  public String stopImpersonation(String jwt, Map<String, Object> customClaims, String tenantId,
+      Integer refreshDuration) throws DescopeException {
+    if (StringUtils.isBlank(jwt)) {
+      throw ServerCommonException.invalidArgument("jwt");
+    }
+    Map<String, Object> request = mapOf(
+        "jwt", jwt,
+        "customClaims", customClaims,
+        "selectedTenant", tenantId);
+    addIfNotNull(request, "refreshDuration", refreshDuration);
+    ApiProxy apiProxy = getApiProxy();
+    UpdateJwtResponse jwtResponse = apiProxy.post(getUri(STOP_IMPERSONATION_LINK), request, UpdateJwtResponse.class);
+    return jwtResponse.getJwt();
+  }
+
+  private static Map<String, Object> impersonateRequest(String impersonatorId, String loginId,
+      boolean validateConsent, Map<String, Object> customClaims, String tenantId, Integer refreshDuration,
+      String sessionCookieName) {
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("loginId");
     }
@@ -217,23 +258,12 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
         "validateConsent", validateConsent,
         "customClaims", customClaims,
         "selectedTenant", tenantId);
-    ApiProxy apiProxy = getApiProxy();
-    UpdateJwtResponse jwtResponse = apiProxy.post(getUri(IMPERSONATE_STEPUP_LINK), request, UpdateJwtResponse.class);
-    return jwtResponse.getJwt();
-  }
-
-  @Override
-  public String stopImpersonation(String jwt, Map<String, Object> customClaims, String tenantId)
-      throws DescopeException {
-    if (StringUtils.isBlank(jwt)) {
-      throw ServerCommonException.invalidArgument("jwt");
+    if (refreshDuration != null) {
+      request.put("refreshDuration", refreshDuration);
     }
-    Map<String, Object> request = mapOf(
-        "jwt", jwt,
-        "customClaims", customClaims,
-        "selectedTenant", tenantId);
-    ApiProxy apiProxy = getApiProxy();
-    UpdateJwtResponse jwtResponse = apiProxy.post(getUri(STOP_IMPERSONATION_LINK), request, UpdateJwtResponse.class);
-    return jwtResponse.getJwt();
+    if (StringUtils.isNotBlank(sessionCookieName)) {
+      request.put("sessionCookieName", sessionCookieName);
+    }
+    return request;
   }
 }
