@@ -1824,11 +1824,6 @@ try {
                 put("custom-key1", "custom-value1");
                 put("custom-key2", "custom-value2");
             }}).getJwt();
-    // Optionally also set a new expiration in seconds (null or 0 keeps the current one)
-    String res2 = jwts.updateJWTWithCustomClaims("original-jwt",
-            new HashMap<String, Object>() {{
-                put("custom-key1", "custom-value1");
-            }}, 3600).getJwt();
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1907,49 +1902,6 @@ try {
     String originalJwt = jwtService.stopImpersonation(jwt, null, "tenant-id");
     // Optionally set the refresh duration of the returned JWT
     String originalJwtWithRefresh = jwtService.stopImpersonation(jwt, null, "tenant-id", 3600);
-} catch (DescopeException de) {
-    // Handle the error
-}
-```
-
-Manage JWT templates, and create templates from the library of starter templates shipped by Descope.
-
-```java
-JwtService jwtService = descopeClient.getManagementServices().getJwtService();
-try {
-    // Create a template; name and type are required
-    JwtTemplate created = jwtService.createJwtTemplate(JwtTemplate.builder()
-        .name("My template")
-        .description("Adds the department claim")
-        .type(JwtTemplateType.USER)
-        .authSchema(JwtTemplateAuthSchema.DEFAULT)
-        .template(new HashMap<String, Object>() {{ put("department", "{{user.customAttributes.department}}"); }})
-        .tags(Arrays.asList("hr"))
-        .build());
-    // Validate a template without saving it, by its ID, an inline template, or both
-    ValidateJwtTemplateResponse validation = jwtService.validateJwtTemplate(created.getId(), null);
-    if (!Boolean.TRUE.equals(validation.getValid())) {
-        for (JwtTemplateValidationIssue issue : validation.getIssues()) {
-            // issue.getField(), issue.getCode(), issue.getMessage(), issue.getHint()
-        }
-    }
-    // Update a template; all fields override the existing template
-    created.setName("My renamed template");
-    JwtTemplate updated = jwtService.updateJwtTemplate(created);
-    // Load one template or list them all
-    JwtTemplate loaded = jwtService.loadJwtTemplate(updated.getId());
-    List<JwtTemplate> templates = jwtService.listJwtTemplates();
-    // Delete a template. This action is irreversible.
-    jwtService.deleteJwtTemplate(updated.getId());
-
-    // Browse the template library and create a template from an entry
-    List<JwtTemplateLibraryEntry> entries = jwtService.listJwtTemplateLibrary();
-    JwtTemplateLibraryEntry entry = jwtService.loadJwtTemplateLibraryEntry(entries.get(0).getId());
-    JwtTemplate fromLibrary = jwtService.applyJwtTemplateFromLibrary(ApplyJwtTemplateFromLibraryRequest.builder()
-        .libraryEntryId(entry.getId())
-        .nameOverride("My library template")
-        .tagsOverride(Arrays.asList("starter"))
-        .build());
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -2414,35 +2366,6 @@ try {
             //         // .values(new String[] { "value1", "value2" }) // if supported
             //         .build()
             // })
-            // .consentFlowId("consent-flow-id") // create only, as are clientId, clientSecret and nonConfidentialClient
-            // .logoUrl("https://example.com/logo.png")
-            // .clientType(InboundAppClientType.CONFIDENTIAL)
-            // .clientAuthMethod(InboundAppClientAuthMethod.CLIENT_SECRET)
-            // .defaultAudience(InboundAppDefaultAudience.CLIENT_ID)
-            // .audienceWhitelist(Arrays.asList("https://api.example.com")) // up to 100
-            // .allowedTenants(Arrays.asList("tenant-id"))
-            // .sessionSettings(InboundAppSessionSettings.builder()
-            //     .enabled(true)
-            //     .refreshTokenExpiration(4)
-            //     .refreshTokenExpirationUnit(InboundAppTimeUnit.WEEKS)
-            //     .sessionTokenExpiration(10)
-            //     .sessionTokenExpirationUnit(InboundAppTimeUnit.MINUTES)
-            //     .keySessionTokenExpirationUnit(InboundAppTimeUnit.MINUTES)
-            //     .build())
-            // .forcePkce(true)
-            // .forceDpop(true)
-            // .forcePar(true)
-            // .clientCredentialsDisabled(true) // also authorizationCode, refreshToken, jwtBearer, deviceCode, tokenExchange
-            // .cibaEnabled(true) // requires .cibaSettings(...)
-            // .noScopeBehavior(InboundAppNoScopeBehavior.GRANT_DEFAULT_SCOPES)
-            // .defaultScopes(Arrays.asList("scope-name")) // up to 100
-            // .customAttributes(Collections.singletonMap("key", "value"))
-            // .tags(Arrays.asList("tag")) // up to 100
-            // .agentic(true) // makes the app an Agentic Identity Hub client
-            // .createdBy("owner-user-id-or-login-id")
-            // Also: jwtBearerSettings, connectionsScopes, cibaSettings, jarSettings, scopeClaimMapping (ignored on create),
-            // mtlsClientAuthMethods, rarSettings, idJagTargetClients, clientAssertions, workloadClientAssertions,
-            // forceAddAllAuthorizationInfo, allowPartialScopes, forceMtls
             .build()
     );
     String appId = response.getId();
@@ -2457,10 +2380,9 @@ try {
         InboundAppRequest.builder()
             .id("app-id") // required
             .name("Updated Name") // required
-            .loginPageUrl("https://example.com/login") // required
             // .description("optional-description")
             // .logo("optional-logo")
-            // Accepts the same fields as create, except the create-only ones
+            // .loginPageUrl("optional-loginPageUrl")
             // .approvedCallbackUrls(new String[] { "https://example.com/callback1" })
             // .permissionsScopes(new InboundAppScope[] {
             //     InboundAppScope.builder().name("scope-name").build()
@@ -2480,9 +2402,6 @@ try {
         InboundAppRequest.builder()
             .id("app-id") // required
             // .name("Patched Name")
-            // .refreshTokenDisabled(false) // an explicit false or empty value is sent
-            // .createdBy("") // an empty owner clears it
-            // Accepts the same fields as update
             // .description("optional-description")
             // .logo("optional-logo")
             // .loginPageUrl("optional-loginPageUrl")
@@ -2527,32 +2446,6 @@ try {
     // Handle the error
 }
 
-// Get a named secret of the application (the default secret when the name is empty)
-try {
-    String secret = inboundAppsService.getApplicationSecret("app-id", "secret-name");
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Add a named secret to the application
-try {
-    InboundAppSecretAddResponse res = inboundAppsService.addApplicationSecret(
-        "app-id", // required
-        "secret-name", // required
-        null); // optional expiration, in seconds since the epoch; null or 0 for never
-    String secret = res.getSecret();
-    InboundAppSecretMeta meta = res.getMeta(); // id, name, status, expireTime, createdTime
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Revoke a named secret of the application (returns the remaining secrets)
-try {
-    List<InboundAppSecretMeta> remaining = inboundAppsService.revokeApplicationSecret("app-id", "secret-name");
-} catch (DescopeException de) {
-    // Handle the error
-}
-
 // Rotate the application's secret (returns new secret)
 try {
     String newSecret = inboundAppsService.rotateApplicationSecret("app-id"); 
@@ -2566,43 +2459,6 @@ try {
     for (InboundApp app : apps) {
         // Do something
     }
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Load inbound applications a page at a time, with optional filters
-try {
-    LoadAllApplicationsResponse res = inboundAppsService.loadAllApplications(
-        InboundAppLoadAllOptions.builder()
-            // .page(0)
-            // .limit(100)
-            // .createdBy("Owner Name") // the owner's display name, ignoring case
-            // .agentic(true) // true: only Agentic Identity Hub clients, false: only other apps
-            .build()
-    );
-    // res.getApps(), res.getTotal()
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Delete several inbound applications
-try {
-    inboundAppsService.deleteApplications(Arrays.asList("app-id-1", "app-id-2"));
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Create a consent for a user on an inbound app
-try {
-    InboundAppConsent consent = inboundAppsService.createConsent(
-        InboundAppConsentCreateRequest.builder()
-            .appId("app-id") // required
-            .userId("user-id") // required
-            // .scopes(Arrays.asList("scope-name")) // up to 1000, including all of the app's mandatory scopes
-            // .tenantId("tenant-id") // the user must be a member of it
-            // .expireTime(1767225600L) // seconds since the epoch; 0 for never
-            .build()
-    );
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -2646,99 +2502,9 @@ try {
             // .consentId("consent-id") 
             // .tenantId("tenant-id") 
             // .page("page-token") 
-            // .limit(100)
             .build()
     );
     // res.getConsents(), res.getTotal()
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// The v2 methods use scope claim mapping instead of attribute scopes, and support the newer app settings
-
-// Create an inbound application (v2)
-try {
-    InboundAppV2CreateResponse response = inboundAppsService.createApplicationV2(
-        InboundAppV2CreateRequest.builder()
-            .name("My Inbound App") // required
-            .description("My application description")
-            .loginPageUrl("https://example.com/login")
-            .approvedCallbackUrls(Arrays.asList("https://example.com/callback"))
-            .permissionsScopes(Arrays.asList(
-                InboundAppV2Scope.builder().name("read").description("Read access").build()))
-            .scopeClaimMapping(Arrays.asList(
-                InboundAppScopeClaimMapping.builder()
-                    .scope("email")
-                    .claims(Collections.singletonMap("email", "{{user.email}}"))
-                    .build()))
-            // .clientType(InboundAppClientType.CONFIDENTIAL) // the account's default when unset
-            // .clientAuthMethod(InboundAppClientAuthMethod.PRIVATE_KEY_JWT)
-            // .defaultAudience(InboundAppDefaultAudience.CLIENT_ID)
-            // .noScopeBehavior(InboundAppNoScopeBehavior.GRANT_DEFAULT_SCOPES)
-            // .defaultScopes(Arrays.asList("read"))
-            // .tags(Arrays.asList("internal"))
-            // .agentic(true) // add the app to the Agentic Identity Hub
-            // .createdBy("user-id-or-login-id") // the owner; defaults to the caller
-            .build()
-    );
-    String appId = response.getId();
-    String clientId = response.getClientId();
-    String clientSecret = response.getSecret();
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Update an inbound application (v2): replaces the whole app, so pass the current clientType to keep it.
-// agentic and createdBy keep their stored value when unset.
-try {
-    inboundAppsService.updateApplicationV2(
-        InboundAppV2UpdateRequest.builder()
-            .id("app-id") // required
-            .name("Updated App Name") // required
-            .loginPageUrl("https://example.com/login") // required
-            .clientType(InboundAppClientType.CONFIDENTIAL)
-            .build()
-    );
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Patch an inbound application (v2): only the fields you set change; set "" or false to clear a string or boolean field (enum fields cannot be cleared)
-try {
-    inboundAppsService.patchApplicationV2(
-        InboundAppV2PatchRequest.builder()
-            .id("app-id") // required
-            .name("Patched App Name")
-            // .agentic(false) // remove the app from the Agentic Identity Hub
-            // .createdBy("") // clear the owner
-            .build()
-    );
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Load an inbound application (v2) by ID or by client ID
-try {
-    InboundAppV2 app = inboundAppsService.loadApplicationV2("app-id");
-    InboundAppV2 sameApp = inboundAppsService.loadApplicationByClientIdV2("client-id");
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Load a page of inbound applications (v2). Pages start at 0; a limit of 0 returns the default amount.
-try {
-    LoadAllApplicationsV2Response res = inboundAppsService.loadAllApplicationsV2(
-        InboundAppV2LoadAllOptions.builder()
-            .page(0)
-            .limit(20)
-            // .createdBy("Owner Name") // the owner's display name, ignoring case
-            // .agentic(true) // only Agentic Identity Hub clients (false: only the others)
-            .build()
-    );
-    for (InboundAppV2 app : res.getApps()) {
-        // Do something
-    }
-    // res.getTotal()
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -2823,14 +2589,6 @@ try {
     // Handle the error
 }
 
-// Clone the current project to a new production project with the given tags
-try {
-    NewProjectResponse resp = ps.cloneProject("New Project Name", ProjectEnvironment.Production,
-        Arrays.asList("tag1", "tag2"));
-} catch (DescopeException de) {
-    // Handle the error
-}
-
 // Update the project's tags
 try {
     ps.updateTags(Arrays.asList("production", "eu"));
@@ -2875,35 +2633,6 @@ try {
 
     // Update the current project's settings to mirror those in the exported data
     ps.importProject(files);
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-```
-
-You can also work with project snapshots. A snapshot doesn't include secrets, so provide the ones the
-import needs in `inputSecrets`, and validate the snapshot first to find out which are missing.
-
-```java
-try {
-    // Export a snapshot of the current project, leave the format unset for the default
-    ExportSnapshotResponse exported = ps.exportSnapshot(ExportSnapshotRequest.builder().build());
-
-    ImportSnapshotRequest req = ImportSnapshotRequest.builder()
-        .files(exported.getFiles())
-        .inputSecrets(SnapshotSecrets.builder()
-            .connectors(Arrays.asList(SnapshotSecret.builder()
-                .id("connector-id").name("My Connector").type("connector-type").value("connector-secret")
-                .build()))
-            .build())
-        .build();
-
-    // Check the snapshot can be imported, and which secrets it still needs
-    ValidateSnapshotResponse validation = ps.validateSnapshot(req);
-    if (validation.isOk()) {
-        // Update the current project's settings to mirror those in the snapshot
-        ps.importSnapshot(req);
-    }
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -3255,18 +2984,6 @@ try {
     // var params = UriUtils.splitQuery("https://example.com" + res.getLink());
     // enchantedLinkService.verify(params.get("t").get(0));
     // var authInfo = enchantedLinkService.getSession(res.getPendingRef());
-} catch (DescopeException de) {
-    // Handle the error
-}
-
-// Each of the above also accepts login options, and the links a redirect URL, for example:
-try {
-    LoginOptions loginOptions = LoginOptions.builder().mfa(true).tenantId("T1").build();
-    OTPTestUserResponse otpRes = us.generateOtpForTestUser("desmond@descope.com", DeliveryMethod.EMAIL, loginOptions);
-    MagicLinkTestUserResponse mlRes = us.generateMagicLinkForTestUser("desmond@descope.com",
-        "https://example.com/verify", DeliveryMethod.EMAIL, loginOptions);
-    EnchantedLinkTestUserResponse elRes = us.generateEnchantedLinkForTestUser("desmond@descope.com",
-        "https://example.com/verify", loginOptions);
 } catch (DescopeException de) {
     // Handle the error
 }

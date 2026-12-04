@@ -3,15 +3,6 @@ package com.descope.sdk.mgmt.impl;
 import static com.descope.literals.Routes.ManagementEndPoints.CLIENT_ASSERTION;
 import static com.descope.literals.Routes.ManagementEndPoints.IMPERSONATE_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.IMPERSONATE_STEPUP_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_CREATE_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_DELETE_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_LIBRARY_APPLY_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_LIBRARY_LIST_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_LIBRARY_LOAD_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_LIST_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_LOAD_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_UPDATE_LINK;
-import static com.descope.literals.Routes.ManagementEndPoints.JWT_TEMPLATE_VALIDATE_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_ANONYMOUS_USER;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_SIGN_IN;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_SIGN_UP;
@@ -27,30 +18,20 @@ import com.descope.exception.DescopeException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.client.Client;
-import com.descope.model.jwt.JwtTemplate;
-import com.descope.model.jwt.JwtTemplateLibraryEntry;
 import com.descope.model.jwt.MgmtSignUpUser;
 import com.descope.model.jwt.Token;
 import com.descope.model.jwt.request.AnonymousUserRequest;
-import com.descope.model.jwt.request.ApplyJwtTemplateFromLibraryRequest;
 import com.descope.model.jwt.request.ClientAssertionRequest;
 import com.descope.model.jwt.request.ManagementSignInRequest;
 import com.descope.model.jwt.request.ManagementSignUpRequest;
 import com.descope.model.jwt.request.UpdateJwtRequest;
-import com.descope.model.jwt.request.ValidateJwtTemplateRequest;
 import com.descope.model.jwt.response.ClientAssertionResponse;
 import com.descope.model.jwt.response.JWTResponse;
-import com.descope.model.jwt.response.JwtTemplateResponse;
-import com.descope.model.jwt.response.ListJwtTemplateLibraryResponse;
-import com.descope.model.jwt.response.ListJwtTemplatesResponse;
-import com.descope.model.jwt.response.LoadJwtTemplateLibraryEntryResponse;
 import com.descope.model.jwt.response.UpdateJwtResponse;
-import com.descope.model.jwt.response.ValidateJwtTemplateResponse;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.proxy.ApiProxy;
 import com.descope.sdk.mgmt.JwtService;
 import java.net.URI;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import org.apache.commons.lang3.StringUtils;
@@ -74,19 +55,13 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
   @Override
   public Token updateJWTWithCustomClaims(String jwt, Map<String, Object> customClaims)
       throws DescopeException {
-    return updateJWTWithCustomClaims(jwt, customClaims, null);
-  }
-
-  @Override
-  public Token updateJWTWithCustomClaims(String jwt, Map<String, Object> customClaims, Integer refreshDuration)
-      throws DescopeException {
     if (StringUtils.isBlank(jwt)) {
       throw ServerCommonException.invalidArgument("JWT");
     }
 
     // customClaims can be nil, it will mean that this JWT will be validated, and updated authz data
     // will be set
-    UpdateJwtRequest updateJwtRequest = new UpdateJwtRequest(jwt, customClaims, refreshDuration);
+    UpdateJwtRequest updateJwtRequest = new UpdateJwtRequest(jwt, customClaims);
     URI updateJwtUri = composeUpdateJwtUri();
     ApiProxy apiProxy = getApiProxy();
 
@@ -290,111 +265,5 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
       request.put("sessionCookieName", sessionCookieName);
     }
     return request;
-  }
-
-  @Override
-  public JwtTemplate createJwtTemplate(JwtTemplate template) throws DescopeException {
-    validateJwtTemplateFields(template);
-    return postJwtTemplate(JWT_TEMPLATE_CREATE_LINK, template);
-  }
-
-  @Override
-  public JwtTemplate updateJwtTemplate(JwtTemplate template) throws DescopeException {
-    validateJwtTemplateFields(template);
-    if (StringUtils.isBlank(template.getId())) {
-      throw ServerCommonException.invalidArgument("template.id");
-    }
-    return postJwtTemplate(JWT_TEMPLATE_UPDATE_LINK, template);
-  }
-
-  @Override
-  public void deleteJwtTemplate(String id) throws DescopeException {
-    if (StringUtils.isBlank(id)) {
-      throw ServerCommonException.invalidArgument("id");
-    }
-    ApiProxy apiProxy = getApiProxy();
-    apiProxy.post(getUri(JWT_TEMPLATE_DELETE_LINK), mapOf("id", id), Void.class);
-  }
-
-  @Override
-  public JwtTemplate loadJwtTemplate(String id) throws DescopeException {
-    if (StringUtils.isBlank(id)) {
-      throw ServerCommonException.invalidArgument("id");
-    }
-    ApiProxy apiProxy = getApiProxy();
-    JwtTemplateResponse res = apiProxy.post(getUri(JWT_TEMPLATE_LOAD_LINK), mapOf("id", id),
-        JwtTemplateResponse.class);
-    return res == null ? null : res.getTemplate();
-  }
-
-  @Override
-  public List<JwtTemplate> listJwtTemplates() throws DescopeException {
-    ApiProxy apiProxy = getApiProxy();
-    ListJwtTemplatesResponse res = apiProxy.post(getUri(JWT_TEMPLATE_LIST_LINK), Collections.emptyMap(),
-        ListJwtTemplatesResponse.class);
-    return res == null || res.getTemplates() == null ? Collections.emptyList() : res.getTemplates();
-  }
-
-  @Override
-  public ValidateJwtTemplateResponse validateJwtTemplate(String id, JwtTemplate template)
-      throws DescopeException {
-    if (StringUtils.isBlank(id) && template == null) {
-      throw ServerCommonException.invalidArgument("template");
-    }
-    ValidateJwtTemplateRequest request = new ValidateJwtTemplateRequest(StringUtils.trimToNull(id), template);
-    ApiProxy apiProxy = getApiProxy();
-    return apiProxy.post(getUri(JWT_TEMPLATE_VALIDATE_LINK), request, ValidateJwtTemplateResponse.class);
-  }
-
-  @Override
-  public List<JwtTemplateLibraryEntry> listJwtTemplateLibrary() throws DescopeException {
-    ApiProxy apiProxy = getApiProxy();
-    ListJwtTemplateLibraryResponse res = apiProxy.post(getUri(JWT_TEMPLATE_LIBRARY_LIST_LINK),
-        Collections.emptyMap(), ListJwtTemplateLibraryResponse.class);
-    return res == null || res.getEntries() == null ? Collections.emptyList() : res.getEntries();
-  }
-
-  @Override
-  public JwtTemplateLibraryEntry loadJwtTemplateLibraryEntry(String id) throws DescopeException {
-    if (StringUtils.isBlank(id)) {
-      throw ServerCommonException.invalidArgument("id");
-    }
-    ApiProxy apiProxy = getApiProxy();
-    LoadJwtTemplateLibraryEntryResponse res = apiProxy.post(getUri(JWT_TEMPLATE_LIBRARY_LOAD_LINK),
-        mapOf("id", id), LoadJwtTemplateLibraryEntryResponse.class);
-    return res == null ? null : res.getEntry();
-  }
-
-  @Override
-  public JwtTemplate applyJwtTemplateFromLibrary(ApplyJwtTemplateFromLibraryRequest request)
-      throws DescopeException {
-    if (request == null) {
-      throw ServerCommonException.invalidArgument("request");
-    }
-    if (StringUtils.isBlank(request.getLibraryEntryId())) {
-      throw ServerCommonException.invalidArgument("request.libraryEntryId");
-    }
-    ApiProxy apiProxy = getApiProxy();
-    JwtTemplateResponse res = apiProxy.post(getUri(JWT_TEMPLATE_LIBRARY_APPLY_LINK), request,
-        JwtTemplateResponse.class);
-    return res == null ? null : res.getTemplate();
-  }
-
-  private static void validateJwtTemplateFields(JwtTemplate template) {
-    if (template == null) {
-      throw ServerCommonException.invalidArgument("template");
-    }
-    if (StringUtils.isBlank(template.getName())) {
-      throw ServerCommonException.invalidArgument("template.name");
-    }
-    if (template.getType() == null) {
-      throw ServerCommonException.invalidArgument("template.type");
-    }
-  }
-
-  private JwtTemplate postJwtTemplate(String path, JwtTemplate template) {
-    ApiProxy apiProxy = getApiProxy();
-    JwtTemplateResponse res = apiProxy.post(getUri(path), mapOf("template", template), JwtTemplateResponse.class);
-    return res == null ? null : res.getTemplate();
   }
 }
