@@ -2,6 +2,7 @@ package com.descope.sdk.mgmt.impl;
 
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKENS;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKEN_BY_ID;
+import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_DELETE_OUTBOUND_USER_TOKENS;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_FETCH_OUTBOUND_APP_TENANT_TOKEN;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_FETCH_OUTBOUND_APP_TENANT_TOKEN_LATEST;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_FETCH_OUTBOUND_APP_USER_TOKEN;
@@ -13,6 +14,7 @@ import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUN
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_DELETE_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_LIST_WITH_USER_TOKEN_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_LOAD_ALL_LINK;
+import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_LOAD_BY_ID_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_LOAD_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_UPDATE_LINK;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_UPLOAD_TENANT_API_KEY;
@@ -20,6 +22,7 @@ import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUN
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_UPLOAD_USER_API_KEY;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_APP_UPLOAD_USER_TOKEN;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_CREATE;
+import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_DELETE;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_LOAD;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_SET_ENABLED;
 import static com.descope.literals.Routes.ManagementEndPoints.MANAGEMENT_OUTBOUND_SCIM_UPDATE;
@@ -125,6 +128,35 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
   }
 
   @Override
+  public OutboundApp updateOutboundApp(OutboundApp app) throws DescopeException {
+    if (app == null) {
+      throw ServerCommonException.invalidArgument("app");
+    }
+    if (StringUtils.isBlank(app.getId())) {
+      throw ServerCommonException.invalidArgument("app.id");
+    }
+    if (StringUtils.isBlank(app.getName())) {
+      throw ServerCommonException.invalidArgument("app.name");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    OutboundAppResponse res =
+        apiProxy.post(getUri(MANAGEMENT_OUTBOUND_APP_UPDATE_LINK), mapOf("app", app), OutboundAppResponse.class);
+    return res.getApp();
+  }
+
+  @Override
+  @SneakyThrows
+  public OutboundApp loadOutboundApp(String id) throws DescopeException {
+    if (StringUtils.isBlank(id)) {
+      throw ServerCommonException.invalidArgument("id");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    String path = MANAGEMENT_OUTBOUND_APP_LOAD_BY_ID_LINK + URLEncoder.encode(id, "UTF-8").replace("+", "%20");
+    OutboundAppResponse res = apiProxy.get(getUri(path), OutboundAppResponse.class);
+    return res.getApp();
+  }
+
+  @Override
   public FetchOutboundAppUserTokenResponse fetchOutboundAppUserToken(FetchOutboundAppUserTokenRequest request)
       throws DescopeException {
     if (request == null) {
@@ -183,6 +215,19 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
     }
     ApiProxy apiProxy = getApiProxy();
     apiProxy.delete(getUri(MANAGEMENT_DELETE_OUTBOUND_APP_USER_TOKENS), request, Void.class);
+  }
+
+  @Override
+  public void deleteOutboundAppUserTokens(String appId, String userId) throws DescopeException {
+    if (StringUtils.isBlank(appId)) {
+      throw ServerCommonException.invalidArgument("appId");
+    }
+    if (StringUtils.isBlank(userId)) {
+      throw ServerCommonException.invalidArgument("userId");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.delete(getQueryParamUri(MANAGEMENT_DELETE_OUTBOUND_USER_TOKENS, mapOf("appId", appId, "userId", userId)),
+        null, Void.class);
   }
 
   @Override
@@ -400,5 +445,14 @@ public class OutboundAppsServiceImpl extends ManagementsBase implements Outbound
     String path = MANAGEMENT_OUTBOUND_SCIM_LOAD + URLEncoder.encode(appId, "UTF-8").replace("+", "%20");
     OutboundSCIMConfigurationResponse res = apiProxy.get(getUri(path), OutboundSCIMConfigurationResponse.class);
     return res.getConfiguration();
+  }
+
+  @Override
+  public void deleteSCIMConfiguration(String appId) throws DescopeException {
+    if (StringUtils.isBlank(appId)) {
+      throw ServerCommonException.invalidArgument("appId");
+    }
+    ApiProxy apiProxy = getApiProxy();
+    apiProxy.post(getUri(MANAGEMENT_OUTBOUND_SCIM_DELETE), mapOf("appId", appId), Void.class);
   }
 }
