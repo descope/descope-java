@@ -1824,11 +1824,6 @@ try {
                 put("custom-key1", "custom-value1");
                 put("custom-key2", "custom-value2");
             }}).getJwt();
-    // Optionally also set a new expiration in seconds (null or 0 keeps the current one)
-    String res2 = jwts.updateJWTWithCustomClaims("original-jwt",
-            new HashMap<String, Object>() {{
-                put("custom-key1", "custom-value1");
-            }}, 3600).getJwt();
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1907,49 +1902,6 @@ try {
     String originalJwt = jwtService.stopImpersonation(jwt, null, "tenant-id");
     // Optionally set the refresh duration of the returned JWT
     String originalJwtWithRefresh = jwtService.stopImpersonation(jwt, null, "tenant-id", 3600);
-} catch (DescopeException de) {
-    // Handle the error
-}
-```
-
-Manage JWT templates, and create templates from the library of starter templates shipped by Descope.
-
-```java
-JwtService jwtService = descopeClient.getManagementServices().getJwtService();
-try {
-    // Create a template; name and type are required
-    JwtTemplate created = jwtService.createJwtTemplate(JwtTemplate.builder()
-        .name("My template")
-        .description("Adds the department claim")
-        .type(JwtTemplateType.USER)
-        .authSchema(JwtTemplateAuthSchema.DEFAULT)
-        .template(new HashMap<String, Object>() {{ put("department", "{{user.customAttributes.department}}"); }})
-        .tags(Arrays.asList("hr"))
-        .build());
-    // Validate a template without saving it, by its ID, an inline template, or both
-    ValidateJwtTemplateResponse validation = jwtService.validateJwtTemplate(created.getId(), null);
-    if (!Boolean.TRUE.equals(validation.getValid())) {
-        for (JwtTemplateValidationIssue issue : validation.getIssues()) {
-            // issue.getField(), issue.getCode(), issue.getMessage(), issue.getHint()
-        }
-    }
-    // Update a template; all fields override the existing template
-    created.setName("My renamed template");
-    JwtTemplate updated = jwtService.updateJwtTemplate(created);
-    // Load one template or list them all
-    JwtTemplate loaded = jwtService.loadJwtTemplate(updated.getId());
-    List<JwtTemplate> templates = jwtService.listJwtTemplates();
-    // Delete a template. This action is irreversible.
-    jwtService.deleteJwtTemplate(updated.getId());
-
-    // Browse the template library and create a template from an entry
-    List<JwtTemplateLibraryEntry> entries = jwtService.listJwtTemplateLibrary();
-    JwtTemplateLibraryEntry entry = jwtService.loadJwtTemplateLibraryEntry(entries.get(0).getId());
-    JwtTemplate fromLibrary = jwtService.applyJwtTemplateFromLibrary(ApplyJwtTemplateFromLibraryRequest.builder()
-        .libraryEntryId(entry.getId())
-        .nameOverride("My library template")
-        .tagsOverride(Arrays.asList("starter"))
-        .build());
 } catch (DescopeException de) {
     // Handle the error
 }
