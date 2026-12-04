@@ -18,6 +18,9 @@ public class AuthenticationServiceBuilder {
         .magicLinkService(new MagicLinkServiceImpl(client))
         .enchantedLinkService(new EnchantedLinkServiceImpl(client))
         .webAuthnService(new WebAuthnServiceImpl(client))
+        .recoveryCodesService(new RecoveryCodesServiceImpl(client))
+        .notpService(new NOTPServiceImpl(client))
+        .emailVerificationService(new EmailVerificationServiceImpl(client))
         .build();
   }
 }

@@ -230,6 +230,17 @@ public interface UserService {
   UserResponseDetails loadByUserId(String userId) throws DescopeException;
 
   /**
+   * Load multiple users by their user IDs.
+   *
+   * @param userIds The user IDs to load, required and must not be empty.
+   * @param includeInvalidUsers Whether to also return invalid users, such as expired or disabled ones.
+   * @return {@link AllUsersResponseDetails} with the loaded users and their total count
+   * @throws DescopeException If there occurs any exception, a subtype of this exception will be
+   *     thrown.
+   */
+  AllUsersResponseDetails loadUsers(List<String> userIds, boolean includeInvalidUsers) throws DescopeException;
+
+  /**
    * Search all users according to given filters.
    *
    * @param request The options optional parameter allows to fine-tune the search filters and
