@@ -375,6 +375,20 @@ public class Routes {
     public static final String MANAGEMENT_AGENTIC_IDENTITIES_XAA_BLOCK = "/v1/mgmt/agentic/identities/xaa/block";
     public static final String MANAGEMENT_AGENTIC_IDENTITIES_XAA_UNBLOCK = "/v1/mgmt/agentic/identities/xaa/unblock";
 
+    // Resource
+    public static final String MANAGEMENT_DYNAMIC_REGISTRATION_TEMPLATE_CREATE =
+        "/v1/mgmt/resource/dynamic-registration-template/create";
+    public static final String MANAGEMENT_DYNAMIC_REGISTRATION_TEMPLATE_UPDATE =
+        "/v1/mgmt/resource/dynamic-registration-template/update";
+    public static final String MANAGEMENT_DYNAMIC_REGISTRATION_TEMPLATE_DELETE =
+        "/v1/mgmt/resource/dynamic-registration-template/delete";
+    public static final String MANAGEMENT_DYNAMIC_REGISTRATION_TEMPLATE_LOAD =
+        "/v1/mgmt/resource/dynamic-registration-template/load";
+    public static final String MANAGEMENT_DYNAMIC_REGISTRATION_TEMPLATES_DELETE =
+        "/v1/mgmt/resource/dynamic-registration-templates/delete";
+    public static final String MANAGEMENT_DYNAMIC_REGISTRATION_TEMPLATES_LOAD =
+        "/v1/mgmt/resource/dynamic-registration-templates/load";
+
     // Tenant (parity)
     public static final String TENANT_UPDATE_DEFAULT_ROLES_LINK = "/v1/mgmt/tenant/updateDefaultRoles";
 

@@ -64,6 +64,7 @@ public class ManagementServiceBuilder {
         .engineService(new EngineServiceImpl(client))
         .familyService(new FamilyServiceImpl(client))
         .agenticService(new AgenticServiceImpl(client))
+        .resourceService(new ResourceServiceImpl(client))
         .build();
   }
 
