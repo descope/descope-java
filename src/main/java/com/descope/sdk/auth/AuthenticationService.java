@@ -3,6 +3,9 @@ package com.descope.sdk.auth;
 import com.descope.exception.DescopeException;
 import com.descope.model.auth.AccessKeyLoginOptions;
 import com.descope.model.auth.AuthenticationInfo;
+import com.descope.model.auth.ExchangeAccessKeyResponse;
+import com.descope.model.auth.LogoutOptions;
+import com.descope.model.auth.LogoutResponse;
 import com.descope.model.jwt.Token;
 import com.descope.model.user.response.UserHistoryResponse;
 import com.descope.model.user.response.UserResponse;
@@ -100,6 +103,26 @@ public interface AuthenticationService {
    * @throws DescopeException if there is an error
    */
   Token exchangeAccessKey(String accessKey, AccessKeyLoginOptions loginOptions) throws DescopeException;
+
+  /**
+   * Use to exchange an access key for a session token, also returning the access key's ID.
+   *
+   * @param accessKey - Access Key
+   * @return {@link ExchangeAccessKeyResponse ExchangeAccessKeyResponse}
+   * @throws DescopeException if there is an error
+   */
+  ExchangeAccessKeyResponse exchangeAccessKeyWithResponse(String accessKey) throws DescopeException;
+
+  /**
+   * Use to exchange an access key for a session token with login options, also returning the access key's ID.
+   *
+   * @param accessKey - Access Key
+   * @param loginOptions - {@link AccessKeyLoginOptions loginOptions}
+   * @return {@link ExchangeAccessKeyResponse ExchangeAccessKeyResponse}
+   * @throws DescopeException if there is an error
+   */
+  ExchangeAccessKeyResponse exchangeAccessKeyWithResponse(String accessKey, AccessKeyLoginOptions loginOptions)
+      throws DescopeException;
 
   /**
    * Use to ensure that a validated session token has been granted the specified permissions. This
@@ -251,12 +274,32 @@ public interface AuthenticationService {
   void logout(String refreshToken) throws DescopeException;
 
   /**
+   * Used to log out of current device session, optionally also logging the user out of their SSO identity provider.
+   *
+   * @param refreshToken - token
+   * @param options - {@link LogoutOptions LogoutOptions}, may be null
+   * @return {@link LogoutResponse LogoutResponse} with the ssoLogoutUrl to send the browser to, when set
+   * @throws DescopeException if there is an error
+   */
+  LogoutResponse logout(String refreshToken, LogoutOptions options) throws DescopeException;
+
+  /**
    * Used to log out of all device sessions.
    *
    * @param refreshToken - token
    * @throws DescopeException if there is an error
    */
   void logoutAll(String refreshToken) throws DescopeException;
+
+  /**
+   * Used to log out of all device sessions, optionally also logging the user out of their SSO identity provider.
+   *
+   * @param refreshToken - token
+   * @param options - optional {@link LogoutOptions}, may be null
+   * @return {@link LogoutResponse} with the SSO logout URL to send the browser to, when there is one
+   * @throws DescopeException if there is an error
+   */
+  LogoutResponse logoutAll(String refreshToken, LogoutOptions options) throws DescopeException;
 
   /**
    * Use to retrieve current session user details. The request requires a valid refresh token.

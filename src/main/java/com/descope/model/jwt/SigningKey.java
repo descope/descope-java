@@ -17,4 +17,7 @@ public class SigningKey {
   private String kty;
   private String n;
   private String use;
+  private String crv;
+  private String x;
+  private String y;
 }
