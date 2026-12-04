@@ -191,6 +191,7 @@ public class Routes {
     public static final String FLOW_ASYNC_RESULT_LINK = "/v1/mgmt/flow/async/result";
     public static final String THEME_EXPORT_LINK = "/v1/mgmt/theme/export";
     public static final String THEME_IMPORT_LINK = "/v1/mgmt/theme/import";
+    public static final String THEME_TENANT_LINK = "/v1/mgmt/theme/tenant/";
 
     // JWT
     public static final String UPDATE_JWT_LINK = "/v1/mgmt/jwt/update";
