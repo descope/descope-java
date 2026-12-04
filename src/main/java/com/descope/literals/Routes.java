@@ -195,15 +195,6 @@ public class Routes {
 
     // JWT
     public static final String UPDATE_JWT_LINK = "/v1/mgmt/jwt/update";
-    public static final String JWT_TEMPLATE_CREATE_LINK = "/v1/mgmt/jwt/templates/create";
-    public static final String JWT_TEMPLATE_UPDATE_LINK = "/v1/mgmt/jwt/templates/update";
-    public static final String JWT_TEMPLATE_DELETE_LINK = "/v1/mgmt/jwt/templates/delete";
-    public static final String JWT_TEMPLATE_LOAD_LINK = "/v1/mgmt/jwt/templates/load";
-    public static final String JWT_TEMPLATE_LIST_LINK = "/v1/mgmt/jwt/templates/list";
-    public static final String JWT_TEMPLATE_VALIDATE_LINK = "/v1/mgmt/jwt/templates/validate";
-    public static final String JWT_TEMPLATE_LIBRARY_LIST_LINK = "/v1/mgmt/jwt/templates/library/list";
-    public static final String JWT_TEMPLATE_LIBRARY_LOAD_LINK = "/v1/mgmt/jwt/templates/library/load";
-    public static final String JWT_TEMPLATE_LIBRARY_APPLY_LINK = "/v1/mgmt/jwt/templates/library/apply";
     public static final String CLIENT_ASSERTION = "/v1/mgmt/token/clientassertion";
     public static final String MANAGEMENT_SIGN_IN = "/v1/mgmt/auth/signin";
     public static final String MANAGEMENT_SIGN_UP = "/v1/mgmt/auth/signup";
@@ -237,9 +228,6 @@ public class Routes {
     public static final String MANAGEMENT_PROJECT_CLONE = "/v1/mgmt/project/clone";
     public static final String MANAGEMENT_PROJECT_EXPORT = "/v1/mgmt/project/export";
     public static final String MANAGEMENT_PROJECT_IMPORT = "/v1/mgmt/project/import";
-    public static final String MANAGEMENT_PROJECT_SNAPSHOT_EXPORT = "/v1/mgmt/project/snapshot/export";
-    public static final String MANAGEMENT_PROJECT_SNAPSHOT_IMPORT = "/v1/mgmt/project/snapshot/import";
-    public static final String MANAGEMENT_PROJECT_SNAPSHOT_VALIDATE = "/v1/mgmt/project/snapshot/validate";
 
     // Audit
     public static final String MANAGEMENT_AUDIT_SEARCH_LINK = "/v1/mgmt/audit/search";
@@ -353,15 +341,6 @@ public class Routes {
     public static final String MANAGEMENT_INBOUND_DELETE_CONSENT = "/v1/mgmt/thirdparty/consents/delete";
     public static final String MANAGEMENT_INBOUND_DELETE_TENANT_CONSENT = "/v1/mgmt/thirdparty/consents/delete/tenant";
     public static final String MANAGEMENT_INBOUND_SEARCH_CONSENT = "/v1/mgmt/thirdparty/consents/search";
-    public static final String MANAGEMENT_INBOUND_DELETE_APPS = "/v1/mgmt/thirdparty/app/delete/batch";
-    public static final String MANAGEMENT_INBOUND_ADD_SECRET = "/v1/mgmt/thirdparty/app/secret/add";
-    public static final String MANAGEMENT_INBOUND_REVOKE_SECRET = "/v1/mgmt/thirdparty/app/secret/revoke";
-    public static final String MANAGEMENT_INBOUND_CREATE_CONSENT = "/v1/mgmt/thirdparty/consents/create";
-    public static final String MANAGEMENT_INBOUND_V2_CREATE_APP = "/v2/mgmt/thirdparty/app/create";
-    public static final String MANAGEMENT_INBOUND_V2_UPDATE_APP = "/v2/mgmt/thirdparty/app/update";
-    public static final String MANAGEMENT_INBOUND_V2_PATCH_APP = "/v2/mgmt/thirdparty/app/patch";
-    public static final String MANAGEMENT_INBOUND_V2_LOAD_APP = "/v2/mgmt/thirdparty/app/load";
-    public static final String MANAGEMENT_INBOUND_V2_LOAD_APPS = "/v2/mgmt/thirdparty/apps/load";
 
     // Descoper
     public static final String MANAGEMENT_DESCOPER_LINK = "/v1/mgmt/descoper";
@@ -438,5 +417,16 @@ public class Routes {
     public static final String MANAGEMENT_ENGINE_LOAD_LINK = "/v1/mgmt/engine/load";
     public static final String MANAGEMENT_ENGINE_ROTATE_LINK = "/v1/mgmt/engine/rotate";
     public static final String MANAGEMENT_ENGINES_LOAD_LINK = "/v1/mgmt/engines/load";
+
+    // Family
+    public static final String MANAGEMENT_FAMILY_CREATE_LINK = "/v1/mgmt/family/create";
+    public static final String MANAGEMENT_FAMILY_UPDATE_LINK = "/v1/mgmt/family/update";
+    public static final String MANAGEMENT_FAMILY_DELETE_LINK = "/v1/mgmt/family/delete";
+    public static final String MANAGEMENT_FAMILY_SEARCH_LINK = "/v1/mgmt/family/search";
+    public static final String MANAGEMENT_FAMILY_DEPENDENT_CREATE_LINK = "/v1/mgmt/family/dependent/create";
+    public static final String MANAGEMENT_FAMILY_DEPENDENT_DELETE_LINK = "/v1/mgmt/family/dependent/delete";
+    public static final String MANAGEMENT_FAMILY_IMPERSONATE_LINK = "/v1/mgmt/family/impersonate";
+    public static final String MANAGEMENT_FAMILY_STOP_IMPERSONATION_LINK = "/v1/mgmt/family/impersonate/stop";
+    public static final String MANAGEMENT_FAMILY_SETTINGS_LINK = "/v1/mgmt/family/settings";
   }
 }

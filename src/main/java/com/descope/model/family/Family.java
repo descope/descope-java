@@ -1,5 +1,6 @@
-package com.descope.model.inbound;
+package com.descope.model.family;
 
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -9,10 +10,11 @@ import lombok.NoArgsConstructor;
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
-public class InboundAppSecretMeta {
+public class Family {
   private String id;
   private String name;
-  private String status;
-  private Long expireTime;
+  private Map<String, Object> customAttributes;
+  private Boolean disabled;
+  private String photo;
   private Long createdTime;
 }

@@ -7,6 +7,7 @@ import com.descope.sdk.mgmt.AuthzService;
 import com.descope.sdk.mgmt.DescoperService;
 import com.descope.sdk.mgmt.EngineService;
 import com.descope.sdk.mgmt.FGAService;
+import com.descope.sdk.mgmt.FamilyService;
 import com.descope.sdk.mgmt.FlowService;
 import com.descope.sdk.mgmt.GroupService;
 import com.descope.sdk.mgmt.InboundAppsService;
@@ -52,4 +53,5 @@ public class ManagementServices {
   AuthAccessService authAccessService;
   ProjectSecretService projectSecretService;
   EngineService engineService;
+  FamilyService familyService;
 }
