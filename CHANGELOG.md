@@ -1,5 +1,55 @@
 # Changelog
 
+## [1.11.0](https://github.com/descope/descope-java/compare/java-sdk-1.10.0...java-sdk-1.11.0) (2026-12-04)
+
+
+### Features
+
+* **auth:** add NOTP (WhatsApp) authentication ([#497](https://github.com/descope/descope-java/issues/497)) ([2c43436](https://github.com/descope/descope-java/commit/2c43436043591f269144d95a2cc3eec03cdefb62))
+* **auth:** add recovery codes generation ([#508](https://github.com/descope/descope-java/issues/508)) ([b02dbf0](https://github.com/descope/descope-java/commit/b02dbf05cac2f386204412a91a48e86693d1739d))
+* **auth:** return the access key ID from access key exchange ([#479](https://github.com/descope/descope-java/issues/479)) ([3282d94](https://github.com/descope/descope-java/commit/3282d94b9a9f0df5158bf8eff41aa911872e2626))
+* **auth:** support SSO logout options in logoutAll ([#490](https://github.com/descope/descope-java/issues/490)) ([67ac0f4](https://github.com/descope/descope-java/commit/67ac0f4df4f5589d476ed0478f159fd46eeb76db))
+* **auth:** support SSO logout options on logout ([#488](https://github.com/descope/descope-java/issues/488)) ([c2ad568](https://github.com/descope/descope-java/commit/c2ad56849081645929191d03e94eb94970f0f45f))
+* **auth:** support starting email verification ([#482](https://github.com/descope/descope-java/issues/482)) ([c96bd7f](https://github.com/descope/descope-java/commit/c96bd7f1241ed57bf6443a47e166fb439c0c3255))
+* **mgmt:** add access key search filters and custom attributes ([#590](https://github.com/descope/descope-java/issues/590)) ([e1f13df](https://github.com/descope/descope-java/commit/e1f13df94e18e496e290362a9911ebb78ad0ab6b))
+* **mgmt:** add agentic identities and governance management ([#549](https://github.com/descope/descope-java/issues/549)) ([63cff55](https://github.com/descope/descope-java/commit/63cff55d0def5824ca83c9e102ea1c08ff2a138d))
+* **mgmt:** add analytics search ([#550](https://github.com/descope/descope-java/issues/550)) ([cd7f8e8](https://github.com/descope/descope-java/commit/cd7f8e80fcace0cb1d5b2ba74b394ecb0cae3803))
+* **mgmt:** add auth access rules and settings management ([#581](https://github.com/descope/descope-java/issues/581)) ([5875850](https://github.com/descope/descope-java/commit/5875850e115cc019b00faaca01cee879f8d405dd))
+* **mgmt:** add authz resource relations deletion and FGA query options ([#582](https://github.com/descope/descope-java/issues/582)) ([21c3b70](https://github.com/descope/descope-java/commit/21c3b70ebe6929b9aaee85a0e2bb87f63449042d))
+* **mgmt:** add dynamic registration template management ([#555](https://github.com/descope/descope-java/issues/555)) ([37c9646](https://github.com/descope/descope-java/commit/37c96467a28c9f71ae0e0d7a8f97e2618f32bc3c))
+* **mgmt:** add engine management ([#496](https://github.com/descope/descope-java/issues/496)) ([66a9655](https://github.com/descope/descope-java/commit/66a9655b74c25bdd743676eea80af8f654c547dc))
+* **mgmt:** add EngineService to load all project engines ([#498](https://github.com/descope/descope-java/issues/498)) ([7912e91](https://github.com/descope/descope-java/commit/7912e919253a7bc8297136b0dd44924032f649a6))
+* **mgmt:** add family management service ([#502](https://github.com/descope/descope-java/issues/502)) ([6c17f2b](https://github.com/descope/descope-java/commit/6c17f2b0ae29468abc025e1803281e3a401bc0a5))
+* **mgmt:** add loadUsers to load users by IDs ([#588](https://github.com/descope/descope-java/issues/588)) ([5e61d47](https://github.com/descope/descope-java/commit/5e61d47a1d82d337fb2d26f430b7e9ef0a5cf6a1))
+* **mgmt:** add outbound app update, load and token/SCIM delete ([#584](https://github.com/descope/descope-java/issues/584)) ([1597d2b](https://github.com/descope/descope-java/commit/1597d2b37cadd95c5b39dbb1e149788efa50d223))
+* **mgmt:** add project secret management ([#491](https://github.com/descope/descope-java/issues/491)) ([342f7d4](https://github.com/descope/descope-java/commit/342f7d44a0cac36ee1b884a714dcf12dc8ecb8f9))
+* **mgmt:** add SCIM access key management ([#556](https://github.com/descope/descope-java/issues/556)) ([1f7f3cb](https://github.com/descope/descope-java/commit/1f7f3cb533ce3cdba7d7b22bf491195790d817ec))
+* **mgmt:** add scope claim mapping management ([#557](https://github.com/descope/descope-java/issues/557)) ([385278d](https://github.com/descope/descope-java/commit/385278deb736c6cd2e0a86f2dfde49b0071b0759))
+* **mgmt:** add session classification management ([#558](https://github.com/descope/descope-java/issues/558)) ([a7cb860](https://github.com/descope/descope-java/commit/a7cb8606670011521e5aa3a72a005ff43aca0b06))
+* **mgmt:** add tenant batch, patch and cascade delete operations ([#504](https://github.com/descope/descope-java/issues/504)) ([a1bd89b](https://github.com/descope/descope-java/commit/a1bd89bbcc23763c7f770e5cf036a11004ce3c44))
+* **mgmt:** add v2 audit webhook set ([#561](https://github.com/descope/descope-java/issues/561)) ([db4efc5](https://github.com/descope/descope-java/commit/db4efc5181908e385ee833de02c8c906818e416e))
+* **mgmt:** add v2 flow export and import ([#562](https://github.com/descope/descope-java/issues/562)) ([a490c80](https://github.com/descope/descope-java/commit/a490c807dd2945a7c7e68dd8fdb8a099204cc5c2))
+* **mgmt:** export and import project theme via v2 routes ([#530](https://github.com/descope/descope-java/issues/530)) ([4a31948](https://github.com/descope/descope-java/commit/4a31948923d6f1dee7537914a6fc834b364ac595))
+* **mgmt:** filter group loads by SSO configuration ([#512](https://github.com/descope/descope-java/issues/512)) ([756e878](https://github.com/descope/descope-java/commit/756e878bcaed7fa2e0f5b3930f4dc5246ef02377))
+* **mgmt:** manage tenant themes ([#510](https://github.com/descope/descope-java/issues/510)) ([788e5aa](https://github.com/descope/descope-java/commit/788e5aa27dc1a7ccb95c47e70e003307aeddf609))
+* **mgmt:** return permission id from loadAll ([#585](https://github.com/descope/descope-java/issues/585)) ([2b173da](https://github.com/descope/descope-java/commit/2b173da6bd6879c24c5d81ace07fd396c36fa24a))
+* **mgmt:** run management flows and filter listed flows by ID ([#509](https://github.com/descope/descope-java/issues/509)) ([25ff8ee](https://github.com/descope/descope-java/commit/25ff8ee03e6f2ee856c0b8745f111a0e4554e07b))
+* **mgmt:** send userTenantsList on user patch, keep userTenants as an alias ([#592](https://github.com/descope/descope-java/issues/592)) ([c0652d2](https://github.com/descope/descope-java/commit/c0652d27f10d052b3972b2052b97a4db080d34ed))
+* **mgmt:** support default/private roles and extended role search ([#483](https://github.com/descope/descope-java/issues/483)) ([9ea43f1](https://github.com/descope/descope-java/commit/9ea43f19702534629f521a4d113c6eb153bf9eb4))
+* **mgmt:** support login options and redirectUrl when generating test user OTP and links ([#507](https://github.com/descope/descope-java/issues/507)) ([581e243](https://github.com/descope/descope-java/commit/581e243e41f8afadd64564c4a0d6c33741b242c2))
+* **mgmt:** support refresh duration and cookie name on impersonation ([#515](https://github.com/descope/descope-java/issues/515)) ([c23215e](https://github.com/descope/descope-java/commit/c23215ecb6d138b9a673f077cf1f4f4957a1e8ef))
+* **mgmt:** support refresh duration when stopping impersonation ([#503](https://github.com/descope/descope-java/issues/503)) ([f4b9333](https://github.com/descope/descope-java/commit/f4b933399fc260d72707d0893d340926b870f07c))
+* **mgmt:** support temporary lock and strength rules in password settings ([#529](https://github.com/descope/descope-java/issues/529)) ([0e1ba93](https://github.com/descope/descope-java/commit/0e1ba93561fe8987f3e1c31bffbe54b715529128))
+
+
+### Bug Fixes
+
+* **auth:** accept only session tokens in validateSessionWithToken ([#567](https://github.com/descope/descope-java/issues/567)) ([761fbc0](https://github.com/descope/descope-java/commit/761fbc076ec8a6d8570f21e66c8b8116aa0c300b))
+* **auth:** support EC signing keys in JWKS ([#593](https://github.com/descope/descope-java/issues/593)) ([232d4e2](https://github.com/descope/descope-java/commit/232d4e2b6f2533112c2f07ae74d06aa50b1b9f50))
+* **deps:** update dependency org.bouncycastle:bcprov-jdk18on to v1.87 ([#568](https://github.com/descope/descope-java/issues/568)) ([6dd838e](https://github.com/descope/descope-java/commit/6dd838ef77a7969b80380e08eaafd57983233197))
+* **mgmt:** drop internal skipRender from importFlowV2 ([#566](https://github.com/descope/descope-java/issues/566)) ([2d9d12b](https://github.com/descope/descope-java/commit/2d9d12b76abf1a60da90897b3b296b21723b110f))
+* **security:** add jwt algorithm whitelist and http timeout ([#299](https://github.com/descope/descope-java/issues/299)) ([1db6f83](https://github.com/descope/descope-java/commit/1db6f83eebc11e53ab46db78f6611b4dd6dd3c2e))
+
 ## [1.10.0](https://github.com/descope/descope-java/compare/java-sdk-1.9.0...java-sdk-1.10.0) (2026-11-30)
 
 
