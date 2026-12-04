@@ -19,6 +19,7 @@ import com.descope.model.resource.DynamicRegistrationTemplate;
 import com.descope.model.resource.DynamicRegistrationTemplateCreate;
 import com.descope.model.resource.DynamicRegistrationTemplatesResponse;
 import com.descope.model.resource.ThirdPartyApplicationSessionSettings;
+import com.descope.proxy.impl.HttpClientsStub;
 import com.descope.sdk.mgmt.ResourceService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayInputStream;
@@ -84,7 +85,7 @@ class ResourceServiceImplTest {
       return ((HttpClientResponseHandler) inv.getArgument(1)).handleResponse(response);
     }).when(httpClient).execute(captor.capture(), any(HttpClientResponseHandler.class));
     try (MockedStatic<HttpClients> mockedHttpClients = mockStatic(HttpClients.class)) {
-      mockedHttpClients.when(HttpClients::createDefault).thenReturn(httpClient);
+      HttpClientsStub.stub(mockedHttpClients, httpClient);
       call.run();
     }
     ClassicHttpRequest request = captor.getValue();
