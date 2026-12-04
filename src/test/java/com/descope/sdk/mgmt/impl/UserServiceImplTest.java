@@ -30,6 +30,7 @@ import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.AuthenticationServices;
 import com.descope.model.auth.InviteOptions;
 import com.descope.model.client.Client;
+import com.descope.model.client.SdkInfo;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.model.mgmt.ManagementServices;
 import com.descope.model.user.User;
