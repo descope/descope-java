@@ -63,6 +63,7 @@ public class ManagementServiceBuilder {
         .projectSecretService(new ProjectSecretServiceImpl(client))
         .engineService(new EngineServiceImpl(client))
         .familyService(new FamilyServiceImpl(client))
+        .agenticService(new AgenticServiceImpl(client))
         .build();
   }
 

@@ -1,6 +1,7 @@
 package com.descope.model.mgmt;
 
 import com.descope.sdk.mgmt.AccessKeyService;
+import com.descope.sdk.mgmt.AgenticService;
 import com.descope.sdk.mgmt.AnalyticsService;
 import com.descope.sdk.mgmt.AuditService;
 import com.descope.sdk.mgmt.AuthAccessService;
@@ -56,4 +57,5 @@ public class ManagementServices {
   ProjectSecretService projectSecretService;
   EngineService engineService;
   FamilyService familyService;
+  AgenticService agenticService;
 }
