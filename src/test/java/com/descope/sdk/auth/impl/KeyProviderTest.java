@@ -168,8 +168,10 @@ class KeyProviderTest {
   @Test
   void mlDsa44TokenWithBadSignatureOrExpiredIsRejected() {
     String jwt = mlDsaToken("mldsa", futureExp());
-    String tampered = jwt.substring(0, jwt.lastIndexOf('.') + 1) + (jwt.endsWith("A") ? "B" : "A")
-        + jwt.substring(jwt.lastIndexOf('.') + 2);
+    int dot = jwt.lastIndexOf('.');
+    byte[] signature = Base64.getUrlDecoder().decode(jwt.substring(dot + 1));
+    signature[0] ^= 1;
+    String tampered = jwt.substring(0, dot + 1) + Base64.getUrlEncoder().withoutPadding().encodeToString(signature);
     assertThrows(ClientFunctionalException.class, () -> parseThroughSdk(tampered, mlDsaJwk("mldsa")));
     String expired = mlDsaToken("mldsa", System.currentTimeMillis() / 1000 - 60);
     assertThrows(ClientFunctionalException.class, () -> parseThroughSdk(expired, mlDsaJwk("mldsa")));
