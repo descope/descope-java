@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.times;
 
 import com.descope.exception.DescopeException;
 import com.descope.sdk.auth.impl.KeyProvider;
@@ -288,6 +289,18 @@ class ClientKeyCacheTest {
     body = jwks("k2");
     assertNull(client.getKey("k1"), "an interrupted refresh must not leave stale keys served forever");
     assertEquals(2, fetches.get());
+  }
+
+  @Test
+  void linkageErrorDuringRefreshKeepsKeysAndThrottlesTheirRefresh() {
+    assertNotNull(client.getKey("k1"));
+    now.addAndGet(TTL_NANOS);
+    try (MockedStatic<KeyProvider> keyProvider = mockStatic(KeyProvider.class)) {
+      keyProvider.when(() -> KeyProvider.getKeys(any(), any(), any())).thenThrow(new NoSuchFieldError("id_ml_dsa_44"));
+      assertNotNull(client.getKey("k1"), "cached key must stay usable when the refresh hits a LinkageError");
+      assertNotNull(client.getKey("k1"));
+      keyProvider.verify(() -> KeyProvider.getKeys(any(), any(), any()), times(1));
+    }
   }
 
   @Test

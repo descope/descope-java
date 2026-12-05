@@ -1,6 +1,7 @@
 package com.descope.model.client;
 
 import com.descope.sdk.auth.impl.KeyProvider;
+import com.descope.utils.MlDsa44;
 import java.security.Key;
 import java.util.HashMap;
 import java.util.Map;
@@ -126,7 +127,7 @@ public class Client {
       }
       try {
         ref.set(new KeySet(KeyProvider.getKeys(projectId, uri, this), now, now));
-      } catch (Exception e) {
+      } catch (Exception | LinkageError e) {
         log.warn("Failed to fetch signing keys: {}", e.getMessage());
         // Keep the last keys, still stale, and record the attempt so stale cached keys skip refetching for a while.
         long fetchedAt = current instanceof KeySet ? ((KeySet) current).fetchedAt : now - KEYS_TTL_NANOS;
@@ -144,6 +145,12 @@ public class Client {
     }
   }
 
+  /** Whether the fetched signing keys include an ML-DSA-44 key. */
+  public boolean holdsMlDsaKey() {
+    Map<String, Key> current = keys == null ? null : keys.get();
+    return current instanceof KeySet && ((KeySet) current).holdsMlDsaKey;
+  }
+
   private static boolean isStale(Map<String, Key> keys, long now) {
     return !(keys instanceof KeySet) || now - ((KeySet) keys).fetchedAt >= KEYS_TTL_NANOS;
   }
@@ -158,11 +165,13 @@ public class Client {
     private final long fetchedAt;
     private final long attemptedAt;
     private volatile boolean refreshing;
+    private final boolean holdsMlDsaKey;
 
     private KeySet(Map<String, Key> keys, long fetchedAt, long attemptedAt) {
       super(keys);
       this.fetchedAt = fetchedAt;
       this.attemptedAt = attemptedAt;
+      this.holdsMlDsaKey = values().stream().anyMatch(MlDsa44::isMlDsa44Key);
     }
   }
 }

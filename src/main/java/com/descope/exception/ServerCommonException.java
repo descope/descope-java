@@ -13,6 +13,8 @@ import lombok.ToString;
 public class ServerCommonException extends DescopeException {
 
   private String serverResponse;
+  // The HTTP status of the response the error came from, 0 when it didn't come from a response.
+  private int statusCode;
 
   protected ServerCommonException(String message, String code) {
     super(message);
@@ -42,14 +44,26 @@ public class ServerCommonException extends DescopeException {
   }
 
   public static ServerCommonException genericServerError(String message, String code, String serverResponse) {
+    return genericServerError(message, code, serverResponse, 0);
+  }
+
+  public static ServerCommonException genericServerError(String message, String code, String serverResponse,
+      int statusCode) {
     ServerCommonException e = new ServerCommonException(message, code);
     e.serverResponse = serverResponse;
+    e.statusCode = statusCode;
     return e;
   }
 
   public static ServerCommonException parseResponseError(String message, String serverResponse, Throwable cause) {
+    return parseResponseError(message, serverResponse, cause, 0);
+  }
+
+  public static ServerCommonException parseResponseError(String message, String serverResponse, Throwable cause,
+      int statusCode) {
     ServerCommonException e = new ServerCommonException(message, null, cause);
     e.serverResponse = serverResponse;
+    e.statusCode = statusCode;
     return e;
   }
 }
