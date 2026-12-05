@@ -3,6 +3,7 @@ package com.descope.utils;
 import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.client.Client;
+import com.descope.model.jwt.JwkPublicKey;
 import com.descope.model.jwt.Token;
 import com.descope.model.magiclink.LoginOptions;
 import io.jsonwebtoken.Claims;
@@ -28,7 +29,7 @@ public class JwtUtils {
   // Allowed JWT signature algorithms - whitelist to prevent algorithm confusion attacks
   public static final Set<String> ALLOWED_ALGORITHMS = Collections.unmodifiableSet(
       new LinkedHashSet<>(Arrays.asList(
-          "RS256", "RS384", "RS512", "PS256", "ES256", "ES384", "ES512"
+          "RS256", "RS384", "RS512", "PS256", "ES256", "ES384", "ES512", MlDsa44.ALGORITHM
       )));
 
   public static Token getToken(String jwt, Client client) {
@@ -64,11 +65,20 @@ public class JwtUtils {
               if (k == null) {
                 throw ServerCommonException.invalidSigningKey(String.format("Signing key id %s not found", keyId));
               }
+              if (k instanceof JwkPublicKey) {
+                JwkPublicKey jwk = (JwkPublicKey) k;
+                if (!algorithm.equals(jwk.getAlg())) {
+                  throw ServerCommonException.invalidSigningKey(String.format(
+                      "Token algorithm %s does not match key algorithm %s", algorithm, jwk.getAlg()));
+                }
+                return jwk.getKey();
+              }
               return k;
             }
             throw ServerCommonException.invalidSigningKey("Header is not a JwsHeader");
           }
         })
+        .sig().add(MlDsa44.INSTANCE).and()
         .clockSkewSeconds(SKEW_SECONDS);
 
     try {

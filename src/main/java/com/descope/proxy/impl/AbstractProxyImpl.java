@@ -125,7 +125,7 @@ abstract class AbstractProxyImpl {
                 final ByteArrayOutputStream bs = new ByteArrayOutputStream();
                 if (res.getEntity() == null) {
                   throw ServerCommonException.genericServerError(
-                    "Empty response", String.valueOf(res.getCode()), "");
+                    "Empty response", String.valueOf(res.getCode()), "", res.getCode());
                 }
                 final TeeInputStream tee =
                     new TeeInputStream(res.getEntity().getContent(), bs, true);
@@ -158,10 +158,10 @@ abstract class AbstractProxyImpl {
                       StringUtils.isBlank(errorDetails.getErrorCode())
                         ? String.valueOf(res.getCode())
                         : errorDetails.getErrorCode(),
-                      bs.toString());
+                      bs.toString(), res.getCode());
                   } catch (IOException ex) {
                     throw ServerCommonException.genericServerError(
-                      bs.toString(), String.valueOf(res.getCode()), bs.toString());
+                      bs.toString(), String.valueOf(res.getCode()), bs.toString(), res.getCode());
                   }
                 }
                 try {
@@ -176,7 +176,7 @@ abstract class AbstractProxyImpl {
                   return rr;
                 } catch (Exception ex) {
                   throw ServerCommonException.parseResponseError(
-                      "Error parsing response", bs.toString(), ex);
+                      "Error parsing response", bs.toString(), ex, res.getCode());
                 }
               }
             }
@@ -221,6 +221,11 @@ abstract class AbstractProxyImpl {
     }
     if (client != null && StringUtils.isNotBlank(client.getProjectId())) {
       req.addHeader("x-descope-project-id", client.getProjectId());
+    }
+    // Lets the server issue ML-DSA-44 session tokens once this SDK holds a key to verify them, unless the
+    // configured public key pins verification to a single key.
+    if (client != null && client.getProvidedKey() == null && client.holdsMlDsaKey()) {
+      req.addHeader("x-descope-protocol-version", "2");
     }
     if (client != null && StringUtils.isNotBlank(client.getRateLimitTier())
         && StringUtils.isNotBlank(client.getManagementKey())

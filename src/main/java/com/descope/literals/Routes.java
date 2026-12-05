@@ -90,6 +90,7 @@ public class Routes {
     public static final String WEBAUTHN_UPDATE_FINISH = "/v1/auth/webauthn/update/finish";
 
     public static final String GET_KEYS_LINK = "/v2/keys";
+    public static final String GET_KEYS_V3_LINK = "/v3/keys";
     public static final String REFRESH_TOKEN_LINK = "/v1/auth/refresh";
     public static final String EXCHANGE_ACCESS_KEY_LINK = "/v1/auth/accesskey/exchange";
 

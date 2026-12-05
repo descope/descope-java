@@ -84,7 +84,7 @@ public class DescopeClient {
           .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
       try {
         SigningKey sk = objectMapper.readValue(config.getPublicKey(), SigningKey.class);
-        c.setProvidedKey(KeyProvider.getPublicKey(sk));
+        c.setProvidedKey(KeyProvider.getSigningKey(sk));
       } catch (Exception e) {
         throw ServerCommonException.invalidSigningKey(e.getMessage());
       }
