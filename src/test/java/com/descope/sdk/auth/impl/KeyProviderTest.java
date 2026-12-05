@@ -233,6 +233,17 @@ class KeyProviderTest {
   }
 
   @Test
+  void configuredMlDsa44PublicKeyNeedsBouncyCastleWithMlDsa() throws IOException {
+    Config config = Config.builder().projectId("P123456789012345678901234567")
+        .publicKey(new ObjectMapper().writeValueAsString(mlDsaJwk("mldsa"))).build();
+    try (MockedStatic<MlDsa44> mlDsa = mockStatic(MlDsa44.class, CALLS_REAL_METHODS)) {
+      mlDsa.when(() -> MlDsa44.publicKey(any())).thenThrow(new NoSuchFieldError("id_ml_dsa_44"));
+      ServerCommonException e = assertThrows(ServerCommonException.class, () -> new DescopeClient(config));
+      assertTrue(e.getMessage().contains("BouncyCastle 1.79"));
+    }
+  }
+
+  @Test
   void akpKeysForOtherAlgsOrOfTheWrongSizeAreSkipped() {
     SigningKey otherAlg = mlDsaJwk("other");
     otherAlg.setAlg("ML-DSA-65");

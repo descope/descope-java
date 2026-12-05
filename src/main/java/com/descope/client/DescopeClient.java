@@ -87,6 +87,9 @@ public class DescopeClient {
         c.setProvidedKey(KeyProvider.getSigningKey(sk));
       } catch (Exception e) {
         throw ServerCommonException.invalidSigningKey(e.getMessage());
+      } catch (LinkageError e) {
+        throw ServerCommonException.invalidSigningKey(
+            "ML-DSA public keys need BouncyCastle 1.79 or later: " + e);
       }
     }
     return c;
