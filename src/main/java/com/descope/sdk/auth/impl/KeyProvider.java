@@ -57,6 +57,9 @@ public class KeyProvider {
       } catch (Exception e) {
         log.warn("Skipping unusable signing key: kid={} kty={} crv={} error={}",
             sk.getKid(), sk.getKty(), sk.getCrv(), e.getMessage());
+      } catch (LinkageError e) {
+        log.warn("Skipping signing key: kid={} kty={}: ML-DSA keys need BouncyCastle 1.79 or later, error={}",
+            sk.getKid(), sk.getKty(), e.toString());
       }
     }
     if (keys.isEmpty()) {

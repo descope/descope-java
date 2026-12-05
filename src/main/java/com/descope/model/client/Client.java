@@ -127,7 +127,7 @@ public class Client {
       }
       try {
         ref.set(new KeySet(KeyProvider.getKeys(projectId, uri, this), now, now));
-      } catch (Exception e) {
+      } catch (Exception | LinkageError e) {
         log.warn("Failed to fetch signing keys: {}", e.getMessage());
         // Keep the last keys, still stale, and record the attempt so stale cached keys skip refetching for a while.
         long fetchedAt = current instanceof KeySet ? ((KeySet) current).fetchedAt : now - KEYS_TTL_NANOS;

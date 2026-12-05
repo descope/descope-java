@@ -9,6 +9,8 @@ for a backend written in Java. You can read more on the [Descope Website](https:
 
 The SDK supports Java version 8 and above.
 
+The SDK verifies ML-DSA-44 session tokens with BouncyCastle (`bcprov-jdk18on`), which it depends on. If your project pins an older version, use 1.79 or later; with an older one the SDK skips ML-DSA-44 keys and those tokens fail validation.
+
 ## Installing the SDK
 
 Using [maven](https://maven.apache.org) add the following dependency to your pom.xml:

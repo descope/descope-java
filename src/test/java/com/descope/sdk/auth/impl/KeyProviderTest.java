@@ -2,14 +2,18 @@ package com.descope.sdk.auth.impl;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.CALLS_REAL_METHODS;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.when;
 
+import com.descope.client.Config;
+import com.descope.client.DescopeClient;
 import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.DescopeException;
 import com.descope.exception.ServerCommonException;
@@ -18,6 +22,7 @@ import com.descope.model.jwt.SigningKey;
 import com.descope.model.jwt.response.SigningKeysResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
+import com.descope.sdk.auth.AuthenticationService;
 import com.descope.utils.JwtUtils;
 import com.descope.utils.MlDsa44;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,13 +30,13 @@ import com.sun.net.httpserver.HttpServer;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
 import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.security.InvalidKeyException;
 import io.jsonwebtoken.security.Keys;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.math.BigInteger;
 import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
-import java.math.BigInteger;
 import java.security.Key;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
@@ -188,6 +193,46 @@ class KeyProviderTest {
   }
 
   @Test
+  void keysWithoutAJwkAlgOnlyVerifyTheirOwnKeyType() {
+    SigningKey algLessRsa = rsaJwk("rsa");
+    algLessRsa.setAlg(null);
+    String mlDsaWithRsaKid = mlDsaToken("rsa", futureExp());
+    ClientFunctionalException e = assertThrows(ClientFunctionalException.class,
+        () -> parseThroughSdk(mlDsaWithRsaKid, algLessRsa));
+    Throwable cause = e;
+    while (cause != null && !(cause instanceof InvalidKeyException)) {
+      cause = cause.getCause();
+    }
+    assertNotNull(cause, "an ML-DSA-44 token must be refused by the ML-DSA-44 key type check");
+
+    Client pinnedMlDsa = Client.builder().projectId("P123").providedKey(mlDsaPair.getPublic()).build();
+    String rs256 = signedToken("mldsa", rsaPair);
+    assertThrows(ClientFunctionalException.class, () -> JwtUtils.getClaimsJws(rs256, pinnedMlDsa));
+    assertEquals("user", JwtUtils.getClaimsJws(mlDsaToken("mldsa", futureExp()), pinnedMlDsa)
+        .getPayload().getSubject());
+  }
+
+  @Test
+  void mlDsaKeysAreSkippedWhenBouncyCastleLacksMlDsa() {
+    try (MockedStatic<MlDsa44> mlDsa = mockStatic(MlDsa44.class, CALLS_REAL_METHODS)) {
+      mlDsa.when(() -> MlDsa44.publicKey(any())).thenThrow(new NoSuchFieldError("id_ml_dsa_44"));
+      assertEquals(Collections.singleton("rsa"), loadKeysFromJwks(mlDsaJwk("mldsa"), rsaJwk("rsa")).keySet());
+    }
+  }
+
+  @Test
+  void configuredMlDsa44PublicKeyValidatesSessionTokens() throws IOException {
+    String publicKey = new ObjectMapper().writeValueAsString(mlDsaJwk("mldsa"));
+    AuthenticationService auth = new DescopeClient(Config.builder()
+        .projectId("P123456789012345678901234567").publicKey(publicKey).build())
+        .getAuthenticationServices().getAuthService();
+    assertEquals("user", auth.validateSessionWithToken(mlDsaToken("mldsa", futureExp())).getId());
+    String rs256 = Jwts.builder().subject("user").claim("drn", "DS").header().keyId("mldsa").and()
+        .signWith(rsaPair.getPrivate()).compact();
+    assertThrows(ClientFunctionalException.class, () -> auth.validateSessionWithToken(rs256));
+  }
+
+  @Test
   void akpKeysForOtherAlgsOrOfTheWrongSizeAreSkipped() {
     SigningKey otherAlg = mlDsaJwk("other");
     otherAlg.setAlg("ML-DSA-65");
@@ -266,7 +311,8 @@ class KeyProviderTest {
       Base64.Encoder b64 = Base64.getUrlEncoder().withoutPadding();
       String signingInput = b64.encodeToString(("{\"alg\":\"ML-DSA-44\",\"typ\":\"JWT\",\"kid\":\"" + keyId + "\"}")
           .getBytes(StandardCharsets.UTF_8)) + "."
-          + b64.encodeToString(("{\"sub\":\"user\",\"exp\":" + exp + "}").getBytes(StandardCharsets.UTF_8));
+          + b64.encodeToString(("{\"sub\":\"user\",\"drn\":\"DS\",\"exp\":" + exp + "}")
+              .getBytes(StandardCharsets.UTF_8));
       Signature signer = Signature.getInstance(MlDsa44.ALGORITHM, BC);
       signer.initSign(mlDsaPair.getPrivate());
       signer.update(signingInput.getBytes(StandardCharsets.US_ASCII));
