@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.12.0](https://github.com/descope/descope-java/compare/java-sdk-1.11.0...java-sdk-1.12.0) (2026-12-05)
+
+
+### Features
+
+* **auth:** verify ML-DSA-44 session tokens ([#598](https://github.com/descope/descope-java/issues/598)) ([8a899dd](https://github.com/descope/descope-java/commit/8a899dd6d2df6045ad7ee8386643610be0eb8f27))
+
 ## [1.11.0](https://github.com/descope/descope-java/compare/java-sdk-1.10.0...java-sdk-1.11.0) (2026-12-04)
 
 
