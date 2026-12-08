@@ -252,6 +252,42 @@ try {
 
 ```
 
+Sign in, sign up and sign up or in also take an optional provider ID, sign in and sign up or in an
+optional SSO application ID, and sign in a recovery flag. Pass `null` for any you don't use.
+`signUpOrIn` also takes login options, with the current refresh token when they ask for step-up or MFA.
+
+```java
+EnchantedLinkResponse res = null;
+try {
+    String uri = "http://myapp.com/verify-enchanted-link";
+    res = els.signIn(loginId, uri, null, null, "providerId", "ssoAppId", false);
+    res = els.signUp(loginId, uri, user, null, "providerId");
+    LoginOptions loginOptions = LoginOptions.builder().templateOptions(templateOptions).build();
+    res = els.signUpOrIn(loginId, uri, null, loginOptions, "providerId", "ssoAppId");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+To update a logged-in user's email or phone, pass their refresh token. The optional provider ID,
+locale and `failOnConflict` follow the template options; with `failOnConflict` set to `true`, `verify`
+throws `UserConflictException` instead of merging when another user already has the address (the update
+call itself still succeeds).
+
+```java
+try {
+    String uri = "http://myapp.com/verify-enchanted-link";
+    EnchantedLinkResponse res = els.updateUserEmail(loginId, newEmail, uri, refreshToken, null, null,
+        "providerId", "en", true);
+    PhoneEnchantedLinkResponse phoneRes = els.updateUserPhone(loginId, newPhone, uri, refreshToken, null, null,
+        "providerId", "en", true);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 After sending the link, you must poll to receive a valid session using the `PendingRef` from
 the previous step. A valid session will be returned only after the user clicks the right link.
 
@@ -281,11 +317,19 @@ To verify an enchanted link, your redirect page must call the validation functio
 
 try {
     els.verify(token);
+    // Or, when the link was requested with a PKCE challenge, pass the 32-byte verifier
+    els.verify(token, pkceVerifier);
 } catch (DescopeException de) {
     // Token is invalid, handle the error
 }
 
 ```
+
+Besides the tokens and user, the `AuthenticationInfo` returned by `getSession` carries the session's
+cookie settings (`getCookieDomain`, `getCookiePath`, `getCookieMaxAge`, `getCookieExpiration`,
+`getCookieName`, `getSessionCookieName`, `getSessionCookieDomain`), `getSessionExpiration`,
+`getNextRefreshSeconds`, `getClaims`, `getTenantSSOID`, `getExternalToken`, `getTrustedDeviceJwt`,
+`getKnownDeviceJwt` and `getExternalPasskey`, when the server sets them.
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 

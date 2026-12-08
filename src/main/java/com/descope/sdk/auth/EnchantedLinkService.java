@@ -29,6 +29,29 @@ public interface EnchantedLinkService {
       throws DescopeException;
 
   /**
+   * Use to login a user based on an enchanted link that will be sent by email.
+   *
+   * @param loginId      - User login ID
+   * @param uri          - Base URI
+   * @param token        - when doing step-up or mfa then we need current session token
+   * @param loginOptions - {@link LoginOptions LoginOptions}
+   * @param providerId   - optional provider ID
+   * @param ssoAppId     - optional SSO application ID
+   * @param useRecovery  - optional recovery flag
+   * @return pendingRef, linkId and masked email
+   * @throws DescopeException - error upon failure
+   */
+  EnchantedLinkResponse signIn(
+      String loginId,
+      String uri,
+      String token,
+      LoginOptions loginOptions,
+      String providerId,
+      String ssoAppId,
+      Boolean useRecovery)
+      throws DescopeException;
+
+  /**
    * Use to login a user based on an enchanted link that will be sent by SMS.
    *
    * @param loginId      - User login ID
@@ -43,6 +66,29 @@ public interface EnchantedLinkService {
       String uri,
       String token,
       LoginOptions loginOptions)
+      throws DescopeException;
+
+  /**
+   * Use to login a user based on an enchanted link that will be sent by SMS.
+   *
+   * @param loginId      - User login ID
+   * @param uri          - Base URI
+   * @param token        - when doing step-up or mfa then we need current session token
+   * @param loginOptions - {@link LoginOptions LoginOptions}
+   * @param providerId   - optional provider ID
+   * @param ssoAppId     - optional SSO application ID
+   * @param useRecovery  - optional recovery flag
+   * @return pendingRef, linkId and masked phone
+   * @throws DescopeException - error upon failure
+   */
+  PhoneEnchantedLinkResponse signInWithPhone(
+      String loginId,
+      String uri,
+      String token,
+      LoginOptions loginOptions,
+      String providerId,
+      String ssoAppId,
+      Boolean useRecovery)
       throws DescopeException;
 
   /**
@@ -69,6 +115,20 @@ public interface EnchantedLinkService {
    */
   EnchantedLinkResponse signUp(String loginId, String uri, User user, SignUpOptions signupOptions)
       throws DescopeException;
+
+  /**
+   * Use to create a new user based on the given loginID either email or a phone.
+   *
+   * @param loginId - User login ID
+   * @param uri     - Base URI
+   * @param user    - {@link User User}
+   * @param signupOptions - optional claims and template strings
+   * @param providerId - optional provider ID
+   * @return pendingRef, linkId and masked email
+   * @throws DescopeException - error upon failure
+   */
+  EnchantedLinkResponse signUp(String loginId, String uri, User user, SignUpOptions signupOptions,
+      String providerId) throws DescopeException;
 
   /**
    * Use to create a new user with a phone number as the loginID, verified by an enchanted link
@@ -98,6 +158,21 @@ public interface EnchantedLinkService {
       SignUpOptions signupOptions) throws DescopeException;
 
   /**
+   * Use to create a new user with a phone number as the loginID, verified by an enchanted link
+   * sent by SMS.
+   *
+   * @param loginId - User login ID, a phone number
+   * @param uri     - Base URI
+   * @param user    - {@link User User}
+   * @param signupOptions - optional claims and template strings
+   * @param providerId - optional provider ID
+   * @return pendingRef, linkId and masked phone
+   * @throws DescopeException - error upon failure
+   */
+  PhoneEnchantedLinkResponse signUpWithPhone(String loginId, String uri, User user,
+      SignUpOptions signupOptions, String providerId) throws DescopeException;
+
+  /**
    * Use to login in using loginID, if user does not exist, a new user will be created.
    *
    * @param loginId - User login ID
@@ -106,6 +181,22 @@ public interface EnchantedLinkService {
    * @throws DescopeException - error upon failure
    */
   EnchantedLinkResponse signUpOrIn(String loginId, String uri)
+      throws DescopeException;
+
+  /**
+   * Use to login in using loginID, if user does not exist, a new user will be created.
+   *
+   * @param loginId      - User login ID
+   * @param uri          - Base URI
+   * @param token        - when doing step-up or mfa then we need current session token
+   * @param loginOptions - {@link LoginOptions LoginOptions}
+   * @param providerId   - optional provider ID
+   * @param ssoAppId     - optional SSO application ID
+   * @return pendingRef, linkId and masked email
+   * @throws DescopeException - error upon failure
+   */
+  EnchantedLinkResponse signUpOrIn(String loginId, String uri, String token,
+      LoginOptions loginOptions, String providerId, String ssoAppId)
       throws DescopeException;
 
   /**
@@ -118,6 +209,23 @@ public interface EnchantedLinkService {
    * @throws DescopeException - error upon failure
    */
   PhoneEnchantedLinkResponse signUpOrInWithPhone(String loginId, String uri)
+      throws DescopeException;
+
+  /**
+   * Use to login in using a phone number as the loginID, if user does not exist, a new user will be created.
+   * The enchanted link is sent by SMS.
+   *
+   * @param loginId      - User login ID, a phone number
+   * @param uri          - Base URI
+   * @param token        - when doing step-up or mfa then we need current session token
+   * @param loginOptions - {@link LoginOptions LoginOptions}
+   * @param providerId   - optional provider ID
+   * @param ssoAppId     - optional SSO application ID
+   * @return pendingRef, linkId and masked phone
+   * @throws DescopeException - error upon failure
+   */
+  PhoneEnchantedLinkResponse signUpOrInWithPhone(String loginId, String uri, String token,
+      LoginOptions loginOptions, String providerId, String ssoAppId)
       throws DescopeException;
 
   /**
@@ -138,6 +246,16 @@ public interface EnchantedLinkService {
   void verify(String token) throws DescopeException;
 
   /**
+   * Use to verify a SignIn/SignUp request, based on the enchanted link token generated.
+   *
+   * @param token - token to be validate
+   * @param pkceVerifier - optional PKCE verifier, exactly 32 raw bytes; only meaningful when the link was
+   *                     requested with a PKCE challenge, and a mismatch consumes the link
+   * @throws DescopeException - error upon failure
+   */
+  void verify(String token, byte[] pkceVerifier) throws DescopeException;
+
+  /**
    * Use to update email and validate via enchanted link.
    *
    * @param loginId - User login ID
@@ -169,6 +287,28 @@ public interface EnchantedLinkService {
       UpdateOptions updateOptions, Map<String, String> templateOptions) throws DescopeException;
 
   /**
+   * Use to update email and validate via enchanted link.
+   *
+   * @param loginId - User login ID
+   * @param email   - User email
+   * @param uri     - Base URI
+   * @param refreshToken - refresh token to perform the update
+   * @param updateOptions - update options for the update
+   * @param templateOptions - optional parameters for template
+   * @param providerId - optional provider ID
+   * @param locale - optional locale of the message
+   * @param failOnConflict - optional, when another user already has this email, {@link #verify} throws
+   *                       {@link com.descope.exception.UserConflictException} instead of merging; this call
+   *                       itself still succeeds
+   * @return {@link EnchantedLinkResponse} including masked address where the link was sent
+   *         (email), link to chose and link to retrieve new session from
+   * @throws DescopeException - error upon failure
+   */
+  EnchantedLinkResponse updateUserEmail(String loginId, String email, String uri, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, String providerId, String locale,
+      Boolean failOnConflict) throws DescopeException;
+
+  /**
    * Use to update phone and validate via enchanted link sent by SMS.
    *
    * @param loginId - User login ID
@@ -198,4 +338,26 @@ public interface EnchantedLinkService {
    */
   PhoneEnchantedLinkResponse updateUserPhone(String loginId, String phone, String uri, String refreshToken,
       UpdateOptions updateOptions, Map<String, String> templateOptions) throws DescopeException;
+
+  /**
+   * Use to update phone and validate via enchanted link sent by SMS.
+   *
+   * @param loginId - User login ID
+   * @param phone   - User phone number
+   * @param uri     - Base URI
+   * @param refreshToken - refresh token to perform the update
+   * @param updateOptions - update options for the update
+   * @param templateOptions - optional parameters for template
+   * @param providerId - optional provider ID
+   * @param locale - optional locale of the message
+   * @param failOnConflict - optional, when another user already has this phone, {@link #verify} throws
+   *                       {@link com.descope.exception.UserConflictException} instead of merging; this call
+   *                       itself still succeeds
+   * @return {@link PhoneEnchantedLinkResponse} including masked address where the link was sent
+   *         (phone), link to chose and link to retrieve new session from
+   * @throws DescopeException - error upon failure
+   */
+  PhoneEnchantedLinkResponse updateUserPhone(String loginId, String phone, String uri, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, String providerId, String locale,
+      Boolean failOnConflict) throws DescopeException;
 }
