@@ -646,6 +646,15 @@ try {
     // unauthorized error
 }
 
+// Get the signed-in user's details using their refresh token
+try {
+    UserResponse user = as.me(refreshToken);
+    List<String> permissions = user.getPermissions();
+    Long lastLoginTime = user.getLastLoginTime();
+} catch (DescopeException de) {
+    // unauthorized error
+}
+
 ```
 
 Choose the right session validation and refresh combination that suits your needs.
