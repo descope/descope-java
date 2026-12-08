@@ -288,6 +288,52 @@ public class AuthenticationServiceImplTest {
   }
 
   @Test
+  @SuppressWarnings("unchecked")
+  void testMe() {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(PROJECT_ID)
+        .authManagementKey("someAuthManagementKey")
+        .sdkInfo(SdkInfo.builder().name("java").build())
+        .build();
+    AuthenticationService service = AuthenticationServiceBuilder.buildServices(client).getAuthService();
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    UserResponse expected = new UserResponse();
+    expected.setUserId("someUserId");
+    expected.setSCIM(true);
+    expected.setScimTenantId("someTenantId");
+    doReturn(expected).when(apiProxy).get(any(), eq(UserResponse.class));
+    AtomicReference<String> authHeader = new AtomicReference<>();
+    UserResponse response;
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class);
+        MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      // Skips local signature validation of the fake refresh JWT
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any())).thenReturn(MOCK_TOKEN);
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenAnswer(inv -> {
+        authHeader.set(((Supplier<String>) inv.getArgument(0)).get());
+        return apiProxy;
+      });
+      response = service.me("someRefreshJwt");
+    }
+    assertEquals(expected, response);
+    assertEquals("Bearer " + PROJECT_ID + ":someRefreshJwt:someAuthManagementKey", authHeader.get());
+    ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+    verify(apiProxy).get(uri.capture(), eq(UserResponse.class));
+    assertEquals("https://api.descope.com/v1/auth/me", uri.getValue().toString());
+  }
+
+  @Test
+  void testMeMissingRefreshToken() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      ServerCommonException thrown = assertThrows(ServerCommonException.class, () -> authenticationService.me(""));
+      assertThat(thrown.getMessage()).contains("refresh token");
+    }
+    verify(apiProxy, never()).get(any(), any());
+  }
+
+  @Test
   void testValidateSessionWithTokenAcceptsOnlySessionTokens() {
     try (MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
       mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any()))
