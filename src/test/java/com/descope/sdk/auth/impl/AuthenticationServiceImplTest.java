@@ -297,11 +297,11 @@ public class AuthenticationServiceImplTest {
         .sdkInfo(SdkInfo.builder().name("java").build())
         .build();
     AuthenticationService service = AuthenticationServiceBuilder.buildServices(client).getAuthService();
-    ApiProxy apiProxy = mock(ApiProxy.class);
     UserResponse expected = new UserResponse();
     expected.setUserId("someUserId");
     expected.setSCIM(true);
     expected.setScimTenantId("someTenantId");
+    ApiProxy apiProxy = mock(ApiProxy.class);
     doReturn(expected).when(apiProxy).get(any(), eq(UserResponse.class));
     AtomicReference<String> authHeader = new AtomicReference<>();
     UserResponse response;
