@@ -545,14 +545,20 @@ public class EnchantedLinkServiceImplTest {
     doReturn(mock(EmptyResponse.class)).when(apiProxy).post(any(), any(), any());
     try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
       mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
-      enchantedLinkService.verify("token", "verifier".getBytes(StandardCharsets.UTF_8));
+      enchantedLinkService.verify("token", "0123456789abcdef0123456789abcdef".getBytes(StandardCharsets.UTF_8));
 
       ArgumentCaptor<URI> uriCaptor = ArgumentCaptor.forClass(URI.class);
       ArgumentCaptor<VerifyRequest> bodyCaptor = ArgumentCaptor.forClass(VerifyRequest.class);
       verify(apiProxy, times(1)).post(uriCaptor.capture(), bodyCaptor.capture(), eq(EmptyResponse.class));
       assertThat(uriCaptor.getValue().getPath()).isEqualTo("/v1/auth/enchantedlink/verify");
-      assertThat(json(bodyCaptor.getValue())).isEqualTo("{\"token\":\"token\",\"pkceVerifier\":\"dmVyaWZpZXI=\"}");
+      assertThat(json(bodyCaptor.getValue())).isEqualTo("{\"token\":\"token\",\"pkceVerifier\":\"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\"}");
     }
+  }
+
+  @Test
+  void verifyRejectsPkceVerifierNotOf32Bytes() {
+    assertEquals("The PKCE Verifier argument is invalid", assertThrows(ServerCommonException.class,
+        () -> enchantedLinkService.verify("token", "verifier".getBytes(StandardCharsets.UTF_8))).getMessage());
   }
 
   @Test

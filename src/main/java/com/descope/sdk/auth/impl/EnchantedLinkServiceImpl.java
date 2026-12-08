@@ -226,6 +226,9 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
 
   @Override
   public void verify(String token, byte[] pkceVerifier) throws DescopeException {
+    if (pkceVerifier != null && pkceVerifier.length != 32) {
+      throw ServerCommonException.invalidArgument("PKCE Verifier");
+    }
     URI verifyEnchantedLinkURL = composeVerifyEnchantedLinkURL();
     VerifyRequest verifyRequest = new VerifyRequest(token, pkceVerifier);
     ApiProxy apiProxy = getApiProxy();
