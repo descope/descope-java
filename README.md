@@ -190,11 +190,54 @@ try {
 
 ```
 
+Each method also has an overload taking optional sending details: the messaging provider ID, the SSO application ID
+when signing in or up-or-in, and, for sign-in only, whether to send the link to the user's recovery address. Pass `null`
+for any you don't need.
+
+```java
+try {
+    String uri = "http://myapp.com/verify-magic-link";
+    SignUpOptions signUpOptions = SignUpOptions.builder()
+        .customClaims(Collections.singletonMap("k", "v"))
+        .templateOptions(Collections.singletonMap("t", "v"))
+        .build();
+    // Sign up over SMS: the user's phone (or the login ID) is sent as the phone to deliver to
+    String maskedPhone = mls.signUp(DeliveryMethod.SMS, "+15555555555", uri, user, signUpOptions, "providerId");
+    // Sign in: loginOptions and the refresh token are only needed for step-up or MFA
+    String maskedEmail = mls.signIn(DeliveryMethod.EMAIL, loginId, uri, null, null, "providerId", "ssoAppId", true);
+    // Sign up or in
+    maskedEmail = mls.signUpOrIn(DeliveryMethod.EMAIL, loginId, uri, signUpOptions, "providerId", "ssoAppId");
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 To verify a magic link, your redirect page must call the validation function on the token (`t`) parameter (`https://your-redirect-address.com/verify?t=<token>`):
 
 ```java
 try {
     AuthenticationInfo info = mls.verify(token);
+    // Cookie and session details the server returned, such as:
+    String cookieName = info.getCookieName();
+    Integer cookieMaxAge = info.getCookieMaxAge();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+To update a signed-in user's email or phone and verify it with a magic link, pass the user's refresh token. The
+optional last arguments are the messaging provider ID, the message locale, and whether to fail instead of merging
+when another user already has the email or phone.
+
+```java
+try {
+    String uri = "http://myapp.com/verify-magic-link";
+    String maskedEmail = mls.updateUserEmail(loginId, "new@descope.com", uri, refreshToken, new UpdateOptions(),
+        null, "providerId", "en", true);
+    String maskedPhone = mls.updateUserPhone(DeliveryMethod.SMS, loginId, "+15555555555", uri, refreshToken,
+        new UpdateOptions(), null, "providerId", "en", true);
 } catch (DescopeException de) {
     // Handle the error
 }
