@@ -551,7 +551,8 @@ public class EnchantedLinkServiceImplTest {
       ArgumentCaptor<VerifyRequest> bodyCaptor = ArgumentCaptor.forClass(VerifyRequest.class);
       verify(apiProxy, times(1)).post(uriCaptor.capture(), bodyCaptor.capture(), eq(EmptyResponse.class));
       assertThat(uriCaptor.getValue().getPath()).isEqualTo("/v1/auth/enchantedlink/verify");
-      assertThat(json(bodyCaptor.getValue())).isEqualTo("{\"token\":\"token\",\"pkceVerifier\":\"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\"}");
+      assertThat(json(bodyCaptor.getValue()))
+          .isEqualTo("{\"token\":\"token\",\"pkceVerifier\":\"MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=\"}");
     }
   }
 
