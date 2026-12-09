@@ -318,6 +318,7 @@ Then poll for a valid session using the `pendingRef`. A session is returned only
 for (int i = retriesCount; i > 0; i--) {
     try {
         AuthenticationInfo info = ns.getSession(res.getPendingRef());
+        // The response's cookie settings are also returned, e.g. info.getCookieDomain(), info.getCookieMaxAge()
         break;
     } catch (DescopeException de) {
         if (i > 1) {
@@ -342,6 +343,13 @@ try {
     NOTPResponse res = ns.updateUserPhone(NOTPProvider.WHATSAPP, loginId, "+12025550123", refreshToken,
         updateOptions);
     // Show res.getRedirectUrl() or res.getImage(), then poll ns.getSession(res.getPendingRef())
+    // Or, with a locale and failOnConflict:
+    NOTPUpdateOptions notpUpdateOptions = NOTPUpdateOptions.builder()
+        .locale("en")
+        .failOnConflict(true)
+        .build();
+    res = ns.updateUserPhone(NOTPProvider.WHATSAPP, loginId, "+12025550123", refreshToken, updateOptions,
+        templateOptions, notpUpdateOptions);
 } catch (DescopeException de) {
     // Handle the error
 }

@@ -23,10 +23,12 @@ import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.UpdateOptions;
 import com.descope.model.client.Client;
 import com.descope.model.client.SdkInfo;
+import com.descope.model.jwt.response.JWTResponse;
 import com.descope.model.jwt.response.SigningKeysResponse;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.model.magiclink.SignUpOptions;
 import com.descope.model.notp.NOTPResponse;
+import com.descope.model.notp.NOTPUpdateOptions;
 import com.descope.model.user.User;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
@@ -258,6 +260,69 @@ public class NOTPServiceImplTest {
     assertThat(info.getRefreshToken()).isEqualTo(MOCK_TOKEN);
     assertThat(info.getUser()).isEqualTo(MOCK_JWT_RESPONSE.getUser());
     assertThat(info.getFirstSeen()).isTrue();
+  }
+
+  @Test
+  void testGetSessionFullResponse() {
+    JWTResponse response = new JWTResponse(MOCK_JWT_RESPONSE.getSessionJwt(), MOCK_JWT_RESPONSE.getRefreshJwt(),
+        "someDomain", "/somePath", 100, 200, MOCK_JWT_RESPONSE.getUser(), true);
+    response.setSessionExpiration(300);
+    response.setExternalToken("someExternalToken");
+    response.setClaims(map("c1", "v1"));
+    response.setTenantSsoId("someTenant");
+    response.setTrustedDeviceJwt("someTrustedDeviceJwt");
+    response.setNextRefreshSeconds(400);
+    response.setCookieName("someCookie");
+    response.setSessionCookieName("someSessionCookie");
+    response.setSessionCookieDomain("someSessionDomain");
+    response.setKnownDeviceJwt("someKnownDeviceJwt");
+    response.setExternalPasskey(true);
+    Captured c = call(null, response, s -> s.getSession("somePendingRef"));
+    assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/pending-session");
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID);
+    assertThat(c.body).isEqualTo(map("pendingRef", "somePendingRef"));
+    AuthenticationInfo info = (AuthenticationInfo) c.result;
+    assertThat(info.getToken()).isEqualTo(MOCK_TOKEN);
+    assertThat(info.getCookieDomain()).isEqualTo("someDomain");
+    assertThat(info.getCookiePath()).isEqualTo("/somePath");
+    assertThat(info.getCookieMaxAge()).isEqualTo(100);
+    assertThat(info.getCookieExpiration()).isEqualTo(200);
+    assertThat(info.getSessionExpiration()).isEqualTo(300);
+    assertThat(info.getExternalToken()).isEqualTo("someExternalToken");
+    assertThat(info.getClaims()).isEqualTo(map("c1", "v1"));
+    assertThat(info.getTenantSsoId()).isEqualTo("someTenant");
+    assertThat(info.getTrustedDeviceJwt()).isEqualTo("someTrustedDeviceJwt");
+    assertThat(info.getNextRefreshSeconds()).isEqualTo(400);
+    assertThat(info.getCookieName()).isEqualTo("someCookie");
+    assertThat(info.getSessionCookieName()).isEqualTo("someSessionCookie");
+    assertThat(info.getSessionCookieDomain()).isEqualTo("someSessionDomain");
+    assertThat(info.getKnownDeviceJwt()).isEqualTo("someKnownDeviceJwt");
+    assertThat(info.getExternalPasskey()).isTrue();
+  }
+
+  @SneakyThrows
+  @Test
+  void testJWTResponseParsesTenantSSOID() {
+    String json = "{\"tenantSSOID\":\"someTenant\",\"cookieMaxAge\":1,\"claims\":{\"a\":1}}";
+    JWTResponse response = new ObjectMapper().readValue(json, JWTResponse.class);
+    assertThat(response.getTenantSsoId()).isEqualTo("someTenant");
+    assertThat(response.getCookieMaxAge()).isEqualTo(1);
+    assertThat(response.getClaims()).isEqualTo(map("a", 1));
+  }
+
+  @Test
+  void testUpdateUserPhoneWithNOTPUpdateOptions() {
+    NOTPUpdateOptions notpUpdateOptions = NOTPUpdateOptions.builder()
+        .locale("en")
+        .failOnConflict(false)
+        .build();
+    Captured c = call(s -> s.updateUserPhone(NOTPProvider.WHATSAPP, "someLoginId", MOCK_PHONE,
+        MOCK_REFRESH_TOKEN, null, null, notpUpdateOptions));
+    assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/update");
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID + ":" + MOCK_REFRESH_TOKEN);
+    assertThat(c.body).isEqualTo(map("loginId", "someLoginId", "phone", MOCK_PHONE, "locale", "en",
+        "failOnConflict", false));
+    assertNOTPResponse(c.result);
   }
 
   @Test
