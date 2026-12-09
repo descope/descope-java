@@ -55,11 +55,13 @@ public class Client {
   // Connect, response and connection-request timeout for HTTP calls, in seconds.
   @Builder.Default
   private int httpTimeoutSeconds = 30;
+  // Fetched with rateLimitTier and sent on FGA requests. Blank when the company has no FGA license.
+  private String fgaLicenseType;
 
   // Keeps the pre-fgaCacheUri all-args constructor available to callers that use it positionally.
   public Client(String uri, String projectId, String managementKey, Map<String, String> headers,
       SdkInfo sdkInfo, Key providedKey, AtomicReference<Map<String, Key>> keys) {
-    this(uri, projectId, managementKey, headers, sdkInfo, providedKey, keys, null, null, null, 30);
+    this(uri, projectId, managementKey, headers, sdkInfo, providedKey, keys, null, null, null, 30, null);
   }
 
   // Keeps the pre-authManagementKey all-args constructor available to callers that use it
@@ -67,7 +69,7 @@ public class Client {
   public Client(String uri, String projectId, String managementKey, Map<String, String> headers,
       SdkInfo sdkInfo, Key providedKey, AtomicReference<Map<String, Key>> keys, String fgaCacheUri) {
     this(uri, projectId, managementKey, headers, sdkInfo, providedKey, keys, fgaCacheUri, null, null,
-        30);
+        30, null);
   }
 
   // Keeps the pre-rateLimitTier all-args constructor available to callers that use it positionally.
@@ -75,7 +77,7 @@ public class Client {
       SdkInfo sdkInfo, Key providedKey, AtomicReference<Map<String, Key>> keys, String fgaCacheUri,
       String authManagementKey) {
     this(uri, projectId, managementKey, headers, sdkInfo, providedKey, keys, fgaCacheUri,
-        authManagementKey, null, 30);
+        authManagementKey, null, 30, null);
   }
 
   // Keeps the pre-httpTimeoutSeconds all-args constructor available to callers that use it
@@ -84,7 +86,16 @@ public class Client {
       SdkInfo sdkInfo, Key providedKey, AtomicReference<Map<String, Key>> keys, String fgaCacheUri,
       String authManagementKey, String rateLimitTier) {
     this(uri, projectId, managementKey, headers, sdkInfo, providedKey, keys, fgaCacheUri,
-        authManagementKey, rateLimitTier, 30);
+        authManagementKey, rateLimitTier, 30, null);
+  }
+
+  // Keeps the pre-fgaLicenseType all-args constructor available to callers that use it
+  // positionally.
+  public Client(String uri, String projectId, String managementKey, Map<String, String> headers,
+      SdkInfo sdkInfo, Key providedKey, AtomicReference<Map<String, Key>> keys, String fgaCacheUri,
+      String authManagementKey, String rateLimitTier, int httpTimeoutSeconds) {
+    this(uri, projectId, managementKey, headers, sdkInfo, providedKey, keys, fgaCacheUri,
+        authManagementKey, rateLimitTier, httpTimeoutSeconds, null);
   }
 
   void setClock(LongSupplier clock) {
