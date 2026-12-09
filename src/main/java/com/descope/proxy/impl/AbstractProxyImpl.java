@@ -232,6 +232,16 @@ abstract class AbstractProxyImpl {
         && isManagementRequest(req)) {
       req.addHeader("x-descope-license", client.getRateLimitTier());
     }
+    if (client != null && StringUtils.isNotBlank(client.getFgaLicenseType())
+        && StringUtils.isNotBlank(client.getManagementKey())
+        && isFgaRequest(req)) {
+      req.addHeader("x-descope-fga-license", client.getFgaLicenseType());
+    }
+  }
+
+  private boolean isFgaRequest(ClassicHttpRequest req) {
+    String path = req.getRequestUri();
+    return path != null && path.contains("/mgmt/fga/");
   }
 
   private boolean isManagementRequest(ClassicHttpRequest req) {

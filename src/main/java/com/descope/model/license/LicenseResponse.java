@@ -11,4 +11,5 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class LicenseResponse {
   private String rateLimitTier;
+  private String fgaLicenseType;
 }

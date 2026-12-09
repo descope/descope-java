@@ -28,6 +28,7 @@ import org.mockito.MockedStatic;
 class LicenseHeaderTest {
 
   private static final String LICENSE_HEADER = "x-descope-license";
+  private static final String FGA_LICENSE_HEADER = "x-descope-fga-license";
 
   @Test
   @SuppressWarnings({"unchecked", "rawtypes"})
@@ -62,6 +63,35 @@ class LicenseHeaderTest {
     assertNull(header, "without a management key there is no management session to tier");
   }
 
+  @Test
+  void testFgaLicenseHeaderSentOnFgaRequest() throws IOException {
+    Header header = captureHeader(fgaClient("fga-pro", "mgmt-key"),
+        "http://localhost/v1/mgmt/fga/check", FGA_LICENSE_HEADER);
+    assertNotNull(header, "FGA request must carry the FGA license header");
+    assertEquals("fga-pro", header.getValue());
+  }
+
+  @Test
+  void testFgaLicenseHeaderNotSentOnNonFgaManagementRequest() throws IOException {
+    Header header = captureHeader(fgaClient("fga-pro", "mgmt-key"),
+        "http://localhost/v1/mgmt/user/create", FGA_LICENSE_HEADER);
+    assertNull(header, "only FGA requests carry the FGA license header");
+  }
+
+  @Test
+  void testFgaLicenseHeaderNotSentWhenTypeMissing() throws IOException {
+    Header header = captureHeader(fgaClient(null, "mgmt-key"),
+        "http://localhost/v1/mgmt/fga/check", FGA_LICENSE_HEADER);
+    assertNull(header, "a company without an FGA license sends no header");
+  }
+
+  @Test
+  void testFgaLicenseHeaderNotSentWithoutManagementKey() throws IOException {
+    Header header = captureHeader(fgaClient("fga-pro", ""),
+        "http://localhost/v1/mgmt/fga/check", FGA_LICENSE_HEADER);
+    assertNull(header);
+  }
+
   // --- helpers ---
 
   private Client client(String rateLimitTier, String managementKey) {
@@ -74,8 +104,18 @@ class LicenseHeaderTest {
         .build();
   }
 
-  @SuppressWarnings({"unchecked", "rawtypes"})
+  private Client fgaClient(String fgaLicenseType, String managementKey) {
+    Client client = client("tier4", managementKey);
+    client.setFgaLicenseType(fgaLicenseType);
+    return client;
+  }
+
   private Header captureLicenseHeader(Client client, String uri) throws IOException {
+    return captureHeader(client, uri, LICENSE_HEADER);
+  }
+
+  @SuppressWarnings({"unchecked", "rawtypes"})
+  private Header captureHeader(Client client, String uri, String headerName) throws IOException {
     AtomicReference<ClassicHttpRequest> captured = new AtomicReference<>();
     CloseableHttpClient mockClient = mock(CloseableHttpClient.class);
     doAnswer(inv -> {
@@ -89,7 +129,7 @@ class LicenseHeaderTest {
       ApiProxyImpl proxy = new ApiProxyImpl(() -> "Bearer P123:mgmt-key", client);
       proxy.get(URI.create(uri), Map.class);
     }
-    return captured.get().getFirstHeader(LICENSE_HEADER);
+    return captured.get().getFirstHeader(headerName);
   }
 
   private ClassicHttpResponse successResponse(String body) throws IOException {
