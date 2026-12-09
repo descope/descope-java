@@ -20,6 +20,7 @@ import com.descope.model.notp.NOTPResponse;
 import com.descope.model.notp.NOTPSessionRequest;
 import com.descope.model.notp.NOTPSignInRequest;
 import com.descope.model.notp.NOTPSignUpRequest;
+import com.descope.model.notp.NOTPUpdateOptions;
 import com.descope.model.notp.NOTPUpdateUserRequest;
 import com.descope.model.user.User;
 import com.descope.proxy.ApiProxy;
@@ -122,6 +123,13 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
   @Override
   public NOTPResponse updateUserPhone(NOTPProvider provider, String loginId, String phone, String refreshToken,
       UpdateOptions updateOptions, Map<String, String> templateOptions) throws DescopeException {
+    return updateUserPhone(provider, loginId, phone, refreshToken, updateOptions, templateOptions, null);
+  }
+
+  @Override
+  public NOTPResponse updateUserPhone(NOTPProvider provider, String loginId, String phone, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, NOTPUpdateOptions notpUpdateOptions)
+      throws DescopeException {
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("Login ID");
     }
@@ -139,6 +147,10 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
         .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
         .templateOptions(templateOptions)
         .build();
+    if (notpUpdateOptions != null) {
+      updateRequest.setLocale(notpUpdateOptions.getLocale());
+      updateRequest.setFailOnConflict(notpUpdateOptions.getFailOnConflict());
+    }
     ApiProxy apiProxy = getApiProxy(refreshToken);
     return apiProxy.post(updateURL, updateRequest, NOTPResponse.class);
   }

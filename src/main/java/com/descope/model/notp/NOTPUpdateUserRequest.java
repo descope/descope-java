@@ -20,4 +20,11 @@ public class NOTPUpdateUserRequest {
   private boolean addToLoginIds;
   private boolean onMergeUseExisting;
   private Map<String, String> templateOptions;
+  private String locale;
+  private Boolean failOnConflict;
+
+  public NOTPUpdateUserRequest(String loginId, String phone, boolean addToLoginIds, boolean onMergeUseExisting,
+      Map<String, String> templateOptions) {
+    this(loginId, phone, addToLoginIds, onMergeUseExisting, templateOptions, null, null);
+  }
 }

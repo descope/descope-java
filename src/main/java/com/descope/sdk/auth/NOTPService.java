@@ -7,6 +7,7 @@ import com.descope.model.auth.UpdateOptions;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.model.magiclink.SignUpOptions;
 import com.descope.model.notp.NOTPResponse;
+import com.descope.model.notp.NOTPUpdateOptions;
 import com.descope.model.user.User;
 import java.util.Map;
 
@@ -119,4 +120,21 @@ public interface NOTPService {
    */
   NOTPResponse updateUserPhone(NOTPProvider provider, String loginId, String phone, String refreshToken,
       UpdateOptions updateOptions, Map<String, String> templateOptions) throws DescopeException;
+
+  /**
+   * Use to update a user's phone, verified by the user sending a message through the given provider.
+   *
+   * @param provider          - {@link NOTPProvider NOTPProvider} the user sends the message with
+   * @param loginId           - User login ID
+   * @param phone             - User phone
+   * @param refreshToken      - refresh token to perform the update
+   * @param updateOptions     - update options for the update
+   * @param templateOptions   - template options for the message
+   * @param notpUpdateOptions - {@link NOTPUpdateOptions NOTPUpdateOptions} optional locale and failOnConflict
+   * @return {@link NOTPResponse} with the pendingRef, a redirect URL to the provider app and a QR code image
+   * @throws DescopeException - error upon failure
+   */
+  NOTPResponse updateUserPhone(NOTPProvider provider, String loginId, String phone, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, NOTPUpdateOptions notpUpdateOptions)
+      throws DescopeException;
 }
