@@ -19,11 +19,13 @@ import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
+import com.descope.enums.OAuthPrompt;
 import com.descope.exception.ClientFunctionalException;
 import com.descope.exception.ServerCommonException;
 import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.IDPResponse;
 import com.descope.model.auth.OAuthResponse;
+import com.descope.model.auth.OAuthStartOptions;
 import com.descope.model.client.Client;
 import com.descope.model.client.SdkInfo;
 import com.descope.model.jwt.Token;
@@ -36,10 +38,14 @@ import com.descope.proxy.impl.ApiProxyBuilder;
 import com.descope.sdk.TestUtils;
 import com.descope.sdk.auth.OAuthService;
 import com.descope.utils.JwtUtils;
+import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.net.URI;
 import java.net.URLDecoder;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Function;
@@ -47,6 +53,7 @@ import java.util.function.Supplier;
 import org.assertj.core.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
 public class OAuthServiceImplTest {
@@ -153,6 +160,146 @@ public class OAuthServiceImplTest {
       Assertions.assertThat(call.apply(service)).contains(MOCK_URL);
     }
     return captured.get();
+  }
+
+  @Test
+  void testStartWithStartOptions() throws Exception {
+    OAuthStartOptions startOptions = OAuthStartOptions.builder()
+        .prompt(Arrays.asList(OAuthPrompt.LOGIN, OAuthPrompt.SELECT_ACCOUNT))
+        .loginHint("hint@example.com")
+        .initiatedEmail("someone@example.com")
+        .build();
+    LoginOptions loginOptions = LoginOptions.builder()
+        .tenantId("T1").ssoAppId("app1").build();
+    Map<String, Function<OAuthService, String>> calls = new LinkedHashMap<>();
+    calls.put("/v1/auth/oauth/authorize",
+        s -> s.start("google", "https://my-app.com/cb", loginOptions, null, startOptions));
+    calls.put("/v1/auth/oauth/authorize/signin",
+        s -> s.startSignIn("google", "https://my-app.com/cb", loginOptions, null, startOptions));
+    calls.put("/v1/auth/oauth/authorize/signup",
+        s -> s.startSignUp("google", "https://my-app.com/cb", loginOptions, null, startOptions));
+    for (Map.Entry<String, Function<OAuthService, String>> call : calls.entrySet()) {
+      CapturedRequest req = captureStart(call.getValue());
+      Assertions.assertThat(req.url).isEqualTo(MOCK_URL);
+      Assertions.assertThat(req.authorization).isEqualTo("Bearer " + PROJECT_ID);
+      Assertions.assertThat(req.uri.getPath()).isEqualTo(call.getKey());
+      Assertions.assertThat(req.uri.getRawQuery().split("&")).containsExactlyInAnyOrder("provider=google",
+          "redirectURL=https%3A%2F%2Fmy-app.com%2Fcb", "loginHint=hint%40example.com",
+          "initiatedEmail=someone%40example.com", "prompt=login", "prompt=select_account");
+      Assertions.assertThat(req.body).contains("\"ssoAppId\":\"app1\"", "\"tenantId\":\"T1\"");
+    }
+  }
+
+  @Test
+  void testStartWithEmptyStartOptionsSendsOnlyProvider() {
+    CapturedRequest req = captureStart(s -> s.start("google", null, null, null, new OAuthStartOptions()));
+    Assertions.assertThat(req.uri.getRawQuery()).isEqualTo("provider=google");
+  }
+
+  @Test
+  void testUpdateUser() throws Exception {
+    OAuthStartOptions startOptions = OAuthStartOptions.builder()
+        .prompt(Arrays.asList(OAuthPrompt.CONSENT))
+        .loginHint("hint@example.com")
+        .initiatedEmail("someone@example.com")
+        .build();
+    LoginOptions loginOptions = LoginOptions.builder().tenantId("T1").build();
+    CapturedRequest req = captureStart(
+        s -> s.updateUser("google", "https://my-app.com/cb", "some-refresh-jwt", loginOptions, true, startOptions));
+    Assertions.assertThat(req.url).isEqualTo(MOCK_URL);
+    Assertions.assertThat(req.authorization).isEqualTo("Bearer " + PROJECT_ID + ":some-refresh-jwt");
+    Assertions.assertThat(req.uri.getPath()).isEqualTo("/v1/auth/oauth/authorize/update");
+    Assertions.assertThat(req.uri.getRawQuery().split("&")).containsExactlyInAnyOrder("provider=google",
+        "redirectUrl=https%3A%2F%2Fmy-app.com%2Fcb", "allowAllMerge=true", "loginHint=hint%40example.com",
+        "initiatedEmail=someone%40example.com", "prompt=consent");
+    Assertions.assertThat(req.body).contains("\"tenantId\":\"T1\"");
+  }
+
+  @Test
+  void testUpdateUserDefaults() throws Exception {
+    CapturedRequest req = captureStart(s -> s.updateUser("google", null, "some-refresh-jwt", null, false, null));
+    Assertions.assertThat(req.uri.getRawQuery()).isEqualTo("provider=google");
+    // The spec requires a body, so missing login options send an empty one
+    Assertions.assertThat(req.body).startsWith("{\"stepup\":false,\"mfa\":false,\"revokeOtherSessions\":false");
+  }
+
+  @Test
+  void testUpdateUserWithoutRefreshTokenFails() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      assertThatThrownBy(() -> oauthService.updateUser("google", null, "", null, false, null))
+          .isInstanceOf(ServerCommonException.class).hasMessageContaining("refreshToken");
+    }
+    verify(apiProxy, never()).post(any(), any(), any());
+  }
+
+  private static class CapturedRequest {
+    String url;
+    String authorization;
+    URI uri;
+    String body;
+  }
+
+  /** Runs the given call and captures the request it sent. */
+  @SuppressWarnings("unchecked")
+  private static CapturedRequest captureStart(Function<OAuthService, String> call) {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(PROJECT_ID)
+        .sdkInfo(SdkInfo.builder().name("java").build())
+        .build();
+    OAuthService service = AuthenticationServiceBuilder.buildServices(client).getOauthService();
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(new OAuthResponse(MOCK_URL)).when(apiProxy).post(any(), any(), any());
+    CapturedRequest req = new CapturedRequest();
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenAnswer(inv -> {
+        req.authorization = ((Supplier<String>) inv.getArgument(0)).get();
+        return apiProxy;
+      });
+      req.url = call.apply(service);
+    }
+    ArgumentCaptor<URI> uriCaptor = ArgumentCaptor.forClass(URI.class);
+    ArgumentCaptor<Object> bodyCaptor = ArgumentCaptor.forClass(Object.class);
+    verify(apiProxy).post(uriCaptor.capture(), bodyCaptor.capture(), eq(OAuthResponse.class));
+    req.uri = uriCaptor.getValue();
+    try {
+      // Serialized the way the API proxy does it
+      req.body = new ObjectMapper().setSerializationInclusion(Include.NON_NULL)
+          .writeValueAsString(bodyCaptor.getValue());
+    } catch (JsonProcessingException e) {
+      throw new IllegalStateException(e);
+    }
+    return req;
+  }
+
+  @Test
+  void testExchangeTokenReturnsResponseFields() throws Exception {
+    JWTResponse jwtResponse = parseJWTResponse("{\"sessionJwt\":\"s\",\"refreshJwt\":\"r\","
+        + "\"cookieDomain\":\"example.com\",\"cookiePath\":\"/\",\"cookieMaxAge\":100,"
+        + "\"cookieExpiration\":1700000000,\"sessionExpiration\":1700000100,\"externalToken\":\"ext\","
+        + "\"claims\":{\"k\":\"v\"},\"tenantSSOID\":\"sso1\",\"trustedDeviceJwt\":\"tdj\","
+        + "\"nextRefreshSeconds\":60,\"cookieName\":\"DSR\",\"sessionCookieName\":\"DS\","
+        + "\"sessionCookieDomain\":\"app.example.com\",\"knownDeviceJwt\":\"kdj\",\"externalPasskey\":true}");
+
+    AuthenticationInfo info = exchangeTokenReturning(jwtResponse);
+
+    Assertions.assertThat(info.getCookieDomain()).isEqualTo("example.com");
+    Assertions.assertThat(info.getCookiePath()).isEqualTo("/");
+    Assertions.assertThat(info.getCookieMaxAge()).isEqualTo(100);
+    Assertions.assertThat(info.getCookieExpiration()).isEqualTo(1700000000);
+    Assertions.assertThat(info.getSessionExpiration()).isEqualTo(1700000100);
+    Assertions.assertThat(info.getExternalToken()).isEqualTo("ext");
+    Assertions.assertThat(info.getClaims()).containsEntry("k", "v");
+    Assertions.assertThat(info.getTenantSSOID()).isEqualTo("sso1");
+    Assertions.assertThat(info.getTrustedDeviceJwt()).isEqualTo("tdj");
+    Assertions.assertThat(info.getNextRefreshSeconds()).isEqualTo(60);
+    Assertions.assertThat(info.getCookieName()).isEqualTo("DSR");
+    Assertions.assertThat(info.getSessionCookieName()).isEqualTo("DS");
+    Assertions.assertThat(info.getSessionCookieDomain()).isEqualTo("app.example.com");
+    Assertions.assertThat(info.getKnownDeviceJwt()).isEqualTo("kdj");
+    Assertions.assertThat(info.getExternalPasskey()).isTrue();
   }
 
   @Test

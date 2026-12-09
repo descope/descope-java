@@ -85,6 +85,26 @@ class JwtServiceImplSignInSignUpTest {
   }
 
   @Test
+  void signIn_shouldCopyResponseFields() throws DescopeException {
+    String validJwt = MOCK_JWT_RESPONSE.getSessionJwt();
+    String validRefreshJwt = MOCK_JWT_RESPONSE.getRefreshJwt();
+    mockedJwtUtils.when(() -> JwtUtils.getToken(eq(validJwt), any())).thenReturn(MOCK_SESSION_TOKEN);
+    mockedJwtUtils.when(() -> JwtUtils.getToken(eq(validRefreshJwt), any())).thenReturn(MOCK_REFRESH_TOKEN);
+    JWTResponse mockResponse = new JWTResponse();
+    mockResponse.setSessionJwt(validJwt);
+    mockResponse.setRefreshJwt(validRefreshJwt);
+    mockResponse.setCookieDomain("example.com");
+    mockResponse.setSessionExpiration(3600);
+    mockResponse.setTrustedDeviceJwt("trustedJwt");
+    when(apiProxy.post(any(URI.class), any(ManagementSignInRequest.class), eq(JWTResponse.class)))
+        .thenReturn(mockResponse);
+    AuthenticationInfo authInfo = jwtService.signIn("mario@descope.com", new LoginOptions());
+    assertEquals("example.com", authInfo.getCookieDomain());
+    assertEquals(3600, authInfo.getSessionExpiration());
+    assertEquals("trustedJwt", authInfo.getTrustedDeviceJwt());
+  }
+
+  @Test
   void signIn_shouldReturnAuthenticationInfo_whenValidJWT() throws DescopeException {
     // Given
     String validJwt = MOCK_JWT_RESPONSE.getSessionJwt();

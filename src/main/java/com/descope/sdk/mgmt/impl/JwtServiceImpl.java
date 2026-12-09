@@ -143,8 +143,14 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
     }
     Token sessionToken = validateAndCreateToken(jwtResponse.getSessionJwt());
     Token refreshToken = validateAndCreateToken(jwtResponse.getRefreshJwt());
-    return new AuthenticationInfo(sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
-        jwtResponse.getIdpResponse());
+    return new AuthenticationInfo(
+        sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
+        jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly(), jwtResponse.getCookieDomain(),
+        jwtResponse.getCookiePath(), jwtResponse.getCookieMaxAge(), jwtResponse.getCookieExpiration(),
+        jwtResponse.getSessionExpiration(), jwtResponse.getExternalToken(), jwtResponse.getClaims(),
+        jwtResponse.getTenantSSOID(), jwtResponse.getTrustedDeviceJwt(), jwtResponse.getNextRefreshSeconds(),
+        jwtResponse.getCookieName(), jwtResponse.getSessionCookieName(), jwtResponse.getSessionCookieDomain(),
+        jwtResponse.getKnownDeviceJwt(), jwtResponse.getExternalPasskey());
   }
 
   private URI composeUpdateJwtUri() {

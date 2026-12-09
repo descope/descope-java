@@ -376,6 +376,32 @@ try {
     // Handle the error
 }
 
+// Optionally pass the provider prompt, a login hint and the initiating email
+// (startSignIn and startSignUp take the same options)
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    OAuthStartOptions startOptions = OAuthStartOptions.builder()
+        .prompt(Arrays.asList(OAuthPrompt.LOGIN, OAuthPrompt.CONSENT))
+        .loginHint("hint@example.com")
+        .initiatedEmail("someone@example.com")
+        .build();
+    LoginOptions tenantOptions = LoginOptions.builder().tenantId("tenant-id").build();
+    oas.start("google", returnUrl, tenantOptions, null, startOptions);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Link a social login identity to a signed-in user, with the user's current refresh JWT.
+// allowAllMerge links it even when the provider's email isn't one of the user's login IDs.
+// Exchange the returned code with exchangeToken to complete the linking.
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    String refreshToken = "user-refresh-jwt"; // the user's current refresh JWT
+    oas.updateUser("google", returnUrl, refreshToken, null, false, null);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 ```
 
 The user will authenticate with the authentication provider, and will be redirected back to the redirect URL, with an appended `code` HTTP URL parameter. Exchange it to validate the user:
@@ -384,6 +410,9 @@ The user will authenticate with the authentication provider, and will be redirec
 
 try {
     AuthenticationInfo info = oas.exchangeToken(code);
+    // The response's cookie settings and other details are also available, for example
+    String cookieDomain = info.getCookieDomain();
+    String tenantSSOID = info.getTenantSSOID();
 } catch (DescopeException de) {
     // Handle the error
 }
