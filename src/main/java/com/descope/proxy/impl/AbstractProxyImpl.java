@@ -241,7 +241,7 @@ abstract class AbstractProxyImpl {
 
   private boolean isFgaRequest(ClassicHttpRequest req) {
     String path = req.getRequestUri();
-    return path != null && path.contains("/mgmt/fga/");
+    return path != null && (path.contains("/mgmt/fga/") || path.contains("/mgmt/authz/"));
   }
 
   private boolean isManagementRequest(ClassicHttpRequest req) {

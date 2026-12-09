@@ -72,6 +72,14 @@ class LicenseHeaderTest {
   }
 
   @Test
+  void testFgaLicenseHeaderSentOnAuthzRequest() throws IOException {
+    Header header = captureHeader(fgaClient("fga-pro", "mgmt-key"),
+        "http://localhost/v1/mgmt/authz/schema/delete", FGA_LICENSE_HEADER);
+    assertNotNull(header, "legacy authz request must carry the FGA license header");
+    assertEquals("fga-pro", header.getValue());
+  }
+
+  @Test
   void testFgaLicenseHeaderNotSentOnNonFgaManagementRequest() throws IOException {
     Header header = captureHeader(fgaClient("fga-pro", "mgmt-key"),
         "http://localhost/v1/mgmt/user/create", FGA_LICENSE_HEADER);
