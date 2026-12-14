@@ -77,7 +77,7 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
         .loginId(loginId)
         .phone(user.getPhone())
         .user(user)
-        .loginOptions(signUpOptions)
+        .loginOptions(toNOTPSignUpOptions(signUpOptions))
         .build();
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(signUpURL, signUpRequest, NOTPResponse.class);
@@ -97,10 +97,33 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
       loginOptions = NOTPLoginOptions.builder()
           .customClaims(signUpOptions.getCustomClaims())
           .templateOptions(signUpOptions.getTemplateOptions())
+          .locale(signUpOptions.getLocale())
+          .tenantId(signUpOptions.getTenantId())
           .build();
     }
     NOTPSignInRequest signInRequest = new NOTPSignInRequest(loginId, loginOptions);
     ApiProxy apiProxy = getApiProxy();
+    return apiProxy.post(signUpOrInURL, signInRequest, NOTPResponse.class);
+  }
+
+  @Override
+  public NOTPResponse signUpOrIn(NOTPProvider provider, String loginId, LoginOptions loginOptions,
+      String refreshToken) throws DescopeException {
+    URI signUpOrInURL = composeProviderURI(SIGN_UP_OR_IN_NOTP_LINK, provider);
+    NOTPLoginOptions notpLoginOptions = toNOTPLoginOptions(loginOptions);
+    if (notpLoginOptions != null) {
+      notpLoginOptions.setTemplateId(null);
+    }
+    NOTPSignInRequest signInRequest = new NOTPSignInRequest(loginId, notpLoginOptions);
+    ApiProxy apiProxy;
+    if (JwtUtils.isJWTRequired(loginOptions)) {
+      if (StringUtils.isBlank(refreshToken)) {
+        throw ServerCommonException.invalidArgument("refreshToken");
+      }
+      apiProxy = getApiProxy(refreshToken);
+    } else {
+      apiProxy = getApiProxy();
+    }
     return apiProxy.post(signUpOrInURL, signInRequest, NOTPResponse.class);
   }
 
@@ -138,6 +161,8 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
         .addToLoginIds(updateOptions.isAddToLoginIds())
         .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
         .templateOptions(templateOptions)
+        .locale(updateOptions.getLocale())
+        .failOnConflict(updateOptions.isFailOnConflict())
         .build();
     ApiProxy apiProxy = getApiProxy(refreshToken);
     return apiProxy.post(updateURL, updateRequest, NOTPResponse.class);
@@ -157,6 +182,20 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
         .revokeOtherSessionsTypes(loginOptions.getRevokeOtherSessionsTypes())
         .locale(loginOptions.getLocale())
         .templateId(loginOptions.getTemplateId())
+        .tenantId(loginOptions.getTenantId())
+        .build();
+  }
+
+  // Drops pkceChallenge, unused by NOTP
+  private static SignUpOptions toNOTPSignUpOptions(SignUpOptions signUpOptions) {
+    if (signUpOptions == null) {
+      return null;
+    }
+    return SignUpOptions.builder()
+        .customClaims(signUpOptions.getCustomClaims())
+        .templateOptions(signUpOptions.getTemplateOptions())
+        .locale(signUpOptions.getLocale())
+        .tenantId(signUpOptions.getTenantId())
         .build();
   }
 

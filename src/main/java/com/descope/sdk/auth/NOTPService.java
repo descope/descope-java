@@ -10,6 +10,7 @@ import com.descope.model.notp.NOTPResponse;
 import com.descope.model.user.User;
 import java.util.Map;
 
+/** NOTP ignores {@link LoginOptions#getSsoAppId() LoginOptions.ssoAppId} and pkceChallenge. */
 public interface NOTPService {
   /**
    * Use to login a user by having them send a message through the given provider (e.g. WhatsApp).
@@ -79,6 +80,19 @@ public interface NOTPService {
    * @throws DescopeException - error upon failure
    */
   NOTPResponse signUpOrIn(NOTPProvider provider, String loginId, SignUpOptions signUpOptions)
+      throws DescopeException;
+
+  /**
+   * Use to login in using loginID, if user does not exist, a new user will be created.
+   *
+   * @param provider     - {@link NOTPProvider NOTPProvider} the user sends the message with
+   * @param loginId      - User login ID, optional since it can be taken from the provider
+   * @param loginOptions - {@link LoginOptions LoginOptions}; templateId is not used by NOTP
+   * @param refreshToken - when doing step-up or mfa then we need current session token
+   * @return {@link NOTPResponse} with the pendingRef, a redirect URL to the provider app and a QR code image
+   * @throws DescopeException - error upon failure
+   */
+  NOTPResponse signUpOrIn(NOTPProvider provider, String loginId, LoginOptions loginOptions, String refreshToken)
       throws DescopeException;
 
   /**

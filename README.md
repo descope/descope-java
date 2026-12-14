@@ -311,6 +311,19 @@ try {
 
 ```
 
+To sign up with recovery details, or to sign in or up into a specific tenant:
+
+```java
+User user = User.builder().name("Joe").recoveryEmail("joe.recovery@example.com")
+    .recoveryPhone("+12025550100").build();
+SignUpOptions signUpOptions = SignUpOptions.builder().locale("en").tenantId("someTenant").build();
+NOTPResponse res = ns.signUp(NOTPProvider.WHATSAPP, "+12025550123", user, signUpOptions);
+
+// Sign up or in with full login options. A refresh token is required for step-up or MFA, null otherwise
+LoginOptions loginOptions = LoginOptions.builder().tenantId("someTenant").build();
+res = ns.signUpOrIn(NOTPProvider.WHATSAPP, "+12025550123", loginOptions, null);
+```
+
 Then poll for a valid session using the `pendingRef`. A session is returned only after the user sent the message.
 
 ```java
@@ -318,6 +331,7 @@ Then poll for a valid session using the `pendingRef`. A session is returned only
 for (int i = retriesCount; i > 0; i--) {
     try {
         AuthenticationInfo info = ns.getSession(res.getPendingRef());
+        // Cookie settings for the returned tokens, e.g. info.getCookieDomain(), info.getCookieMaxAge()
         break;
     } catch (DescopeException de) {
         if (i > 1) {
@@ -339,6 +353,8 @@ A signed-in user can update their phone the same way, using their refresh token.
 ```java
 try {
     UpdateOptions updateOptions = new UpdateOptions(true, false); // add to login IDs, don't merge
+    updateOptions.setLocale("en");
+    updateOptions.setFailOnConflict(true); // fail instead of merging when the phone belongs to another user
     NOTPResponse res = ns.updateUserPhone(NOTPProvider.WHATSAPP, loginId, "+12025550123", refreshToken,
         updateOptions);
     // Show res.getRedirectUrl() or res.getImage(), then poll ns.getSession(res.getPendingRef())

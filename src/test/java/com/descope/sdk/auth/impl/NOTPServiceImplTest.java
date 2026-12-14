@@ -23,16 +23,20 @@ import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.UpdateOptions;
 import com.descope.model.client.Client;
 import com.descope.model.client.SdkInfo;
+import com.descope.model.family.UserFamily;
+import com.descope.model.jwt.response.JWTResponse;
 import com.descope.model.jwt.response.SigningKeysResponse;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.model.magiclink.SignUpOptions;
 import com.descope.model.notp.NOTPResponse;
 import com.descope.model.user.User;
+import com.descope.model.user.response.UserResponse;
 import com.descope.proxy.ApiProxy;
 import com.descope.proxy.impl.ApiProxyBuilder;
 import com.descope.sdk.auth.NOTPService;
 import com.descope.utils.JwtUtils;
 import com.fasterxml.jackson.annotation.JsonInclude.Include;
+import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.net.URI;
 import java.util.Arrays;
@@ -297,5 +301,173 @@ public class NOTPServiceImplTest {
           .hasMessage("The Provider argument is invalid");
     }
     verify(apiProxy, never()).post(any(), any(), any());
+  }
+
+  @Test
+  void testSignInTenantWithoutSsoAppAndPkce() {
+    // NOTP ignores ssoAppId and pkceChallenge, so they are not sent
+    LoginOptions loginOptions = LoginOptions.builder()
+        .ssoAppId("someSsoApp").pkceChallenge("c29tZUNoYWxsZW5nZQ==").tenantId("someTenant").build();
+    Captured c = call(s -> s.signIn(NOTPProvider.WHATSAPP, MOCK_PHONE, loginOptions));
+    assertThat(c.body).isEqualTo(map("loginId", MOCK_PHONE, "loginOptions", map("tenantId", "someTenant")));
+    assertNOTPResponse(c.result);
+  }
+
+  @Test
+  void testSignUpRecoveryFieldsAndOptions() {
+    User user = User.builder().loginId("someUserLoginId").recoveryEmail("r@b.com").recoveryPhone("+12025550100")
+        .build();
+    SignUpOptions signUpOptions = SignUpOptions.builder()
+        .locale("fr").pkceChallenge("c29tZUNoYWxsZW5nZQ==").tenantId("someTenant").build();
+    Captured c = call(s -> s.signUp(NOTPProvider.WHATSAPP, MOCK_PHONE, user, signUpOptions));
+    assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/signup");
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID);
+    assertThat(c.body).isEqualTo(map(
+        "loginId", MOCK_PHONE,
+        "phone", MOCK_PHONE,
+        "user", map("loginId", "someUserLoginId", "recoveryEmail", "r@b.com", "recoveryPhone", "+12025550100",
+            "phone", MOCK_PHONE),
+        "loginOptions", map("locale", "fr", "tenantId", "someTenant")));
+    assertNOTPResponse(c.result);
+  }
+
+  @Test
+  void testSignUpOrInSignUpOptionsLocaleTenantWithoutPkce() {
+    SignUpOptions signUpOptions = SignUpOptions.builder()
+        .locale("fr").pkceChallenge("c29tZUNoYWxsZW5nZQ==").tenantId("someTenant").build();
+    Captured c = call(s -> s.signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, signUpOptions));
+    assertThat(c.body).isEqualTo(map("loginId", MOCK_PHONE, "loginOptions", map(
+        "locale", "fr", "tenantId", "someTenant")));
+    assertNOTPResponse(c.result);
+  }
+
+  @Test
+  void testSignUpOrInWithLoginOptions() {
+    LoginOptions loginOptions = LoginOptions.builder()
+        .ssoAppId("someSsoApp")
+        .locale("fr")
+        .pkceChallenge("c29tZUNoYWxsZW5nZQ==")
+        .revokeOtherSessions(true)
+        .revokeOtherSessionsTypes(new String[] {"web"})
+        .tenantId("someTenant")
+        .templateId("notSent")
+        .jwt("notSent")
+        .build();
+    Captured c = call(AUTH_MANAGEMENT_KEY, MOCK_NOTP_RESPONSE,
+        s -> s.signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, loginOptions, null));
+    assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/signup-in");
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID + ":" + AUTH_MANAGEMENT_KEY);
+    assertThat(c.body).isEqualTo(map("loginId", MOCK_PHONE, "loginOptions", map(
+        "locale", "fr", "revokeOtherSessions", true, "revokeOtherSessionsTypes", Collections.singletonList("web"),
+        "tenantId", "someTenant")));
+    assertNOTPResponse(c.result);
+  }
+
+  @Test
+  void testSignUpOrInStepUpAndMfaSendRefreshToken() {
+    LoginOptions loginOptions = LoginOptions.builder().stepup(true).mfa(true).build();
+    Captured c = call(AUTH_MANAGEMENT_KEY, MOCK_NOTP_RESPONSE,
+        s -> s.signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, loginOptions, MOCK_REFRESH_TOKEN));
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID + ":" + MOCK_REFRESH_TOKEN + ":" + AUTH_MANAGEMENT_KEY);
+    assertThat(c.body).isEqualTo(map("loginId", MOCK_PHONE, "loginOptions", map("stepup", true, "mfa", true)));
+    assertNOTPResponse(c.result);
+  }
+
+  @Test
+  void testSignUpOrInWithLoginOptionsInvalidArguments() {
+    LoginOptions stepup = LoginOptions.builder().stepup(true).build();
+    LoginOptions mfa = LoginOptions.builder().mfa(true).build();
+    assertThatThrownBy(() -> service().signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, stepup, null))
+        .isInstanceOf(ServerCommonException.class).hasMessage("The refreshToken argument is invalid");
+    assertThatThrownBy(() -> service().signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, mfa, ""))
+        .isInstanceOf(ServerCommonException.class).hasMessage("The refreshToken argument is invalid");
+    assertThatThrownBy(() -> service().signUpOrIn(null, MOCK_PHONE, (LoginOptions) null, null))
+        .isInstanceOf(ServerCommonException.class).hasMessage("The Provider argument is invalid");
+  }
+
+  @Test
+  void testUpdateUserPhoneLocaleAndFailOnConflict() {
+    UpdateOptions updateOptions = UpdateOptions.builder().locale("fr").failOnConflict(true).build();
+    Captured c = call(s -> s.updateUserPhone(NOTPProvider.WHATSAPP, "someLoginId", MOCK_PHONE,
+        MOCK_REFRESH_TOKEN, updateOptions));
+    assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/update");
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID + ":" + MOCK_REFRESH_TOKEN);
+    assertThat(c.body).isEqualTo(map("loginId", "someLoginId", "phone", MOCK_PHONE, "locale", "fr",
+        "failOnConflict", true));
+    assertNOTPResponse(c.result);
+  }
+
+  @Test
+  @SneakyThrows
+  void testGetSessionFullResponse() {
+    // Parsed from JSON to check the wire names, including the upper-case SCIM, OIDC and tenantSSOID
+    String json = "{\"sessionJwt\":\"s\",\"refreshJwt\":\"r\",\"cookieDomain\":\"d.com\",\"cookiePath\":\"/p\","
+        + "\"cookieMaxAge\":10,\"cookieExpiration\":20,\"externalToken\":\"et\",\"tenantSSOID\":\"ts\","
+        + "\"trustedDeviceJwt\":\"tdj\",\"nextRefreshSeconds\":30,\"cookieName\":\"cn\","
+        + "\"sessionCookieName\":\"scn\",\"sessionCookieDomain\":\"scd\",\"knownDeviceJwt\":\"kdj\","
+        + "\"externalPasskey\":true,\"unknownField\":1,"
+        + "\"idpResponse\":{\"samlResponse\":\"sr\",\"samlGeneratedUser\":\"sgu\",\"samlGeneratedRoles\":\"sgr\","
+        + "\"oidcResponse\":\"or\",\"oidcGeneratedUser\":\"ogu\",\"oidcGeneratedRoles\":\"ogr\"},"
+        + "\"user\":{\"externalIds\":[\"e1\"],\"webauthn\":true,\"password\":true,\"SCIM\":true,\"push\":true,"
+        + "\"permissions\":[\"p1\"],\"OIDC\":true,\"consentExpiration\":40,\"recoveryEmail\":\"r@b.com\","
+        + "\"verifiedRecoveryEmail\":true,\"recoveryPhone\":\"+12025550100\",\"verifiedRecoveryPhone\":true,"
+        + "\"modifiedTime\":50,\"roleIds\":[\"ri1\"],\"recoveryCodes\":true,\"dependent\":true,"
+        + "\"userFamilies\":[{\"familyId\":\"f1\",\"roleNames\":[\"fr1\"],\"permissions\":[\"fp1\"],"
+        + "\"familyScopedAttributes\":{\"a\":\"b\"}}],\"scimTenantId\":\"st\",\"samlTenantId\":\"sat\","
+        + "\"oidcTenantId\":\"ot\",\"consentTenantId\":\"ct\",\"lastLoginTime\":60,"
+        + "\"userTenants\":[{\"tenantId\":\"t1\",\"permissions\":[\"tp1\"],\"roleIds\":[\"tri1\"]}]}}";
+    JWTResponse response = new ObjectMapper().configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false)
+        .readValue(json, JWTResponse.class);
+    Captured c = call(null, response, s -> s.getSession("somePendingRef"));
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID);
+    AuthenticationInfo info = (AuthenticationInfo) c.result;
+    assertThat(info.getCookieDomain()).isEqualTo("d.com");
+    assertThat(info.getCookiePath()).isEqualTo("/p");
+    assertThat(info.getCookieMaxAge()).isEqualTo(10);
+    assertThat(info.getCookieExpiration()).isEqualTo(20);
+    assertThat(info.getExternalToken()).isEqualTo("et");
+    assertThat(info.getTenantSSOID()).isEqualTo("ts");
+    assertThat(info.getTrustedDeviceJwt()).isEqualTo("tdj");
+    assertThat(info.getNextRefreshSeconds()).isEqualTo(30);
+    assertThat(info.getCookieName()).isEqualTo("cn");
+    assertThat(info.getSessionCookieName()).isEqualTo("scn");
+    assertThat(info.getSessionCookieDomain()).isEqualTo("scd");
+    assertThat(info.getKnownDeviceJwt()).isEqualTo("kdj");
+    assertThat(info.getExternalPasskey()).isTrue();
+    assertThat(info.getIdpResponse().getSamlResponse()).isEqualTo("sr");
+    assertThat(info.getIdpResponse().getSamlGeneratedUser()).isEqualTo("sgu");
+    assertThat(info.getIdpResponse().getSamlGeneratedRoles()).isEqualTo("sgr");
+    assertThat(info.getIdpResponse().getOidcResponse()).isEqualTo("or");
+    assertThat(info.getIdpResponse().getOidcGeneratedUser()).isEqualTo("ogu");
+    assertThat(info.getIdpResponse().getOidcGeneratedRoles()).isEqualTo("ogr");
+    UserResponse user = info.getUser();
+    assertThat(user.getExternalIds()).containsExactly("e1");
+    assertThat(user.getWebauthn()).isTrue();
+    assertThat(user.getPassword()).isTrue();
+    assertThat(user.getSCIM()).isTrue();
+    assertThat(user.getPush()).isTrue();
+    assertThat(user.getPermissions()).containsExactly("p1");
+    assertThat(user.getOIDC()).isTrue();
+    assertThat(user.getConsentExpiration()).isEqualTo(40L);
+    assertThat(user.getRecoveryEmail()).isEqualTo("r@b.com");
+    assertThat(user.getVerifiedRecoveryEmail()).isTrue();
+    assertThat(user.getRecoveryPhone()).isEqualTo("+12025550100");
+    assertThat(user.getVerifiedRecoveryPhone()).isTrue();
+    assertThat(user.getModifiedTime()).isEqualTo(50L);
+    assertThat(user.getRoleIds()).containsExactly("ri1");
+    assertThat(user.getRecoveryCodes()).isTrue();
+    assertThat(user.getDependent()).isTrue();
+    UserFamily family = user.getUserFamilies().get(0);
+    assertThat(family.getFamilyId()).isEqualTo("f1");
+    assertThat(family.getRoleNames()).containsExactly("fr1");
+    assertThat(family.getPermissions()).containsExactly("fp1");
+    assertThat(family.getFamilyScopedAttributes()).isEqualTo(map("a", "b"));
+    assertThat(user.getScimTenantId()).isEqualTo("st");
+    assertThat(user.getSamlTenantId()).isEqualTo("sat");
+    assertThat(user.getOidcTenantId()).isEqualTo("ot");
+    assertThat(user.getConsentTenantId()).isEqualTo("ct");
+    assertThat(user.getLastLoginTime()).isEqualTo(60L);
+    assertThat(user.getUserTenants().get(0).getPermissions()).containsExactly("tp1");
+    assertThat(user.getUserTenants().get(0).getRoleIds()).containsExactly("tri1");
   }
 }
