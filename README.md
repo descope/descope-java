@@ -287,6 +287,60 @@ try {
 
 ```
 
+To bind the link to the device that requested it, send a PKCE challenge (base64-encoded bytes) in the
+login options, and verify the token with the matching verifier. The sign in, sign up and sign up or in
+overloads also take an optional provider ID and SSO application ID, and sign in can send the link to the
+user's recovery email or phone.
+
+```java
+try {
+    LoginOptions loginOptions = LoginOptions.builder()
+        .pkceChallenge(pkceChallenge)
+        .tenantId("tenant-id")
+        .ssoAppId("sso-app-id")
+        .build();
+    // token is only needed for step-up or MFA
+    res = els.signIn(loginId, uri, null, loginOptions, "provider-id", "sso-app-id", false);
+    res = els.signUpOrIn(loginId, uri, null, loginOptions, "provider-id", "sso-app-id");
+
+    SignUpOptions signUpOptions = SignUpOptions.builder().pkceChallenge(pkceChallenge).locale("en").build();
+    User newUser = User.builder().name("name").recoveryEmail("recovery@example.com").build();
+    res = els.signUp(loginId, uri, newUser, signUpOptions, "provider-id");
+    PhoneEnchantedLinkResponse phoneRes = els.signInWithPhone(phoneNumber, uri, null, loginOptions,
+        "provider-id", "sso-app-id", false);
+    phoneRes = els.signUpOrInWithPhone(phoneNumber, uri, null, loginOptions, "provider-id", "sso-app-id");
+    phoneRes = els.signUpWithPhone(phoneNumber, uri, newUser, signUpOptions, "provider-id");
+
+    // On the redirect page
+    els.verify(token, pkceVerifier);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+Updating a user's email or phone takes the provider ID, locale and conflict handling in `UpdateOptions`.
+
+```java
+try {
+    UpdateOptions updateOptions = UpdateOptions.builder()
+        .providerId("provider-id")
+        .locale("en")
+        .failOnConflict(true)
+        .build();
+    res = els.updateUserEmail(loginId, email, uri, refreshToken, updateOptions);
+    PhoneEnchantedLinkResponse phoneRes = els.updateUserPhone(loginId, phone, uri, refreshToken, updateOptions);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+Besides the tokens and user, the `AuthenticationInfo` from `getSession` carries the cookie settings
+(`getCookieDomain`, `getCookiePath`, `getCookieMaxAge`, `getCookieExpiration`, `getCookieName`,
+`getSessionCookieName`, `getSessionCookieDomain`) and `getTenantSSOID`, `getExternalToken`,
+`getTrustedDeviceJwt`, `getKnownDeviceJwt`, `getNextRefreshSeconds` and `getExternalPasskey`.
+
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
 ### NOTP (WhatsApp)

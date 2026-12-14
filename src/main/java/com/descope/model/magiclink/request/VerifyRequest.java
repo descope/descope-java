@@ -9,4 +9,10 @@ import lombok.NoArgsConstructor;
 @AllArgsConstructor
 public class VerifyRequest {
   private String token;
+  /** Base64-encoded PKCE verifier. */
+  private String pkceVerifier;
+
+  public VerifyRequest(String token) {
+    this(token, null);
+  }
 }
