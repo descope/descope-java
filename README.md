@@ -190,6 +190,45 @@ try {
 
 ```
 
+Sign up, sign in and sign up or in also accept a provider ID and further options:
+
+```java
+try {
+    // Sign up with a locale and tenant ID
+    SignUpOptions signUpOptions = SignUpOptions.builder().locale("en-US").tenantId("tenant-id").build();
+    String maskedAddress = mls.signUp(DeliveryMethod.EMAIL, loginId, uri, user, signUpOptions, "provider-id");
+
+    // Sign in with an SSO application ID, using the user's recovery method. Pass the refresh JWT
+    // instead of null when the login options set step-up or MFA
+    LoginOptions loginOptions = LoginOptions.builder().tenantId("tenant-id").build();
+    maskedAddress = mls.signIn(DeliveryMethod.EMAIL, loginId, uri, null, loginOptions, "provider-id",
+        "sso-app-id", true);
+
+    // Sign up or in with login options
+    maskedAddress = mls.signUpOrIn(DeliveryMethod.EMAIL, loginId, uri, null, loginOptions, "provider-id",
+        "sso-app-id");
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+To update a user's email or phone with a magic link, pass the user's refresh JWT. The update options
+can also set a provider ID, a locale and `failOnConflict`:
+
+```java
+try {
+    UpdateOptions updateOptions = UpdateOptions.builder()
+        .addToLoginIds(true)
+        .providerId("provider-id")
+        .locale("en-US")
+        .failOnConflict(true)
+        .build();
+    String maskedAddress = mls.updateUserEmail(loginId, "new@descope.com", uri, refreshJwt, updateOptions);
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
 To verify a magic link, your redirect page must call the validation function on the token (`t`) parameter (`https://your-redirect-address.com/verify?t=<token>`):
 
 ```java
@@ -200,6 +239,11 @@ try {
 }
 
 ```
+
+Besides the tokens and user, `AuthenticationInfo` carries the response's cookie settings (`getCookieDomain()`,
+`getCookiePath()`, `getCookieMaxAge()`, `getCookieExpiration()`, `getCookieName()`, `getSessionCookieName()`,
+`getSessionCookieDomain()`), `getTenantSSOID()`, `getExternalToken()`, `getTrustedDeviceJwt()`, `getKnownDeviceJwt()`,
+`getNextRefreshSeconds()` and `getExternalPasskey()`.
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 

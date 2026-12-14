@@ -12,4 +12,12 @@ import lombok.NoArgsConstructor;
 public class UpdateOptions {
   private boolean addToLoginIds;
   private boolean onMergeUseExisting;
+  // Sent by magic link updates only
+  private String providerId;
+  private String locale;
+  private Boolean failOnConflict;
+
+  public UpdateOptions(boolean addToLoginIds, boolean onMergeUseExisting) {
+    this(addToLoginIds, onMergeUseExisting, null, null, null);
+  }
 }
