@@ -604,7 +604,8 @@ class MagicLinkServiceImplTest {
   @Test
   void testVerifyReadsAllResponseFields() {
     String json = "{\"sessionJwt\":\"someSessionJwt\",\"refreshJwt\":\"someRefreshJwt\","
-        + "\"cookieDomain\":\"domain.com\",\"cookiePath\":\"/path\",\"cookieMaxAge\":60,\"cookieExpiration\":1700000000,"
+        + "\"cookieDomain\":\"domain.com\",\"cookiePath\":\"/path\",\"cookieMaxAge\":60,"
+        + "\"cookieExpiration\":1700000000,"
         + "\"externalToken\":\"ext\",\"tenantSSOID\":\"ssoId\",\"trustedDeviceJwt\":\"tdj\",\"nextRefreshSeconds\":30,"
         + "\"cookieName\":\"DSR\",\"sessionCookieName\":\"DS\",\"sessionCookieDomain\":\"s.domain.com\","
         + "\"knownDeviceJwt\":\"kdj\",\"externalPasskey\":true,"
