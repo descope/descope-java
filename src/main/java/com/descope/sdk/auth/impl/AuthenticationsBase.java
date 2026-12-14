@@ -144,22 +144,8 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
     if (StringUtils.isNotBlank(jwtResponse.getRefreshJwt())) {
       refreshToken = validateAndCreateToken(jwtResponse.getRefreshJwt());
     }
-    AuthenticationInfo info = new AuthenticationInfo(
-        sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
-        jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly());
-    info.setCookieDomain(jwtResponse.getCookieDomain());
-    info.setCookiePath(jwtResponse.getCookiePath());
-    info.setCookieMaxAge(jwtResponse.getCookieMaxAge());
-    info.setCookieExpiration(jwtResponse.getCookieExpiration());
-    info.setCookieName(jwtResponse.getCookieName());
-    info.setSessionCookieName(jwtResponse.getSessionCookieName());
-    info.setSessionCookieDomain(jwtResponse.getSessionCookieDomain());
-    info.setExternalToken(jwtResponse.getExternalToken());
-    info.setTenantSSOID(jwtResponse.getTenantSSOID());
-    info.setTrustedDeviceJwt(jwtResponse.getTrustedDeviceJwt());
-    info.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
-    info.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
-    info.setExternalPasskey(jwtResponse.getExternalPasskey());
+    AuthenticationInfo info = AuthenticationInfo.from(jwtResponse, sessionToken, refreshToken);
+    info.setSsoAuthenticationOnly(jwtResponse.getSsoAuthenticationOnly());
     return info;
   }
 

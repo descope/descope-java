@@ -29,6 +29,7 @@ import com.descope.model.jwt.response.SigningKeysResponse;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.model.magiclink.SignUpOptions;
 import com.descope.model.notp.NOTPResponse;
+import com.descope.model.notp.NOTPUpdateOptions;
 import com.descope.model.user.User;
 import com.descope.model.user.response.UserResponse;
 import com.descope.proxy.ApiProxy;
@@ -387,7 +388,7 @@ public class NOTPServiceImplTest {
 
   @Test
   void testUpdateUserPhoneLocaleAndFailOnConflict() {
-    UpdateOptions updateOptions = UpdateOptions.builder().locale("fr").failOnConflict(true).build();
+    UpdateOptions updateOptions = new NOTPUpdateOptions(false, false, "fr", true);
     Captured c = call(s -> s.updateUserPhone(NOTPProvider.WHATSAPP, "someLoginId", MOCK_PHONE,
         MOCK_REFRESH_TOKEN, updateOptions));
     assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/update");

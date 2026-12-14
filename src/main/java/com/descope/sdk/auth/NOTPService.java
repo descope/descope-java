@@ -7,10 +7,11 @@ import com.descope.model.auth.UpdateOptions;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.model.magiclink.SignUpOptions;
 import com.descope.model.notp.NOTPResponse;
+import com.descope.model.notp.NOTPUpdateOptions;
 import com.descope.model.user.User;
 import java.util.Map;
 
-/** NOTP ignores {@link LoginOptions#getSsoAppId() LoginOptions.ssoAppId} and pkceChallenge. */
+/** NOTP ignores the ssoAppId and pkceChallenge of {@link LoginOptions}. */
 public interface NOTPService {
   /**
    * Use to login a user by having them send a message through the given provider (e.g. WhatsApp).
@@ -112,7 +113,7 @@ public interface NOTPService {
    * @param loginId       - User login ID
    * @param phone         - User phone
    * @param refreshToken  - refresh token to perform the update
-   * @param updateOptions - update options for the update
+   * @param updateOptions - update options; pass {@link NOTPUpdateOptions} to set locale or failOnConflict
    * @return {@link NOTPResponse} with the pendingRef, a redirect URL to the provider app and a QR code image
    * @throws DescopeException - error upon failure
    */
@@ -126,7 +127,7 @@ public interface NOTPService {
    * @param loginId         - User login ID
    * @param phone           - User phone
    * @param refreshToken    - refresh token to perform the update
-   * @param updateOptions   - update options for the update
+   * @param updateOptions   - update options; pass {@link NOTPUpdateOptions} to set locale or failOnConflict
    * @param templateOptions - template options for the message
    * @return {@link NOTPResponse} with the pendingRef, a redirect URL to the provider app and a QR code image
    * @throws DescopeException - error upon failure

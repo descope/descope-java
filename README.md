@@ -352,9 +352,8 @@ A signed-in user can update their phone the same way, using their refresh token.
 
 ```java
 try {
-    UpdateOptions updateOptions = new UpdateOptions(true, false); // add to login IDs, don't merge
-    updateOptions.setLocale("en");
-    updateOptions.setFailOnConflict(true); // fail instead of merging when the phone belongs to another user
+    // Add to login IDs, don't merge, locale "en", fail instead of merging when the phone belongs to another user
+    UpdateOptions updateOptions = new NOTPUpdateOptions(true, false, "en", true);
     NOTPResponse res = ns.updateUserPhone(NOTPProvider.WHATSAPP, loginId, "+12025550123", refreshToken,
         updateOptions);
     // Show res.getRedirectUrl() or res.getImage(), then poll ns.getSession(res.getPendingRef())

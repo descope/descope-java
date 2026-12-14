@@ -20,6 +20,7 @@ import com.descope.model.notp.NOTPResponse;
 import com.descope.model.notp.NOTPSessionRequest;
 import com.descope.model.notp.NOTPSignInRequest;
 import com.descope.model.notp.NOTPSignUpRequest;
+import com.descope.model.notp.NOTPUpdateOptions;
 import com.descope.model.notp.NOTPUpdateUserRequest;
 import com.descope.model.user.User;
 import com.descope.proxy.ApiProxy;
@@ -161,9 +162,12 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
         .addToLoginIds(updateOptions.isAddToLoginIds())
         .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
         .templateOptions(templateOptions)
-        .locale(updateOptions.getLocale())
-        .failOnConflict(updateOptions.isFailOnConflict())
         .build();
+    if (updateOptions instanceof NOTPUpdateOptions) {
+      NOTPUpdateOptions notpUpdateOptions = (NOTPUpdateOptions) updateOptions;
+      updateRequest.setLocale(notpUpdateOptions.getLocale());
+      updateRequest.setFailOnConflict(notpUpdateOptions.isFailOnConflict());
+    }
     ApiProxy apiProxy = getApiProxy(refreshToken);
     return apiProxy.post(updateURL, updateRequest, NOTPResponse.class);
   }

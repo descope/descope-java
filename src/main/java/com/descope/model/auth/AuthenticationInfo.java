@@ -1,6 +1,7 @@
 package com.descope.model.auth;
 
 import com.descope.model.jwt.Token;
+import com.descope.model.jwt.response.JWTResponse;
 import com.descope.model.user.response.UserResponse;
 import lombok.Data;
 
@@ -44,5 +45,25 @@ public class AuthenticationInfo {
     this.firstSeen = firstSeen;
     this.idpResponse = idpResponse;
     this.ssoAuthenticationOnly = ssoAuthenticationOnly;
+  }
+
+  /** Leaves ssoAuthenticationOnly unset: only auth code exchanges read it. */
+  public static AuthenticationInfo from(JWTResponse jwtResponse, Token token, Token refreshToken) {
+    AuthenticationInfo info = new AuthenticationInfo(token, refreshToken, jwtResponse.getUser(),
+        jwtResponse.getFirstSeen(), jwtResponse.getIdpResponse());
+    info.setCookieDomain(jwtResponse.getCookieDomain());
+    info.setCookiePath(jwtResponse.getCookiePath());
+    info.setCookieMaxAge(jwtResponse.getCookieMaxAge());
+    info.setCookieExpiration(jwtResponse.getCookieExpiration());
+    info.setCookieName(jwtResponse.getCookieName());
+    info.setSessionCookieName(jwtResponse.getSessionCookieName());
+    info.setSessionCookieDomain(jwtResponse.getSessionCookieDomain());
+    info.setExternalToken(jwtResponse.getExternalToken());
+    info.setTenantSSOID(jwtResponse.getTenantSSOID());
+    info.setTrustedDeviceJwt(jwtResponse.getTrustedDeviceJwt());
+    info.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
+    info.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
+    info.setExternalPasskey(jwtResponse.getExternalPasskey());
+    return info;
   }
 }
