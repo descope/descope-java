@@ -144,13 +144,23 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
     if (StringUtils.isNotBlank(jwtResponse.getRefreshJwt())) {
       refreshToken = validateAndCreateToken(jwtResponse.getRefreshJwt());
     }
-    return new AuthenticationInfo(
+    AuthenticationInfo info = new AuthenticationInfo(
         sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
-        jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly(), jwtResponse.getCookieDomain(),
-        jwtResponse.getCookiePath(), jwtResponse.getCookieMaxAge(), jwtResponse.getCookieExpiration(),
-        jwtResponse.getExternalToken(), jwtResponse.getTenantSSOID(), jwtResponse.getTrustedDeviceJwt(),
-        jwtResponse.getNextRefreshSeconds(), jwtResponse.getCookieName(), jwtResponse.getSessionCookieName(),
-        jwtResponse.getSessionCookieDomain(), jwtResponse.getKnownDeviceJwt(), jwtResponse.getExternalPasskey());
+        jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly());
+    info.setCookieDomain(jwtResponse.getCookieDomain());
+    info.setCookiePath(jwtResponse.getCookiePath());
+    info.setCookieMaxAge(jwtResponse.getCookieMaxAge());
+    info.setCookieExpiration(jwtResponse.getCookieExpiration());
+    info.setCookieName(jwtResponse.getCookieName());
+    info.setSessionCookieName(jwtResponse.getSessionCookieName());
+    info.setSessionCookieDomain(jwtResponse.getSessionCookieDomain());
+    info.setExternalToken(jwtResponse.getExternalToken());
+    info.setTenantSSOID(jwtResponse.getTenantSSOID());
+    info.setTrustedDeviceJwt(jwtResponse.getTrustedDeviceJwt());
+    info.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
+    info.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
+    info.setExternalPasskey(jwtResponse.getExternalPasskey());
+    return info;
   }
 
   @SuppressWarnings("unchecked")

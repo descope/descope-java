@@ -47,7 +47,15 @@ public class JWTResponse {
   public JWTResponse(String sessionJwt, String refreshJwt, String cookieDomain, String cookiePath,
       Integer cookieMaxAge, Integer cookieExpiration, UserResponse user, Boolean firstSeen,
       IDPResponse idpResponse, Boolean ssoAuthenticationOnly) {
-    this(sessionJwt, refreshJwt, cookieDomain, cookiePath, cookieMaxAge, cookieExpiration, user,
-        firstSeen, idpResponse, ssoAuthenticationOnly, null, null, null, null, null, null, null, null, null);
+    this.sessionJwt = sessionJwt;
+    this.refreshJwt = refreshJwt;
+    this.cookieDomain = cookieDomain;
+    this.cookiePath = cookiePath;
+    this.cookieMaxAge = cookieMaxAge;
+    this.cookieExpiration = cookieExpiration;
+    this.user = user;
+    this.firstSeen = firstSeen;
+    this.idpResponse = idpResponse;
+    this.ssoAuthenticationOnly = ssoAuthenticationOnly;
   }
 }
