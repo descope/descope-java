@@ -1,11 +1,14 @@
 package com.descope.model.user.response;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.descope.model.auth.AssociatedTenant;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.Arrays;
 import java.util.Collections;
 import org.junit.jupiter.api.Test;
 
@@ -46,5 +49,26 @@ public class UserResponseTest {
     assertTrue(json.contains("\"totp\":true"), json);
     assertTrue(json.contains("\"saml\":true"), json);
     assertTrue(json.contains("\"oauth\":{\"google\":true}"), json);
+  }
+
+  @Test
+  public void testDeserializeScimAndOidcKeys() throws JsonProcessingException {
+    UserResponse user = mapper.readValue("{\"SCIM\":true,\"OIDC\":true}", UserResponse.class);
+    assertEquals(Boolean.TRUE, user.getSCIM());
+    assertEquals(Boolean.TRUE, user.getOIDC());
+  }
+
+  // Tenants read from a user can be passed to user requests, which must not send these fields
+  @Test
+  public void testTenantPermissionsAndRoleIdsAreReadOnly() throws JsonProcessingException {
+    AssociatedTenant tenant = mapper.readValue(
+        "{\"tenantId\":\"T1\",\"roleNames\":[\"r\"],\"permissions\":[\"p\"],\"roleIds\":[\"R1\"]}",
+        AssociatedTenant.class);
+    assertEquals(Arrays.asList("p"), tenant.getPermissions());
+    assertEquals(Arrays.asList("R1"), tenant.getRoleIds());
+    String json = mapper.writeValueAsString(tenant);
+    assertTrue(json.contains("\"roleNames\":[\"r\"]"), json);
+    assertFalse(json.contains("permissions"), json);
+    assertFalse(json.contains("roleIds"), json);
   }
 }

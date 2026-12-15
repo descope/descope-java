@@ -68,12 +68,31 @@ public class UserResponse {
   public UserResponse(String userId, List<String> loginIds, String email, Boolean verifiedEmail, String phone,
       Boolean verifiedPhone, String name, String givenName, String middleName, String familyName,
       List<String> roleNames, List<AssociatedTenant> userTenants, String status, String picture, Boolean test,
-      Long createdTime, Map<String, Object> customAttributes, Boolean totp, Boolean saml,
-      Map<String, Boolean> oauth, List<String> ssoAppIds, String lockReason, Long tempLockExpiration) {
-    this(userId, loginIds, email, verifiedEmail, phone, verifiedPhone, name, givenName, middleName, familyName,
-        roleNames, userTenants, status, picture, test, createdTime, customAttributes, totp, saml, oauth, ssoAppIds,
-        lockReason, tempLockExpiration, null, null, null, null, null, null, null, null, null, null, null, null,
-        null, null, null, null, null, null, null, null, null, null);
+      Long createdTime, Map<String, Object> customAttributes, Boolean totp, Boolean saml, Map<String, Boolean> oauth,
+      List<String> ssoAppIds, String lockReason, Long tempLockExpiration) {
+    this.userId = userId;
+    this.loginIds = loginIds;
+    this.email = email;
+    this.verifiedEmail = verifiedEmail;
+    this.phone = phone;
+    this.verifiedPhone = verifiedPhone;
+    this.name = name;
+    this.givenName = givenName;
+    this.middleName = middleName;
+    this.familyName = familyName;
+    this.roleNames = roleNames;
+    this.userTenants = userTenants;
+    this.status = status;
+    this.picture = picture;
+    this.test = test;
+    this.createdTime = createdTime;
+    this.customAttributes = customAttributes;
+    this.TOTP = totp;
+    this.SAML = saml;
+    this.oAuth = oauth;
+    this.ssoAppIds = ssoAppIds;
+    this.lockReason = lockReason;
+    this.tempLockExpiration = tempLockExpiration;
   }
 
   // API sends these keys; Lombok won't copy JsonAlias to setters

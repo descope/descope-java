@@ -22,6 +22,8 @@ public class IDPResponse {
 
   public IDPResponse(List<String> idpGroups, Map<String, Object> idpSAMLAttributes,
       Map<String, Object> idpOIDCClaims) {
-    this(idpGroups, idpSAMLAttributes, idpOIDCClaims, null, null, null, null, null, null);
+    this.idpGroups = idpGroups;
+    this.idpSAMLAttributes = idpSAMLAttributes;
+    this.idpOIDCClaims = idpOIDCClaims;
   }
 }
