@@ -376,6 +376,29 @@ try {
     // Handle the error
 }
 
+// Optionally pass prompt values, a login hint and the initiating user's email to the provider
+// (startSignIn and startSignUp take the same arguments)
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    List<OAuthPrompt> prompt = Arrays.asList(OAuthPrompt.LOGIN, OAuthPrompt.CONSENT);
+    oas.start("google", returnUrl, loginOptions, null, prompt, "user@example.com", null);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Link an OAuth identity to a user who is already signed in, using their refresh JWT.
+// Set allowAllMerge to true to link even when the provider's email isn't one of the user's login IDs.
+try {
+    String returnUrl = "https://my-app.com/handle-oauth";
+    String refreshToken = "user-refresh-jwt"; // the user's current refresh JWT
+    oas.updateUser("google", returnUrl, refreshToken, false, null);
+    // With prompt values, a login hint and the initiating user's email
+    oas.updateUser("google", returnUrl, refreshToken, false, null, null,
+        Arrays.asList(OAuthPrompt.SELECT_ACCOUNT), "user@example.com", null);
+} catch (DescopeException de) {
+    // Handle the error
+}
+
 ```
 
 The user will authenticate with the authentication provider, and will be redirected back to the redirect URL, with an appended `code` HTTP URL parameter. Exchange it to validate the user:
@@ -393,6 +416,8 @@ try {
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
 When `info.getSsoAuthenticationOnly()` is true (OAuth, SAML or SSO login through an authentication-only configuration), no session was issued and `info.getToken()` is null: do not treat the result as a login.
+
+`AuthenticationInfo` also carries the cookie settings the project is configured with (`getCookieName()`, `getCookieDomain()`, `getCookiePath()`, `getCookieMaxAge()`, `getCookieExpiration()`, `getSessionCookieName()`, `getSessionCookieDomain()`), `getTenantSSOID()`, `getExternalToken()`, `getTrustedDeviceJwt()`, `getKnownDeviceJwt()`, `getNextRefreshSeconds()` and `getExternalPasskey()`, when the server returns them.
 
 ### SSO/SAML
 
