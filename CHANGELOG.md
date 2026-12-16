@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.13.0](https://github.com/descope/descope-java/compare/java-sdk-1.12.0...java-sdk-1.13.0) (2026-12-16)
+
+
+### Features
+
+* **auth:** add OAuth prompt options and OAuth user update ([#609](https://github.com/descope/descope-java/issues/609)) ([528d64f](https://github.com/descope/descope-java/commit/528d64f6d55287acff4b94555f11ba5c27999282))
+* **license:** send x-descope-fga-license header on FGA requests ([#605](https://github.com/descope/descope-java/issues/605)) ([c76259d](https://github.com/descope/descope-java/commit/c76259ddb42d41339581b404f870338d129ccb10))
+
 ## [1.12.0](https://github.com/descope/descope-java/compare/java-sdk-1.11.0...java-sdk-1.12.0) (2026-12-05)
 
 
