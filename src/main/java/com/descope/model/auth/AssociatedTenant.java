@@ -29,4 +29,10 @@ public class AssociatedTenant {
     this.tenantName = tenantName;
     this.roleNames = roleNames;
   }
+
+  // Kept so that adding status does not change the existing all-fields constructor
+  public AssociatedTenant(String tenantId, String tenantName, List<String> roleNames,
+      List<String> permissions, List<String> roleIds) {
+    this(tenantId, tenantName, roleNames, permissions, roleIds, null);
+  }
 }

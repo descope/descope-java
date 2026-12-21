@@ -74,6 +74,15 @@ public class UserResponseTest {
   }
 
   @Test
+  public void testFiveArgumentConstructorStillWorks() {
+    AssociatedTenant tenant = new AssociatedTenant("T1", "Acme", Arrays.asList("admin"),
+        Arrays.asList("p1"), Arrays.asList("r1"));
+    assertEquals("T1", tenant.getTenantId());
+    assertEquals(Arrays.asList("r1"), tenant.getRoleIds());
+    assertNull(tenant.getStatus());
+  }
+
+  @Test
   public void testTenantStatusIsReadOnly() throws JsonProcessingException {
     UserResponse user = mapper.readValue(
         "{\"userId\":\"U1\",\"userTenants\":["
