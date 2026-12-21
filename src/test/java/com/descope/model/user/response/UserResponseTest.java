@@ -2,6 +2,7 @@ package com.descope.model.user.response;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.descope.model.auth.AssociatedTenant;
@@ -70,5 +71,20 @@ public class UserResponseTest {
     assertTrue(json.contains("\"roleNames\":[\"r\"]"), json);
     assertFalse(json.contains("permissions"), json);
     assertFalse(json.contains("roleIds"), json);
+  }
+
+  @Test
+  public void testTenantStatusIsReadOnly() throws JsonProcessingException {
+    UserResponse user = mapper.readValue(
+        "{\"userId\":\"U1\",\"userTenants\":["
+            + "{\"tenantId\":\"T1\",\"tenantName\":\"Acme\",\"roleNames\":[\"admin\"],"
+            + "\"status\":\"disabled\"},"
+            + "{\"tenantId\":\"T2\",\"tenantName\":\"Beta\",\"roleNames\":[]}]}",
+        UserResponse.class);
+    assertEquals("disabled", user.getUserTenants().get(0).getStatus());
+    assertNull(user.getUserTenants().get(1).getStatus());
+    String json = mapper.writeValueAsString(user.getUserTenants().get(0));
+    assertTrue(json.contains("\"tenantId\":\"T1\""), json);
+    assertFalse(json.contains("status"), json);
   }
 }

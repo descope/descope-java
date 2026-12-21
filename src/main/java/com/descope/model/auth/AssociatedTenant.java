@@ -20,6 +20,9 @@ public class AssociatedTenant {
   private List<String> permissions;
   @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
   private List<String> roleIds;
+  // "disabled" when the user is disabled in this tenant, empty otherwise
+  @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+  private String status;
 
   public AssociatedTenant(String tenantId, String tenantName, List<String> roleNames) {
     this.tenantId = tenantId;
