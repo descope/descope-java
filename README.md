@@ -311,6 +311,17 @@ try {
 
 ```
 
+Sign-up takes `SignUpOptions`. Sign-in and sign-up-or-in take `LoginOptions`, and need the user's refresh token for
+step-up or MFA:
+
+```java
+SignUpOptions signUpOptions = SignUpOptions.builder().locale("en").tenantId("my-tenant-id").build();
+ns.signUp(NOTPProvider.WHATSAPP, "+12025550123", user, signUpOptions);
+
+LoginOptions loginOptions = LoginOptions.builder().stepup(true).tenantId("my-tenant-id").build();
+ns.signUpOrIn(NOTPProvider.WHATSAPP, "+12025550123", loginOptions, refreshToken);
+```
+
 Then poll for a valid session using the `pendingRef`. A session is returned only after the user sent the message.
 
 ```java
@@ -341,6 +352,9 @@ try {
     UpdateOptions updateOptions = new UpdateOptions(true, false); // add to login IDs, don't merge
     NOTPResponse res = ns.updateUserPhone(NOTPProvider.WHATSAPP, loginId, "+12025550123", refreshToken,
         updateOptions);
+    // Or, with template options, the message locale and failOnConflict:
+    // ns.updateUserPhone(NOTPProvider.WHATSAPP, loginId, "+12025550123", refreshToken, updateOptions,
+    //     templateOptions, "en", true)
     // Show res.getRedirectUrl() or res.getImage(), then poll ns.getSession(res.getPendingRef())
 } catch (DescopeException de) {
     // Handle the error
