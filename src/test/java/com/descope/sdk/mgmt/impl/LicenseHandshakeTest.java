@@ -33,6 +33,34 @@ class LicenseHandshakeTest {
   }
 
   @Test
+  void testFgaLicenseTypeIsCachedFromResponse() throws IOException {
+    HttpServer server = serverReturning(200,
+        "{\"rateLimitTier\":\"tier4\",\"fgaLicenseType\":\"fga-pro\"}", null);
+    try {
+      Client client = client(server, "mgmt-key");
+      ManagementServiceBuilder.fetchRateLimitTier(client);
+      assertEquals("tier4", client.getRateLimitTier());
+      assertEquals("fga-pro", client.getFgaLicenseType());
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
+  void testMissingFgaLicenseTypeLeavesItUnset() throws IOException {
+    HttpServer server = serverReturning(200, "{\"rateLimitTier\":\"tier4\",\"fgaLicenseType\":\"\"}",
+        null);
+    try {
+      Client client = client(server, "mgmt-key");
+      ManagementServiceBuilder.fetchRateLimitTier(client);
+      assertEquals("tier4", client.getRateLimitTier());
+      assertNull(client.getFgaLicenseType());
+    } finally {
+      server.stop(0);
+    }
+  }
+
+  @Test
   void testUnknownResponseFieldsAreTolerated() throws IOException {
     HttpServer server =
         serverReturning(200, "{\"rateLimitTier\":\"tier3\",\"somethingNew\":\"x\"}", null);

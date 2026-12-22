@@ -114,6 +114,9 @@ public class ManagementServiceBuilder {
         client.setRateLimitTier(licenseResponse.getRateLimitTier());
         log.debug("Rate limit tier fetched: {}", licenseResponse.getRateLimitTier());
       }
+      if (licenseResponse != null && StringUtils.isNotBlank(licenseResponse.getFgaLicenseType())) {
+        client.setFgaLicenseType(licenseResponse.getFgaLicenseType());
+      }
     } catch (java.util.concurrent.TimeoutException e) {
       log.warn("License handshake timed out after {} seconds, continuing without license header",
           LICENSE_HANDSHAKE_TIMEOUT_SECONDS);
