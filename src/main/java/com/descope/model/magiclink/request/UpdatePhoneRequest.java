@@ -1,5 +1,6 @@
 package com.descope.model.magiclink.request;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.Map;
 import lombok.AllArgsConstructor;
@@ -16,6 +17,8 @@ public class UpdatePhoneRequest {
   private String loginId;
   @JsonProperty("URI")
   private String uri;
+  @JsonIgnore
+  @Deprecated // the update routes have no crossDevice: never sent
   private boolean crossDevice;
   @JsonProperty("addToLoginIDs")
   private boolean addToLoginIds;
