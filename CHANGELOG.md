@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.14.0](https://github.com/descope/descope-java/compare/java-sdk-1.13.0...java-sdk-1.14.0) (2026-12-22)
+
+
+### Features
+
+* expose user's per-tenant status in user tenant associations ([#612](https://github.com/descope/descope-java/issues/612)) ([cee81de](https://github.com/descope/descope-java/commit/cee81de9b80d0c8e0556af9096c1151f2c0c63d3))
+
+
+### Bug Fixes
+
+* **auth:** stop sending crossDevice on magic link and enchanted link update requests ([#611](https://github.com/descope/descope-java/issues/611)) ([20be064](https://github.com/descope/descope-java/commit/20be064081bcd4c07cea722683f0ef5d62debfcc))
+
 ## [1.13.0](https://github.com/descope/descope-java/compare/java-sdk-1.12.0...java-sdk-1.13.0) (2026-12-16)
 
 
