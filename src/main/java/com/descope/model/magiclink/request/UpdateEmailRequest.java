@@ -17,7 +17,8 @@ public class UpdateEmailRequest {
   private String loginId;
   @JsonProperty("URI")
   private String uri;
-  @JsonIgnore // the update routes have no crossDevice: never sent
+  @JsonIgnore
+  @Deprecated // the update routes have no crossDevice: never sent
   private boolean crossDevice;
   @JsonProperty("addToLoginIDs")
   private boolean addToLoginIds;
