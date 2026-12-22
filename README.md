@@ -671,6 +671,17 @@ try {
     // unauthorized error
 }
 
+// The login options can also select a tenant and, for an access key bound to a resource,
+// request one of the resource's URIs, which must match exactly
+try {
+    Token t = as.exchangeAccessKey(accessKey, AccessKeyLoginOptions.builder()
+            .selectedTenant("t1")
+            .resource("https://api.example.com")
+            .build());
+} catch (DescopeException de) {
+    // unauthorized error
+}
+
 ```
 
 Choose the right session validation and refresh combination that suits your needs.
