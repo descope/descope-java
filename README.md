@@ -190,6 +190,31 @@ try {
 
 ```
 
+The sign-up, sign-in, sign-up-or-in and update methods also have an overload that sets the messaging provider, the
+message template and other optional fields. Pass `null` for any option you don't need:
+
+```java
+// Sign up with a specific provider and template
+SignUpOptions signUpOptions = SignUpOptions.builder().locale("en").tenantId("my-tenant-id").build();
+mls.signUp(DeliveryMethod.EMAIL, loginId, uri, user, signUpOptions, "my-provider-id", "my-template-id");
+
+// Sign in with step-up, which requires the user's refresh token. The last argument is useRecovery
+LoginOptions loginOptions = LoginOptions.builder().stepup(true).build();
+mls.signIn(DeliveryMethod.EMAIL, loginId, uri, refreshToken, loginOptions, "my-provider-id", "my-template-id",
+    "my-sso-app-id", true);
+
+// Sign up or in with login options
+LoginOptions signUpOrInOptions = LoginOptions.builder().locale("en").tenantId("my-tenant-id").build();
+mls.signUpOrIn(DeliveryMethod.EMAIL, loginId, uri, null, signUpOrInOptions, "my-provider-id", "my-template-id",
+    "my-sso-app-id");
+
+// Update the user's email or phone. The last two arguments are locale and failOnConflict
+mls.updateUserEmail(loginId, "new@descope.com", uri, refreshToken, null, null, "my-provider-id", "my-template-id",
+    "en", true);
+mls.updateUserPhone(DeliveryMethod.SMS, loginId, "+12125551234", uri, refreshToken, null, null, "my-provider-id",
+    "my-template-id", "en", true);
+```
+
 To verify a magic link, your redirect page must call the validation function on the token (`t`) parameter (`https://your-redirect-address.com/verify?t=<token>`):
 
 ```java
