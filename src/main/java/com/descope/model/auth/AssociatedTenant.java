@@ -2,6 +2,7 @@ package com.descope.model.auth;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 import java.util.List;
+import java.util.Map;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -23,6 +24,9 @@ public class AssociatedTenant {
   // "disabled" when the user is disabled in this tenant, empty otherwise
   @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
   private String status;
+  // This tenant's values of tenant level custom attributes
+  @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+  private Map<String, Object> customAttributes;
 
   public AssociatedTenant(String tenantId, String tenantName, List<String> roleNames) {
     this.tenantId = tenantId;
@@ -34,5 +38,11 @@ public class AssociatedTenant {
   public AssociatedTenant(String tenantId, String tenantName, List<String> roleNames,
       List<String> permissions, List<String> roleIds) {
     this(tenantId, tenantName, roleNames, permissions, roleIds, null);
+  }
+
+  // Keeps the previous all-fields constructor
+  public AssociatedTenant(String tenantId, String tenantName, List<String> roleNames,
+      List<String> permissions, List<String> roleIds, String status) {
+    this(tenantId, tenantName, roleNames, permissions, roleIds, status, null);
   }
 }

@@ -29,6 +29,8 @@ import com.descope.model.auth.AuthenticationServices;
 import com.descope.model.auth.ExchangeAccessKeyResponse;
 import com.descope.model.auth.LogoutOptions;
 import com.descope.model.auth.LogoutResponse;
+import com.descope.model.auth.MyTenant;
+import com.descope.model.auth.MyTenantsResponse;
 import com.descope.model.client.Client;
 import com.descope.model.client.SdkInfo;
 import com.descope.model.jwt.Token;
@@ -282,6 +284,64 @@ public class AuthenticationServiceImplTest {
       mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
       ServerCommonException thrown = assertThrows(ServerCommonException.class,
           () -> authenticationService.logout("", LogoutOptions.builder().ssoLogout(true).build()));
+      assertThat(thrown.getMessage()).contains("refresh token");
+    }
+    verify(apiProxy, never()).post(any(), any(), any());
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  void testMyTenants() {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(PROJECT_ID)
+        .authManagementKey("someAuthManagementKey")
+        .sdkInfo(SdkInfo.builder().name("java").build())
+        .build();
+    AuthenticationService service = AuthenticationServiceBuilder.buildServices(client).getAuthService();
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    MyTenantsResponse expected =
+        new MyTenantsResponse(Arrays.asList(new MyTenant("t1", "Tenant 1", mapOf("plan", "gold"))));
+    doReturn(expected).when(apiProxy).post(any(), any(), any());
+    AtomicReference<String> authHeader = new AtomicReference<>();
+    MyTenantsResponse response;
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class);
+        MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenAnswer(inv -> {
+        authHeader.set(((Supplier<String>) inv.getArgument(0)).get());
+        return apiProxy;
+      });
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any())).thenReturn(MOCK_TOKEN);
+      response = service.myTenants("someRefreshJwt", false, Arrays.asList("t1", "t2"));
+    }
+    ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+    verify(apiProxy).post(uri.capture(), eq(mapOf("dct", false, "ids", Arrays.asList("t1", "t2"))),
+        eq(MyTenantsResponse.class));
+    assertEquals("/v1/auth/me/tenants", uri.getValue().getPath());
+    assertEquals("Bearer " + PROJECT_ID + ":someRefreshJwt:someAuthManagementKey", authHeader.get());
+    assertEquals(expected, response);
+  }
+
+  @Test
+  void testMyTenantsSelectedTenantOmitsIds() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    doReturn(new MyTenantsResponse()).when(apiProxy).post(any(), any(), any());
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class);
+        MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any())).thenReturn(MOCK_TOKEN);
+      assertNotNull(authenticationService.myTenants("someRefreshJwt", true, null));
+    }
+    verify(apiProxy).post(any(), eq(mapOf("dct", true)), eq(MyTenantsResponse.class));
+  }
+
+  @Test
+  void testMyTenantsMissingRefreshToken() {
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenReturn(apiProxy);
+      ServerCommonException thrown = assertThrows(ServerCommonException.class,
+          () -> authenticationService.myTenants("", true, null));
       assertThat(thrown.getMessage()).contains("refresh token");
     }
     verify(apiProxy, never()).post(any(), any(), any());
