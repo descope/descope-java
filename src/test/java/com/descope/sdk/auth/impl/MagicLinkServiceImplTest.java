@@ -440,13 +440,13 @@ class MagicLinkServiceImplTest {
   void testNewOverloadsValidateArguments() {
     LoginOptions stepup = LoginOptions.builder().stepup(true).build();
     DeliveryMethod email = DeliveryMethod.EMAIL;
-    DeliveryMethod sms = DeliveryMethod.SMS;
     assertInvalid("Login ID", s -> s.signIn(email, "", null, null, null, null, null, null, null));
     assertInvalid("token", s -> s.signIn(email, "u1", null, "", stepup, null, null, null, null));
     assertInvalid("Login ID", s -> s.signUpOrIn(email, "", null, null, null, null, null, null));
     assertInvalid("token", s -> s.signUpOrIn(email, "u1", null, "", stepup, null, null, null));
     assertInvalid("Login ID", s -> s.signUp(email, "", null, null, null, null, null));
     assertInvalid("user.email", s -> s.signUp(email, "u1", null, null, null, null, null));
+    DeliveryMethod sms = DeliveryMethod.SMS;
     assertInvalid("user.phone", s -> s.signUp(sms, "u1", null, null, null, null, null));
     assertInvalid("Login ID",
         s -> s.updateUserEmail("", MOCK_EMAIL, null, MOCK_REFRESH_TOKEN, null, null, null, null, null, null));
