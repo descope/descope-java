@@ -1914,6 +1914,11 @@ loginOptions.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key2", "custom-value2");
 }});
 AuthenticationInfo res = jwtService.signIn("dummy", loginOptions);
+
+// Optionally set the refresh token duration in seconds, the tenant to select, and whether to keep the
+// user's tenants that enforce SSO. The SSO application ID in the login options is sent as well
+loginOptions.setSsoAppId("sso-app-id");
+AuthenticationInfo customRes = jwtService.signIn("dummy", loginOptions, 3600, "tenant-id", true);
 ```
 
 Generate a JWT for a user, simulating a signup request.
@@ -1925,6 +1930,12 @@ mgmtSignUpUser.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key1", "custom-value1");
 	put("custom-key2", "custom-value2");
 		}});
+// Optional user details, tenants and token settings
+mgmtSignUpUser.setUser(User.builder().email("dummy@example.com").recoveryEmail("recovery@example.com").build());
+mgmtSignUpUser.setUserTenants(Arrays.asList(
+    AssociatedTenant.builder().tenantId("tenant-id").roleNames(Arrays.asList("role-name")).build()));
+mgmtSignUpUser.setSelectedTenantId("tenant-id");
+mgmtSignUpUser.setRefreshDuration(3600);
 AuthenticationInfo res = jwtService.signUp("Dummy", mgmtSignUpUser);
 ```
 
@@ -1937,7 +1948,19 @@ mgmtSignUpUser.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key1", "custom-value1");
 	put("custom-key2", "custom-value2");
 		}});
+// Keep the user's existing tenants that enforce SSO, they are left out of the JWT by default
+mgmtSignUpUser.setIgnoreEnforceSSO(true);
 AuthenticationInfo res = jwtService.signUpOrIn("Dummy", mgmtSignUpUser);
+```
+
+Generate a JWT for an anonymous user.
+
+```java
+JwtService jwtService = descopeClient.getManagementServices().getJwtService();
+AuthenticationInfo res = jwtService.anonymous(AnonymousUserRequest.builder()
+    .selectedTenant("tenant-id")
+    .roles(Arrays.asList("role-name"))
+    .build());
 ```
 
 Generate a client assertion JWT for OAuth 2.0 client credentials flow.

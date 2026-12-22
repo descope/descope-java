@@ -32,6 +32,25 @@ public interface JwtService {
 
   AuthenticationInfo signIn(String loginId, LoginOptions loginOptions) throws DescopeException;
 
+  /**
+   * Generate a JWT for an existing user. Unlike {@link #signIn(String, LoginOptions)}, this also
+   * sends the SSO application ID set in the login options. This API can't limit the revocation of
+   * other sessions by session type: setting both revokeOtherSessions and revokeOtherSessionsTypes
+   * in the login options throws an invalid argument error, and types without revokeOtherSessions
+   * are ignored.
+   *
+   * @param loginId          - The login ID of the user
+   * @param loginOptions     - Login options (optional)
+   * @param refreshDuration  - Refresh token duration in seconds (optional)
+   * @param selectedTenantId - The tenant to select in the generated JWT (optional)
+   * @param ignoreEnforceSSO - Keep the tenants the user already belongs to that enforce SSO. They are
+   *                         left out of the JWT by default (optional)
+   * @return - The session and refresh tokens, with the user's details
+   * @throws DescopeException if validation fails or the request cannot be completed
+   */
+  AuthenticationInfo signIn(String loginId, LoginOptions loginOptions, Integer refreshDuration,
+      String selectedTenantId, Boolean ignoreEnforceSSO) throws DescopeException;
+
   AuthenticationInfo anonymous(AnonymousUserRequest request) throws DescopeException;
 
   /**
