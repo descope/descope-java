@@ -20,10 +20,19 @@ public class AssociatedTenant {
   private List<String> permissions;
   @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
   private List<String> roleIds;
+  // "disabled" when the user is disabled in this tenant, empty otherwise
+  @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+  private String status;
 
   public AssociatedTenant(String tenantId, String tenantName, List<String> roleNames) {
     this.tenantId = tenantId;
     this.tenantName = tenantName;
     this.roleNames = roleNames;
+  }
+
+  // Kept so that adding status does not change the existing all-fields constructor
+  public AssociatedTenant(String tenantId, String tenantName, List<String> roleNames,
+      List<String> permissions, List<String> roleIds) {
+    this(tenantId, tenantName, roleNames, permissions, roleIds, null);
   }
 }
