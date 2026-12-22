@@ -97,6 +97,7 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
       loginOptions = NOTPLoginOptions.builder()
           .customClaims(signUpOptions.getCustomClaims())
           .templateOptions(signUpOptions.getTemplateOptions())
+          .locale(signUpOptions.getLocale())
           .build();
     }
     NOTPSignInRequest signInRequest = new NOTPSignInRequest(loginId, loginOptions);

@@ -224,12 +224,13 @@ public class NOTPServiceImplTest {
     SignUpOptions signUpOptions = SignUpOptions.builder()
         .customClaims(Collections.singletonMap("aa", "bb"))
         .templateOptions(Collections.singletonMap("cc", "dd"))
+        .locale("fr")
         .build();
     Captured c = call(s -> s.signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, signUpOptions));
     assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/signup-in");
     assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID);
     assertThat(c.body).isEqualTo(map("loginId", MOCK_PHONE, "loginOptions", map(
-        "customClaims", map("aa", "bb"), "templateOptions", map("cc", "dd"))));
+        "customClaims", map("aa", "bb"), "templateOptions", map("cc", "dd"), "locale", "fr")));
     assertNOTPResponse(c.result);
   }
 
