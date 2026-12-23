@@ -6,6 +6,7 @@ import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.ExchangeAccessKeyResponse;
 import com.descope.model.auth.LogoutOptions;
 import com.descope.model.auth.LogoutResponse;
+import com.descope.model.auth.MyTenantsResponse;
 import com.descope.model.jwt.Token;
 import com.descope.model.user.response.UserHistoryResponse;
 import com.descope.model.user.response.UserResponse;
@@ -318,4 +319,16 @@ public interface AuthenticationService {
    * @throws DescopeException if there is an error or token is not valid
    */
   List<UserHistoryResponse> history(String refreshToken) throws DescopeException;
+
+  /**
+   * Use to retrieve details of tenants the current session user belongs to. The request requires a valid refresh token.
+   * Either set dct to true or provide tenant IDs, not both.
+   *
+   * @param refreshToken a valid refresh token
+   * @param dct true to get the currently selected tenant, taken from the token's dct claim
+   * @param ids IDs of the tenants to get, may be null when dct is true
+   * @return {@link MyTenantsResponse} returns the tenants' details.
+   * @throws DescopeException if there is an error or token is not valid
+   */
+  MyTenantsResponse myTenants(String refreshToken, boolean dct, List<String> ids) throws DescopeException;
 }

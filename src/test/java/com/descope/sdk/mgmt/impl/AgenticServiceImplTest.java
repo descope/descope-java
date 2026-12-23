@@ -68,7 +68,7 @@ class AgenticServiceImplTest {
   private static final String IDENTITY_JSON = "{\"consent\":{\"id\":\"cs1\",\"appId\":\"app1\",\"userId\":\"u1\","
       + "\"scopes\":[\"s1\"],\"grantedBy\":\"u1\",\"createdTime\":10,\"tenantId\":\"t1\",\"ExpireTime\":20,"
       + "\"modifiedTime\":30,\"authMethod\":\"idJag\",\"blocked\":true},\"agentName\":\"agent\","
-      + "\"resourceId\":\"r1\",\"clientId\":\"c1\",\"createdBy\":\"u1\"}";
+      + "\"resourceId\":\"r1\",\"clientId\":\"c1\",\"createdBy\":\"u1\",\"resourceIds\":[\"r1\",\"r2\"]}";
   private static final String SETTINGS_JSON = "{\"configured\":true,\"autoApproval\":false,\"suiteDisabled\":true}";
 
   private static AgenticService service() {
@@ -163,6 +163,7 @@ class AgenticServiceImplTest {
     assertEquals("r1", identity.getResourceId());
     assertEquals("c1", identity.getClientId());
     assertEquals("u1", identity.getCreatedBy());
+    assertEquals(Arrays.asList("r1", "r2"), identity.getResourceIds());
   }
 
   private static void assertSettings(AgenticGovernanceSettings s) {

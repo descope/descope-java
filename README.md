@@ -277,6 +277,43 @@ try {
 
 ```
 
+Each method also has an overload that picks the messaging provider and template, and sends the full login options.
+`token` is the user's refresh token, needed only when the login options ask for `stepup` or `mfa`. Pass `null` for
+anything you don't need. The `WithPhone` variants take the same parameters.
+
+```java
+LoginOptions loginOptions = LoginOptions.builder().locale("en").tenantId("my-tenant-ID").build();
+EnchantedLinkSignUpUser newUser = EnchantedLinkSignUpUser.builder()
+    .name("Joe Person").recoveryEmail("recovery@example.com").build();
+EnchantedLinkSignUpLoginOptions signUpLoginOptions =
+    EnchantedLinkSignUpLoginOptions.builder().locale("en").tenantId("my-tenant-ID").build();
+try {
+    res = els.signIn(loginId, uri, token, loginOptions, providerId, templateId, ssoAppId, useRecovery);
+    // Or: els.signUpOrIn(loginId, uri, token, loginOptions, providerId, templateId, ssoAppId)
+    // Or: els.signUp(loginId, uri, newUser, signUpLoginOptions, providerId, templateId)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+Update a signed-in user's email or phone number, verified by an enchanted link:
+
+```java
+UpdateOptions updateOptions = UpdateOptions.builder().addToLoginIds(true).build();
+Map<String, String> templateOptions = Collections.singletonMap("key", "value");
+boolean failOnConflict = true;
+try {
+    res = els.updateUserEmail(loginId, email, uri, refreshToken, updateOptions, templateOptions,
+        providerId, templateId, "en", failOnConflict);
+    // Or, by SMS: els.updateUserPhone(loginId, phoneNumber, uri, refreshToken, updateOptions, templateOptions,
+    //     providerId, templateId, "en", failOnConflict)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 After sending the link, you must poll to receive a valid session using the `PendingRef` from
 the previous step. A valid session will be returned only after the user clicks the right link.
 
@@ -311,6 +348,8 @@ try {
 }
 
 ```
+
+If the login options carried a `pkceChallenge`, pass its verifier too: `els.verify(token, pkceVerifier)`. The verifier is exactly 32 random bytes, and the challenge is the SHA-256 digest of those raw bytes (not of the encoded verifier string, as in standard OAuth PKCE). Base64-encode each one when you send it. A mismatch fails only at `verify`, and the failed attempt uses up the link.
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 
@@ -696,6 +735,17 @@ try {
     // unauthorized error
 }
 
+// The login options can also select a tenant and, for an access key bound to a resource,
+// request one of the resource's URIs, which must match exactly
+try {
+    Token t = as.exchangeAccessKey(accessKey, AccessKeyLoginOptions.builder()
+            .selectedTenant("t1")
+            .resource("https://api.example.com")
+            .build());
+} catch (DescopeException de) {
+    // unauthorized error
+}
+
 ```
 
 Choose the right session validation and refresh combination that suits your needs.
@@ -725,6 +775,23 @@ try {
     String tenantId = "t1";
     AuthenticationInfo jwtResponse = as.selectTenant(tenantId, refreshToken);
     // Use jwtResponse.getToken().getJwt() and jwtResponse.getRefreshToken().getJwt()
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
+You can also get the details of the tenants the user belongs to. Either set `dct` to `true` to get the currently
+selected tenant, or provide a list of tenant IDs
+
+```java
+try {
+    // The currently selected tenant
+    MyTenantsResponse selected = as.myTenants(refreshToken, true, null);
+    // Specific tenants
+    MyTenantsResponse res = as.myTenants(refreshToken, false, Arrays.asList("t1", "t2"));
+    for (MyTenant tenant : res.getTenants()) {
+        // Use tenant.getId(), tenant.getName() and tenant.getCustomAttributes()
+    }
 } catch (DescopeException de) {
     // Handle the error
 }
@@ -1939,6 +2006,11 @@ loginOptions.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key2", "custom-value2");
 }});
 AuthenticationInfo res = jwtService.signIn("dummy", loginOptions);
+
+// Optionally set the refresh token duration in seconds, the tenant to select, and whether to keep the
+// user's tenants that enforce SSO. The SSO application ID in the login options is sent as well
+loginOptions.setSsoAppId("sso-app-id");
+AuthenticationInfo customRes = jwtService.signIn("dummy", loginOptions, 3600, "tenant-id", true);
 ```
 
 Generate a JWT for a user, simulating a signup request.
@@ -1950,6 +2022,12 @@ mgmtSignUpUser.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key1", "custom-value1");
 	put("custom-key2", "custom-value2");
 		}});
+// Optional user details, tenants and token settings
+mgmtSignUpUser.setUser(User.builder().email("dummy@example.com").recoveryEmail("recovery@example.com").build());
+mgmtSignUpUser.setUserTenants(Arrays.asList(
+    AssociatedTenant.builder().tenantId("tenant-id").roleNames(Arrays.asList("role-name")).build()));
+mgmtSignUpUser.setSelectedTenantId("tenant-id");
+mgmtSignUpUser.setRefreshDuration(3600);
 AuthenticationInfo res = jwtService.signUp("Dummy", mgmtSignUpUser);
 ```
 
@@ -1962,7 +2040,19 @@ mgmtSignUpUser.setCustomClaims(new HashMap<String, Object>() {{
 	put("custom-key1", "custom-value1");
 	put("custom-key2", "custom-value2");
 		}});
+// Keep the user's existing tenants that enforce SSO, they are left out of the JWT by default
+mgmtSignUpUser.setIgnoreEnforceSSO(true);
 AuthenticationInfo res = jwtService.signUpOrIn("Dummy", mgmtSignUpUser);
+```
+
+Generate a JWT for an anonymous user.
+
+```java
+JwtService jwtService = descopeClient.getManagementServices().getJwtService();
+AuthenticationInfo res = jwtService.anonymous(AnonymousUserRequest.builder()
+    .selectedTenant("tenant-id")
+    .roles(Arrays.asList("role-name"))
+    .build());
 ```
 
 Generate a client assertion JWT for OAuth 2.0 client credentials flow.
@@ -3072,6 +3162,7 @@ try {
         .limit(10)
         .build());
     // res.getIdentities(), res.getTotal(); each identity's getConsent().getId() is its consent ID
+    // getResourceIds() lists the Resources the user consented to, for clients registered through a project-issuer Resource
 } catch (DescopeException de) {
     // Handle the error
 }

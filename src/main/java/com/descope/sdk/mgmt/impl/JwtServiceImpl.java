@@ -31,9 +31,11 @@ import com.descope.model.jwt.response.UpdateJwtResponse;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.proxy.ApiProxy;
 import com.descope.sdk.mgmt.JwtService;
+import com.descope.utils.MgmtUtils;
 import java.net.URI;
 import java.util.List;
 import java.util.Map;
+import org.apache.commons.lang3.ArrayUtils;
 import org.apache.commons.lang3.StringUtils;
 
 class JwtServiceImpl extends ManagementsBase implements JwtService {
@@ -71,6 +73,28 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
 
   @Override
   public AuthenticationInfo signIn(String loginId, LoginOptions loginOptions) throws DescopeException {
+    return sendSignInRequest(createSignInRequest(loginId, loginOptions));
+  }
+
+  @Override
+  public AuthenticationInfo signIn(String loginId, LoginOptions loginOptions, Integer refreshDuration,
+      String selectedTenantId, Boolean ignoreEnforceSSO) throws DescopeException {
+    ManagementSignInRequest request = createSignInRequest(loginId, loginOptions);
+    // Without the types, the API would revoke all other sessions
+    if (request.isRevokeOtherSessions() && ArrayUtils.isNotEmpty(request.getRevokeOtherSessionsTypes())) {
+      throw ServerCommonException.invalidArgument(
+          "revokeOtherSessionsTypes (this API can't limit the revocation by session type)");
+    }
+    // Not part of this API's request
+    request.setRevokeOtherSessionsTypes(null);
+    request.setSsoAppId(loginOptions == null ? null : loginOptions.getSsoAppId());
+    request.setRefreshDuration(refreshDuration);
+    request.setSelectedTenantId(selectedTenantId);
+    request.setIgnoreEnforceSSO(ignoreEnforceSSO);
+    return sendSignInRequest(request);
+  }
+
+  private ManagementSignInRequest createSignInRequest(String loginId, LoginOptions loginOptions) {
     // validate input
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("loginId");
@@ -82,7 +106,7 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
       throw ServerCommonException.invalidArgument("JWT is required for step-up or MFA authentication");
     }
     // Construct request payload
-    ManagementSignInRequest request = new ManagementSignInRequest(
+    return new ManagementSignInRequest(
             loginId,
             loginOptions.isStepup(),
             loginOptions.isMfa(),
@@ -90,7 +114,9 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
             loginOptions.getRevokeOtherSessionsTypes(),
             loginOptions.getCustomClaims(),
             loginOptions.getJwt());
+  }
 
+  private AuthenticationInfo sendSignInRequest(ManagementSignInRequest request) {
     // Make the API call
     URI signInUri = getUri(MANAGEMENT_SIGN_IN);
     ApiProxy apiProxy = getApiProxy();
@@ -127,7 +153,11 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
             signUpUserDetails.isVerifiedEmail(),
             signUpUserDetails.isVerifiedPhone(),
             signUpUserDetails.getSsoAppId(),
-            signUpUserDetails.getCustomClaims()
+            signUpUserDetails.getCustomClaims(),
+            signUpUserDetails.getRefreshDuration(),
+            signUpUserDetails.getSelectedTenantId(),
+            MgmtUtils.createAssociatedTenantList(signUpUserDetails.getUserTenants()),
+            signUpUserDetails.getIgnoreEnforceSSO()
     );
     // Make the API call
     URI uri = getUri(path);
@@ -143,8 +173,24 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
     }
     Token sessionToken = validateAndCreateToken(jwtResponse.getSessionJwt());
     Token refreshToken = validateAndCreateToken(jwtResponse.getRefreshJwt());
-    return new AuthenticationInfo(sessionToken, refreshToken, jwtResponse.getUser(), jwtResponse.getFirstSeen(),
-        jwtResponse.getIdpResponse());
+    AuthenticationInfo info = new AuthenticationInfo(sessionToken, refreshToken, jwtResponse.getUser(),
+        jwtResponse.getFirstSeen(), jwtResponse.getIdpResponse(), jwtResponse.getSsoAuthenticationOnly());
+    info.setCookieDomain(jwtResponse.getCookieDomain());
+    info.setCookiePath(jwtResponse.getCookiePath());
+    info.setCookieMaxAge(jwtResponse.getCookieMaxAge());
+    info.setCookieExpiration(jwtResponse.getCookieExpiration());
+    info.setCookieName(jwtResponse.getCookieName());
+    info.setSessionCookieName(jwtResponse.getSessionCookieName());
+    info.setSessionCookieDomain(jwtResponse.getSessionCookieDomain());
+    info.setExternalToken(jwtResponse.getExternalToken());
+    info.setTenantSSOID(jwtResponse.getTenantSSOID());
+    info.setTrustedDeviceJwt(jwtResponse.getTrustedDeviceJwt());
+    info.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
+    info.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
+    info.setExternalPasskey(jwtResponse.getExternalPasskey());
+    info.setSessionExpiration(jwtResponse.getSessionExpiration());
+    info.setClaims(jwtResponse.getClaims());
+    return info;
   }
 
   private URI composeUpdateJwtUri() {

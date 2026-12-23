@@ -96,4 +96,29 @@ public class UserResponseTest {
     assertTrue(json.contains("\"tenantId\":\"T1\""), json);
     assertFalse(json.contains("status"), json);
   }
+
+  @Test
+  public void testSixArgumentConstructorStillWorks() {
+    AssociatedTenant tenant = new AssociatedTenant("T1", "Acme", Arrays.asList("admin"),
+        Arrays.asList("p1"), Arrays.asList("r1"), "disabled");
+    assertEquals("T1", tenant.getTenantId());
+    assertEquals("disabled", tenant.getStatus());
+    assertNull(tenant.getCustomAttributes());
+  }
+
+  @Test
+  public void testTenantCustomAttributesAreReadOnly() throws JsonProcessingException {
+    UserResponse user = mapper.readValue(
+        "{\"userId\":\"U1\",\"userTenants\":["
+            + "{\"tenantId\":\"T1\",\"customAttributes\":{\"plan\":\"gold\"}},"
+            + "{\"tenantId\":\"T2\",\"customAttributes\":null}]}",
+        UserResponse.class);
+    AssociatedTenant tenant = user.getUserTenants().get(0);
+    assertEquals(Collections.singletonMap("plan", "gold"), tenant.getCustomAttributes());
+    assertNull(user.getUserTenants().get(1).getCustomAttributes());
+    // The same model is sent in user and access key requests
+    String json = mapper.writeValueAsString(tenant);
+    assertTrue(json.contains("\"tenantId\":\"T1\""), json);
+    assertFalse(json.contains("customAttributes"), json);
+  }
 }

@@ -34,6 +34,18 @@ public class JWTResponse {
   private Integer sessionExpiration;
   private Map<String, Object> claims;
 
+  // Kept so that adding fields does not change the existing all-fields constructor
+  public JWTResponse(String sessionJwt, String refreshJwt, String cookieDomain, String cookiePath,
+      Integer cookieMaxAge, Integer cookieExpiration, UserResponse user, Boolean firstSeen,
+      IDPResponse idpResponse, Boolean ssoAuthenticationOnly, String externalToken, String tenantSSOID,
+      String trustedDeviceJwt, Integer nextRefreshSeconds, String cookieName, String sessionCookieName,
+      String sessionCookieDomain, String knownDeviceJwt, Boolean externalPasskey) {
+    this(sessionJwt, refreshJwt, cookieDomain, cookiePath, cookieMaxAge, cookieExpiration, user,
+        firstSeen, idpResponse, ssoAuthenticationOnly, externalToken, tenantSSOID, trustedDeviceJwt,
+        nextRefreshSeconds, cookieName, sessionCookieName, sessionCookieDomain, knownDeviceJwt,
+        externalPasskey, null, null);
+  }
+
   public JWTResponse(String sessionJwt, String refreshJwt, String cookieDomain, String cookiePath,
       Integer cookieMaxAge, Integer cookieExpiration, UserResponse user, Boolean firstSeen) {
     this(sessionJwt, refreshJwt, cookieDomain, cookiePath, cookieMaxAge, cookieExpiration, user,
@@ -60,15 +72,5 @@ public class JWTResponse {
     this.firstSeen = firstSeen;
     this.idpResponse = idpResponse;
     this.ssoAuthenticationOnly = ssoAuthenticationOnly;
-  }
-
-  public JWTResponse(String sessionJwt, String refreshJwt, String cookieDomain, String cookiePath,
-      Integer cookieMaxAge, Integer cookieExpiration, UserResponse user, Boolean firstSeen,
-      IDPResponse idpResponse, Boolean ssoAuthenticationOnly, String externalToken, String tenantSSOID,
-      String trustedDeviceJwt, Integer nextRefreshSeconds, String cookieName, String sessionCookieName,
-      String sessionCookieDomain, String knownDeviceJwt, Boolean externalPasskey) {
-    this(sessionJwt, refreshJwt, cookieDomain, cookiePath, cookieMaxAge, cookieExpiration, user, firstSeen,
-        idpResponse, ssoAuthenticationOnly, externalToken, tenantSSOID, trustedDeviceJwt, nextRefreshSeconds,
-        cookieName, sessionCookieName, sessionCookieDomain, knownDeviceJwt, externalPasskey, null, null);
   }
 }

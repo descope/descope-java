@@ -7,7 +7,9 @@ import static com.descope.literals.Routes.AuthEndPoints.HISTORY_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.LOG_OUT_ALL_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.LOG_OUT_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.ME_LINK;
+import static com.descope.literals.Routes.AuthEndPoints.MY_TENANTS_LINK;
 import static com.descope.literals.Routes.AuthEndPoints.TENANT_SELECT_LINK;
+import static com.descope.utils.CollectionUtils.addIfNotNull;
 import static com.descope.utils.CollectionUtils.mapOf;
 
 import com.descope.exception.ClientFunctionalException;
@@ -19,6 +21,7 @@ import com.descope.model.auth.ExchangeAccessKeyResponse;
 import com.descope.model.auth.ExchangeTokenRequest;
 import com.descope.model.auth.LogoutOptions;
 import com.descope.model.auth.LogoutResponse;
+import com.descope.model.auth.MyTenantsResponse;
 import com.descope.model.client.Client;
 import com.descope.model.jwt.Token;
 import com.descope.model.jwt.response.JWTResponse;
@@ -297,6 +300,18 @@ class AuthenticationServiceImpl extends AuthenticationsBase {
     ApiProxy apiProxy = getApiProxy(refreshToken);
     return apiProxy.getArray(getUri(HISTORY_LINK), new TypeReference<List<UserHistoryResponse>>() {
     });
+  }
+
+  @Override
+  public MyTenantsResponse myTenants(String refreshToken, boolean dct, List<String> ids) throws DescopeException {
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.missingArguments("refresh token");
+    }
+    validateJWT(refreshToken); // Will make sure token is still valid
+    Map<String, Object> body = mapOf("dct", dct);
+    addIfNotNull(body, "ids", ids);
+    ApiProxy apiProxy = getApiProxy(refreshToken);
+    return apiProxy.post(getUri(MY_TENANTS_LINK), body, MyTenantsResponse.class);
   }
 
   @Override

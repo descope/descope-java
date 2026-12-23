@@ -25,7 +25,8 @@ public class User {
     this(name, email, phone, null, null, null);
   }
 
-  public User(String name, String email, String phone, String givenName, String middleName, String familyName) {
+  public User(String name, String email, String phone, String givenName, String middleName,
+      String familyName) {
     this(name, email, phone, givenName, middleName, familyName, null, null, null);
   }
 }
