@@ -47,7 +47,8 @@ class JwtServiceImplAuthFieldsTest {
       + "\"cookieName\":\"DSR\",\"sessionCookieName\":\"DS\",\"sessionCookieDomain\":\"s.example.com\","
       + "\"externalToken\":\"ext\",\"tenantSSOID\":\"sso1\",\"trustedDeviceJwt\":\"trusted\","
       + "\"knownDeviceJwt\":\"known\",\"nextRefreshSeconds\":30,\"ssoAuthenticationOnly\":false,"
-      + "\"externalPasskey\":true,\"idpResponse\":null,\"somethingNew\":1}";
+      + "\"externalPasskey\":true,\"sessionExpiration\":600,\"claims\":{\"k\":\"v\"},"
+      + "\"idpResponse\":null,\"somethingNew\":1}";
 
   private final ObjectMapper mapper = new ObjectMapper();
   private HttpServer server;
@@ -241,5 +242,7 @@ class JwtServiceImplAuthFieldsTest {
     assertEquals(30, info.getNextRefreshSeconds());
     assertFalse(info.getSsoAuthenticationOnly());
     assertTrue(info.getExternalPasskey());
+    assertEquals(600, info.getSessionExpiration());
+    assertEquals("v", info.getClaims().get("k"));
   }
 }

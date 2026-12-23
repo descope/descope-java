@@ -188,6 +188,8 @@ class JwtServiceImpl extends ManagementsBase implements JwtService {
     info.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
     info.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
     info.setExternalPasskey(jwtResponse.getExternalPasskey());
+    info.setSessionExpiration(jwtResponse.getSessionExpiration());
+    info.setClaims(jwtResponse.getClaims());
     return info;
   }
 
