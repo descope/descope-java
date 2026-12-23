@@ -252,6 +252,43 @@ try {
 
 ```
 
+Each method also has an overload that picks the messaging provider and template, and sends the full login options.
+`token` is the user's refresh token, needed only when the login options ask for `stepup` or `mfa`. Pass `null` for
+anything you don't need. The `WithPhone` variants take the same parameters.
+
+```java
+LoginOptions loginOptions = LoginOptions.builder().locale("en").tenantId("my-tenant-ID").build();
+EnchantedLinkSignUpUser newUser = EnchantedLinkSignUpUser.builder()
+    .name("Joe Person").recoveryEmail("recovery@example.com").build();
+EnchantedLinkSignUpLoginOptions signUpLoginOptions =
+    EnchantedLinkSignUpLoginOptions.builder().locale("en").tenantId("my-tenant-ID").build();
+try {
+    res = els.signIn(loginId, uri, token, loginOptions, providerId, templateId, ssoAppId, useRecovery);
+    // Or: els.signUpOrIn(loginId, uri, token, loginOptions, providerId, templateId, ssoAppId)
+    // Or: els.signUp(loginId, uri, newUser, signUpLoginOptions, providerId, templateId)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+Update a signed-in user's email or phone number, verified by an enchanted link:
+
+```java
+UpdateOptions updateOptions = UpdateOptions.builder().addToLoginIds(true).build();
+Map<String, String> templateOptions = Collections.singletonMap("key", "value");
+boolean failOnConflict = true;
+try {
+    res = els.updateUserEmail(loginId, email, uri, refreshToken, updateOptions, templateOptions,
+        providerId, templateId, "en", failOnConflict);
+    // Or, by SMS: els.updateUserPhone(loginId, phoneNumber, uri, refreshToken, updateOptions, templateOptions,
+    //     providerId, templateId, "en", failOnConflict)
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
 After sending the link, you must poll to receive a valid session using the `PendingRef` from
 the previous step. A valid session will be returned only after the user clicks the right link.
 
@@ -286,6 +323,8 @@ try {
 }
 
 ```
+
+If the login options carried a `pkceChallenge`, pass its verifier too: `els.verify(token, pkceVerifier)`. The verifier is exactly 32 random bytes, and the challenge is the SHA-256 digest of those raw bytes (not of the encoded verifier string, as in standard OAuth PKCE). Base64-encode each one when you send it. A mismatch fails only at `verify`, and the failed attempt uses up the link.
 
 The session and refresh JWTs should be returned to the caller, and passed with every request in the session. Read more on [session validation](#session-validation)
 

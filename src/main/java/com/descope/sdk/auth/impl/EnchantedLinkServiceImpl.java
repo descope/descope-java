@@ -21,6 +21,12 @@ import com.descope.model.client.Client;
 import com.descope.model.enchantedlink.EmptyResponse;
 import com.descope.model.enchantedlink.EnchantedLinkResponse;
 import com.descope.model.enchantedlink.EnchantedLinkSessionBody;
+import com.descope.model.enchantedlink.EnchantedLinkSignInRequest;
+import com.descope.model.enchantedlink.EnchantedLinkSignUpLoginOptions;
+import com.descope.model.enchantedlink.EnchantedLinkSignUpRequest;
+import com.descope.model.enchantedlink.EnchantedLinkSignUpUser;
+import com.descope.model.enchantedlink.EnchantedLinkUpdateRequest;
+import com.descope.model.enchantedlink.EnchantedLinkVerifyRequest;
 import com.descope.model.enchantedlink.PhoneEnchantedLinkResponse;
 import com.descope.model.jwt.response.JWTResponse;
 import com.descope.model.magiclink.LoginOptions;
@@ -51,9 +57,23 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
   }
 
   @Override
+  public EnchantedLinkResponse signIn(String loginId, String uri, String token, LoginOptions loginOptions,
+      String providerId, String templateId, String ssoAppId, Boolean useRecovery) throws DescopeException {
+    return postSignIn(composeEnchantedLinkSignInURL(EMAIL), loginId, uri, token, loginOptions, providerId,
+        templateId, ssoAppId, useRecovery, EnchantedLinkResponse.class);
+  }
+
+  @Override
   public PhoneEnchantedLinkResponse signInWithPhone(String loginId, String uri, String token,
       LoginOptions loginOptions) throws DescopeException {
     return signInByDeliveryMethod(SMS, loginId, uri, token, loginOptions, PhoneEnchantedLinkResponse.class);
+  }
+
+  @Override
+  public PhoneEnchantedLinkResponse signInWithPhone(String loginId, String uri, String token, LoginOptions loginOptions,
+      String providerId, String templateId, String ssoAppId, Boolean useRecovery) throws DescopeException {
+    return postSignIn(composeEnchantedLinkSignInURL(SMS), loginId, uri, token, loginOptions, providerId,
+        templateId, ssoAppId, useRecovery, PhoneEnchantedLinkResponse.class);
   }
 
   private <R> R signInByDeliveryMethod(DeliveryMethod deliveryMethod, String loginId, String uri, String token,
@@ -88,6 +108,14 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
   }
 
   @Override
+  public EnchantedLinkResponse signUp(String loginId, String uri, EnchantedLinkSignUpUser user,
+      EnchantedLinkSignUpLoginOptions loginOptions, String providerId, String templateId)
+      throws DescopeException {
+    return postSignUp(EMAIL, loginId, uri, user, loginOptions, providerId, templateId,
+        EnchantedLinkResponse.class);
+  }
+
+  @Override
   public PhoneEnchantedLinkResponse signUpWithPhone(String loginId, String uri, User user)
       throws DescopeException {
     return signUpWithPhone(loginId, uri, user, null);
@@ -97,6 +125,14 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
   public PhoneEnchantedLinkResponse signUpWithPhone(String loginId, String uri, User user,
       SignUpOptions signupOptions) throws DescopeException {
     return signUpByDeliveryMethod(SMS, loginId, uri, user, signupOptions, PhoneEnchantedLinkResponse.class);
+  }
+
+  @Override
+  public PhoneEnchantedLinkResponse signUpWithPhone(String loginId, String uri, EnchantedLinkSignUpUser user,
+      EnchantedLinkSignUpLoginOptions loginOptions, String providerId, String templateId)
+      throws DescopeException {
+    return postSignUp(SMS, loginId, uri, user, loginOptions, providerId, templateId,
+        PhoneEnchantedLinkResponse.class);
   }
 
   private <R> R signUpByDeliveryMethod(DeliveryMethod deliveryMethod, String loginId, String uri, User user,
@@ -126,14 +162,57 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
     return apiProxy.post(enchantedLinkSignUpURL, signUpRequest, responseClass);
   }
 
+  private <R> R postSignUp(DeliveryMethod deliveryMethod, String loginId, String uri,
+      EnchantedLinkSignUpUser user, EnchantedLinkSignUpLoginOptions loginOptions, String providerId,
+      String templateId, Class<R> responseClass) throws DescopeException {
+    if (user == null) {
+      user = new EnchantedLinkSignUpUser();
+    }
+    EnchantedLinkSignUpRequest request =
+        EnchantedLinkSignUpRequest.builder()
+            .loginId(loginId)
+            .user(user)
+            .redirectUrl(uri)
+            .providerId(providerId)
+            .templateId(templateId)
+            .loginOptions(loginOptions)
+            .build();
+    if (deliveryMethod == SMS) {
+      if (StringUtils.isBlank(user.getPhone())) {
+        user.setPhone(loginId);
+      }
+      request.setPhone(user.getPhone());
+    } else {
+      if (StringUtils.isBlank(user.getEmail())) {
+        user.setEmail(loginId);
+      }
+      request.setEmail(user.getEmail());
+    }
+    return getApiProxy().post(composeEnchantedLinkSignUpURL(deliveryMethod), request, responseClass);
+  }
+
   @Override
   public EnchantedLinkResponse signUpOrIn(String loginId, String uri) throws DescopeException {
     return signUpOrInByDeliveryMethod(EMAIL, loginId, uri, EnchantedLinkResponse.class);
   }
 
   @Override
+  public EnchantedLinkResponse signUpOrIn(String loginId, String uri, String token, LoginOptions loginOptions,
+      String providerId, String templateId, String ssoAppId) throws DescopeException {
+    return postSignIn(composeEnchantedLinkSignUpOrInURL(EMAIL), loginId, uri, token, loginOptions, providerId,
+        templateId, ssoAppId, null, EnchantedLinkResponse.class);
+  }
+
+  @Override
   public PhoneEnchantedLinkResponse signUpOrInWithPhone(String loginId, String uri) throws DescopeException {
     return signUpOrInByDeliveryMethod(SMS, loginId, uri, PhoneEnchantedLinkResponse.class);
+  }
+
+  @Override
+  public PhoneEnchantedLinkResponse signUpOrInWithPhone(String loginId, String uri, String token,
+      LoginOptions loginOptions, String providerId, String templateId, String ssoAppId) throws DescopeException {
+    return postSignIn(composeEnchantedLinkSignUpOrInURL(SMS), loginId, uri, token, loginOptions, providerId,
+        templateId, ssoAppId, null, PhoneEnchantedLinkResponse.class);
   }
 
   private <R> R signUpOrInByDeliveryMethod(DeliveryMethod deliveryMethod, String loginId, String uri,
@@ -145,6 +224,30 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
     SignInRequest signInRequest = new SignInRequest(uri, loginId, null);
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(enchantedLinkSignUpOrInURL, signInRequest, responseClass);
+  }
+
+  private <R> R postSignIn(URI url, String loginId, String uri, String token, LoginOptions loginOptions,
+      String providerId, String templateId, String ssoAppId, Boolean useRecovery, Class<R> responseClass)
+      throws DescopeException {
+    if (StringUtils.isBlank(loginId)) {
+      throw ServerCommonException.invalidArgument("Login ID");
+    }
+    boolean jwtRequired = JwtUtils.isJWTRequired(loginOptions);
+    if (jwtRequired && StringUtils.isBlank(token)) {
+      throw ServerCommonException.invalidArgument("token");
+    }
+    EnchantedLinkSignInRequest request =
+        EnchantedLinkSignInRequest.builder()
+            .loginId(loginId)
+            .redirectUrl(uri)
+            .loginOptions(loginOptions)
+            .providerId(providerId)
+            .templateId(templateId)
+            .ssoAppId(ssoAppId)
+            .useRecovery(useRecovery)
+            .build();
+    ApiProxy apiProxy = jwtRequired ? getApiProxy(token) : getApiProxy();
+    return apiProxy.post(url, request, responseClass);
   }
 
   @Override
@@ -165,6 +268,12 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
     VerifyRequest verifyRequest = new VerifyRequest(token);
     ApiProxy apiProxy = getApiProxy();
     apiProxy.post(verifyEnchantedLinkURL, verifyRequest, EmptyResponse.class);
+  }
+
+  @Override
+  public void verify(String token, String pkceVerifier) throws DescopeException {
+    EnchantedLinkVerifyRequest request = new EnchantedLinkVerifyRequest(token, pkceVerifier);
+    getApiProxy().post(composeVerifyEnchantedLinkURL(), request, EmptyResponse.class);
   }
 
   @Override
@@ -204,6 +313,39 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
   }
 
   @Override
+  public EnchantedLinkResponse updateUserEmail(String loginId, String email, String uri, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, String providerId, String templateId,
+      String locale, Boolean failOnConflict) throws DescopeException {
+    if (StringUtils.isBlank(loginId)) {
+      throw ServerCommonException.invalidArgument("Login ID");
+    }
+    if (StringUtils.isBlank(email) || !EMAIL_PATTERN.matcher(email).matches()) {
+      throw ServerCommonException.invalidArgument("Email");
+    }
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.invalidArgument("Refresh Token");
+    }
+    if (updateOptions == null) {
+      updateOptions = new UpdateOptions();
+    }
+    EnchantedLinkUpdateRequest request =
+        EnchantedLinkUpdateRequest.builder()
+            .loginId(loginId)
+            .email(email)
+            .redirectUrl(uri)
+            .addToLoginIds(updateOptions.isAddToLoginIds())
+            .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
+            .providerId(providerId)
+            .templateId(templateId)
+            .templateOptions(templateOptions)
+            .locale(locale)
+            .failOnConflict(failOnConflict)
+            .build();
+    return getApiProxy(refreshToken).post(composeUpdateUserEmailEnchantedLink(), request,
+        EnchantedLinkResponse.class);
+  }
+
+  @Override
   public PhoneEnchantedLinkResponse updateUserPhone(String loginId, String phone, String uri, String refreshToken,
       UpdateOptions updateOptions) throws DescopeException {
     return updateUserPhone(loginId, phone, uri, refreshToken, updateOptions, null);
@@ -237,6 +379,39 @@ class EnchantedLinkServiceImpl extends AuthenticationServiceImpl implements Ench
 
     ApiProxy apiProxy = getApiProxy(refreshToken);
     return apiProxy.post(enchantedLinkUpdateUserPhone, updatePhoneRequest, PhoneEnchantedLinkResponse.class);
+  }
+
+  @Override
+  public PhoneEnchantedLinkResponse updateUserPhone(String loginId, String phone, String uri, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, String providerId, String templateId,
+      String locale, Boolean failOnConflict) throws DescopeException {
+    if (StringUtils.isBlank(loginId)) {
+      throw ServerCommonException.invalidArgument("Login ID");
+    }
+    if (StringUtils.isBlank(phone) || !PHONE_PATTERN.matcher(phone).matches()) {
+      throw ServerCommonException.invalidArgument("Phone");
+    }
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.invalidArgument("Refresh Token");
+    }
+    if (updateOptions == null) {
+      updateOptions = new UpdateOptions();
+    }
+    EnchantedLinkUpdateRequest request =
+        EnchantedLinkUpdateRequest.builder()
+            .loginId(loginId)
+            .phone(phone)
+            .redirectUrl(uri)
+            .addToLoginIds(updateOptions.isAddToLoginIds())
+            .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
+            .providerId(providerId)
+            .templateId(templateId)
+            .templateOptions(templateOptions)
+            .locale(locale)
+            .failOnConflict(failOnConflict)
+            .build();
+    return getApiProxy(refreshToken).post(composeUpdateUserPhoneEnchantedLink(), request,
+        PhoneEnchantedLinkResponse.class);
   }
 
   private URI composeUpdateUserEmailEnchantedLink() {
