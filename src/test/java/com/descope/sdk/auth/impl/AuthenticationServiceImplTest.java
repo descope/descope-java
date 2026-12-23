@@ -138,6 +138,60 @@ public class AuthenticationServiceImplTest {
   }
 
   @Test
+  @SuppressWarnings("unchecked")
+  void testExchangeAccessKeyWithTenantAndResource() throws Exception {
+    Client client = Client.builder()
+        .uri("https://api.descope.com")
+        .projectId(PROJECT_ID)
+        // Set to check that the exchange leaves it out of the bearer
+        .authManagementKey("someAuthManagementKey")
+        .sdkInfo(SdkInfo.builder().name("java").build())
+        .build();
+    AuthenticationService service = AuthenticationServiceBuilder.buildServices(client).getAuthService();
+    ApiProxy apiProxy = mock(ApiProxy.class);
+    AuthenticationServiceImpl.ExchangeAccessKeyJWTResponse response =
+        new AuthenticationServiceImpl.ExchangeAccessKeyJWTResponse();
+    response.setSessionJwt("someSessionJwt");
+    response.setKeyId("someKeyId");
+    doReturn(response).when(apiProxy).post(any(), any(), any());
+    AtomicReference<String> authHeader = new AtomicReference<>();
+    ExchangeAccessKeyResponse result;
+    try (MockedStatic<ApiProxyBuilder> mockedApiProxyBuilder = mockStatic(ApiProxyBuilder.class);
+        MockedStatic<JwtUtils> mockedJwtUtils = mockStatic(JwtUtils.class)) {
+      mockedApiProxyBuilder.when(() -> ApiProxyBuilder.buildProxy(any(), any())).thenAnswer(inv -> {
+        authHeader.set(((Supplier<String>) inv.getArgument(0)).get());
+        return apiProxy;
+      });
+      mockedJwtUtils.when(() -> JwtUtils.getToken(anyString(), any())).thenReturn(MOCK_TOKEN);
+      result = service.exchangeAccessKeyWithResponse("someKey", AccessKeyLoginOptions.builder()
+          .customClaims(mapOf("k", "v"))
+          .selectedTenant("t1")
+          .resource("https://api.example.com")
+          .build());
+    }
+    assertEquals(MOCK_TOKEN, result.getToken());
+    assertEquals("someKeyId", result.getKeyId());
+    assertEquals("Bearer " + PROJECT_ID + ":someKey", authHeader.get());
+    ArgumentCaptor<URI> uri = ArgumentCaptor.forClass(URI.class);
+    ArgumentCaptor<Object> body = ArgumentCaptor.forClass(Object.class);
+    verify(apiProxy).post(uri.capture(), body.capture(), any());
+    assertEquals("/v1/auth/accesskey/exchange", uri.getValue().getPath());
+    ObjectMapper mapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
+    assertEquals("{\"loginOptions\":{\"customClaims\":{\"k\":\"v\"},\"selectedTenant\":\"t1\","
+        + "\"resource\":\"https://api.example.com\"}}", mapper.writeValueAsString(body.getValue()));
+  }
+
+  @Test
+  void testAccessKeyLoginOptionsOmitUnsetFields() throws Exception {
+    ObjectMapper mapper = new ObjectMapper().setSerializationInclusion(Include.NON_NULL);
+    // The customClaims-only constructor sends what it did before the other fields existed
+    assertEquals("{\"customClaims\":{\"k\":\"v\"}}",
+        mapper.writeValueAsString(new AccessKeyLoginOptions(mapOf("k", "v"))));
+    assertEquals("{\"resource\":\"https://api.example.com\"}",
+        mapper.writeValueAsString(AccessKeyLoginOptions.builder().resource("https://api.example.com").build()));
+  }
+
+  @Test
   void testExchangeAccessKeyWithResponseMissingKey() {
     ServerCommonException thrown = assertThrows(ServerCommonException.class,
         () -> authenticationService.exchangeAccessKeyWithResponse(""));
