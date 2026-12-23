@@ -1,5 +1,17 @@
 # Changelog
 
+## [1.15.0](https://github.com/descope/descope-java/compare/java-sdk-1.14.0...java-sdk-1.15.0) (2026-12-23)
+
+
+### Features
+
+* **agentic:** expose consented resource IDs on agentic identities ([#615](https://github.com/descope/descope-java/issues/615)) ([ea11a2a](https://github.com/descope/descope-java/commit/ea11a2a9b1c5484a40e56e2eb9e39b5032cd36e1))
+* **auth:** add myTenants and new user details and history fields ([#620](https://github.com/descope/descope-java/issues/620)) ([910ee51](https://github.com/descope/descope-java/commit/910ee513dc38f64407e4e766ff0bb0229443b38c))
+* **auth:** add provider, template and login options to magic link ([#618](https://github.com/descope/descope-java/issues/618)) ([5acb16c](https://github.com/descope/descope-java/commit/5acb16cde484dc97206b2b5ebbc71c18199f9888))
+* **auth:** support all enchanted link request options ([#616](https://github.com/descope/descope-java/issues/616)) ([9626f62](https://github.com/descope/descope-java/commit/9626f6265b22b00839a4a970dd0d222a4057ac2a))
+* **auth:** support selected tenant and resource in access key exchange ([#614](https://github.com/descope/descope-java/issues/614)) ([99bdbc8](https://github.com/descope/descope-java/commit/99bdbc8e44b858880f7fb5a75bf49ddc04894f41))
+* **mgmt:** support more options in JWT sign-in, sign-up and anonymous ([#617](https://github.com/descope/descope-java/issues/617)) ([bd73d4d](https://github.com/descope/descope-java/commit/bd73d4d20fd1fae4294ce47653e3f6017103f98e))
+
 ## [1.14.0](https://github.com/descope/descope-java/compare/java-sdk-1.13.0...java-sdk-1.14.0) (2026-12-22)
 
 
