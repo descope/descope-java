@@ -160,6 +160,8 @@ abstract class AuthenticationsBase extends SdkServicesBase implements Authentica
     info.setKnownDeviceJwt(jwtResponse.getKnownDeviceJwt());
     info.setNextRefreshSeconds(jwtResponse.getNextRefreshSeconds());
     info.setExternalPasskey(jwtResponse.getExternalPasskey());
+    info.setSessionExpiration(jwtResponse.getSessionExpiration());
+    info.setClaims(jwtResponse.getClaims());
     return info;
   }
 

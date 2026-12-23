@@ -40,7 +40,7 @@ public class AssociatedTenant {
     this(tenantId, tenantName, roleNames, permissions, roleIds, null);
   }
 
-  // Keeps the previous all-fields constructor
+  // Kept so that adding customAttributes does not change the existing all-fields constructor
   public AssociatedTenant(String tenantId, String tenantName, List<String> roleNames,
       List<String> permissions, List<String> roleIds, String status) {
     this(tenantId, tenantName, roleNames, permissions, roleIds, status, null);
