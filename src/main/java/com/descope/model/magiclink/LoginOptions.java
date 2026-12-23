@@ -22,7 +22,7 @@ public class LoginOptions {
   private String templateId;
   private String tenantId;
   private String ssoAppId;
-  // Base64-encoded, used only by enchanted links
+  // Base64-encoded, for enchanted links only: a magic link sent with it always fails to verify
   private String pkceChallenge;
 
   public LoginOptions(boolean stepup, boolean mfa, Map<String, Object> customClaims,

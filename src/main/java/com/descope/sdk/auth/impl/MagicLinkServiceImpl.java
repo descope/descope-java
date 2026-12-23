@@ -48,15 +48,34 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
       String token,
       LoginOptions loginOptions)
       throws DescopeException {
-    if (StringUtils.isBlank(loginId)) {
+    return signIn(SIGN_IN_MAGIC_LINK, deliveryMethod, token, new SignInRequest(uri, loginId, loginOptions));
+  }
+
+  @Override
+  public String signIn(DeliveryMethod deliveryMethod, String loginId, String uri, String token,
+      LoginOptions loginOptions, String providerId, String templateId, String ssoAppId, Boolean useRecovery)
+      throws DescopeException {
+    SignInRequest signInRequest = SignInRequest.builder()
+        .loginId(loginId)
+        .redirectUrl(uri)
+        .loginOptions(loginOptions)
+        .providerId(providerId)
+        .templateId(templateId)
+        .ssoAppId(ssoAppId)
+        .useRecovery(useRecovery)
+        .build();
+    return signIn(SIGN_IN_MAGIC_LINK, deliveryMethod, token, signInRequest);
+  }
+
+  private String signIn(String route, DeliveryMethod deliveryMethod, String token, SignInRequest signInRequest) {
+    if (StringUtils.isBlank(signInRequest.getLoginId())) {
       throw ServerCommonException.invalidArgument("Login ID");
     }
 
     ApiProxy apiProxy;
     Class<? extends Masked> maskedClass = getMaskedValue(deliveryMethod);
-    URI magicLinkSignInURL = composeMagicLinkSignInURI(deliveryMethod);
-    SignInRequest signInRequest = new SignInRequest(uri, loginId, loginOptions);
-    if (JwtUtils.isJWTRequired(loginOptions)) {
+    URI signInURL = composeURI(route, deliveryMethod.getValue());
+    if (JwtUtils.isJWTRequired(signInRequest.getLoginOptions())) {
       if (StringUtils.isBlank(token)) {
         throw ServerCommonException.invalidArgument("token");
       }
@@ -64,7 +83,7 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
     } else {
       apiProxy = getApiProxy();
     }
-    Masked masked = apiProxy.post(magicLinkSignInURL, signInRequest, maskedClass);
+    Masked masked = apiProxy.post(signInURL, signInRequest, maskedClass);
     return masked.getMasked();
   }
 
@@ -98,6 +117,34 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
   }
 
   @Override
+  public String signUp(DeliveryMethod deliveryMethod, String loginId, String uri, User user,
+      SignUpOptions signupOptions, String providerId, String templateId) throws DescopeException {
+    if (user == null) {
+      user = new User();
+    }
+
+    verifyDeliveryMethod(deliveryMethod, loginId, user);
+    SignUpRequest.SignUpRequestBuilder signUpRequestBuilder = SignUpRequest.builder()
+        .loginId(loginId)
+        .redirectUrl(uri)
+        .user(user)
+        .loginOptions(signupOptions)
+        .providerId(providerId)
+        .templateId(templateId);
+    if (EMAIL.equals(deliveryMethod)) {
+      signUpRequestBuilder.email(user.getEmail());
+    } else {
+      if (StringUtils.isBlank(user.getPhone())) {
+        user.setPhone(loginId);
+      }
+      signUpRequestBuilder.phone(user.getPhone());
+    }
+    Masked masked = getApiProxy().post(composeMagicLinkSignUpURI(deliveryMethod), signUpRequestBuilder.build(),
+        getMaskedValue(deliveryMethod));
+    return masked.getMasked();
+  }
+
+  @Override
   public AuthenticationInfo verify(String token) {
     URI verifyMagicLinkURL = composeVerifyMagicLinkURL();
     VerifyRequest verifyRequest = new VerifyRequest(token);
@@ -110,18 +157,21 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
   @Override
   public String signUpOrIn(DeliveryMethod deliveryMethod, String loginId, String uri)
       throws DescopeException {
+    return signIn(SIGN_UP_OR_IN_MAGIC_LINK, deliveryMethod, null, new SignInRequest(uri, loginId, null));
+  }
 
-    if (StringUtils.isBlank(loginId)) {
-      throw ServerCommonException.invalidArgument("Login ID");
-    }
-
-    Class<? extends Masked> maskedClass = getMaskedValue(deliveryMethod);
-    URI magicLinkSignUpOrInURL = composeMagicLinkSignUpOrInURI(deliveryMethod);
-    SignInRequest signInRequest = new SignInRequest(uri, loginId, null);
-
-    ApiProxy apiProxy = getApiProxy();
-    Masked masked = apiProxy.post(magicLinkSignUpOrInURL, signInRequest, maskedClass);
-    return masked.getMasked();
+  @Override
+  public String signUpOrIn(DeliveryMethod deliveryMethod, String loginId, String uri, String token,
+      LoginOptions loginOptions, String providerId, String templateId, String ssoAppId) throws DescopeException {
+    SignInRequest signInRequest = SignInRequest.builder()
+        .loginId(loginId)
+        .redirectUrl(uri)
+        .loginOptions(loginOptions)
+        .providerId(providerId)
+        .templateId(templateId)
+        .ssoAppId(ssoAppId)
+        .build();
+    return signIn(SIGN_UP_OR_IN_MAGIC_LINK, deliveryMethod, token, signInRequest);
   }
 
   @Override
@@ -133,17 +183,6 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
   @Override
   public String updateUserEmail(String loginId, String email, String uri, String refreshToken,
       UpdateOptions updateOptions, Map<String, String> templateOptions) throws DescopeException {
-    if (StringUtils.isBlank(loginId)) {
-      throw ServerCommonException.invalidArgument("Login ID");
-    }
-    if (StringUtils.isBlank(email) || !EMAIL_PATTERN.matcher(email).matches()) {
-      throw ServerCommonException.invalidArgument("Email");
-    }
-    if (StringUtils.isBlank(refreshToken)) {
-      throw ServerCommonException.invalidArgument("Refresh Token");
-    }
-    Class<? extends Masked> maskedClass = getMaskedValue(EMAIL);
-    URI magicLinkUpdateUserEmail = composeUpdateUserEmailMagiclink();
     if (updateOptions == null) {
       updateOptions = new UpdateOptions();
     }
@@ -156,7 +195,45 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
             .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
             .templateOptions(templateOptions)
             .build();
+    return updateUserEmail(updateEmailRequest, refreshToken);
+  }
 
+  @Override
+  public String updateUserEmail(String loginId, String email, String uri, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, String providerId, String templateId,
+      String locale, Boolean failOnConflict) throws DescopeException {
+    if (updateOptions == null) {
+      updateOptions = new UpdateOptions();
+    }
+    UpdateEmailRequest updateEmailRequest =
+        UpdateEmailRequest.builder()
+            .email(email)
+            .redirectUrl(uri)
+            .loginId(loginId)
+            .addToLoginIds(updateOptions.isAddToLoginIds())
+            .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
+            .templateOptions(templateOptions)
+            .providerId(providerId)
+            .templateId(templateId)
+            .locale(locale)
+            .failOnConflict(failOnConflict)
+            .build();
+    return updateUserEmail(updateEmailRequest, refreshToken);
+  }
+
+  private String updateUserEmail(UpdateEmailRequest updateEmailRequest, String refreshToken) {
+    if (StringUtils.isBlank(updateEmailRequest.getLoginId())) {
+      throw ServerCommonException.invalidArgument("Login ID");
+    }
+    String email = updateEmailRequest.getEmail();
+    if (StringUtils.isBlank(email) || !EMAIL_PATTERN.matcher(email).matches()) {
+      throw ServerCommonException.invalidArgument("Email");
+    }
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.invalidArgument("Refresh Token");
+    }
+    Class<? extends Masked> maskedClass = getMaskedValue(EMAIL);
+    URI magicLinkUpdateUserEmail = composeUpdateUserEmailMagiclink();
     ApiProxy apiProxy = getApiProxy(refreshToken);
     Masked masked = apiProxy.post(magicLinkUpdateUserEmail, updateEmailRequest, maskedClass);
     return masked.getMasked();
@@ -174,20 +251,6 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
       DeliveryMethod deliveryMethod, String loginId, String phone, String uri, String refreshToken,
       UpdateOptions updateOptions, Map<String, String> templateOptions) throws DescopeException {
 
-    if (StringUtils.isBlank(loginId)) {
-      throw ServerCommonException.invalidArgument("Login ID");
-    }
-    if (StringUtils.isBlank(phone) || !PHONE_PATTERN.matcher(phone).matches()) {
-      throw ServerCommonException.invalidArgument("Phone");
-    }
-    if (deliveryMethod != DeliveryMethod.WHATSAPP && deliveryMethod != DeliveryMethod.SMS) {
-      throw ServerCommonException.invalidArgument("Method");
-    }
-    if (StringUtils.isBlank(refreshToken)) {
-      throw ServerCommonException.invalidArgument("Refresh Token");
-    }
-    Class<? extends Masked> maskedClass = getMaskedValue(SMS);
-    URI magicLinkUpdateUserPhone = composeUpdateUserPhoneMagiclink(deliveryMethod);
     if (updateOptions == null) {
       updateOptions = new UpdateOptions();
     }
@@ -200,14 +263,53 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
             .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
             .templateOptions(templateOptions)
             .build();
+    return updateUserPhone(deliveryMethod, updatePhoneRequest, refreshToken);
+  }
 
+  @Override
+  public String updateUserPhone(
+      DeliveryMethod deliveryMethod, String loginId, String phone, String uri, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, String providerId, String templateId,
+      String locale, Boolean failOnConflict) throws DescopeException {
+    if (updateOptions == null) {
+      updateOptions = new UpdateOptions();
+    }
+    UpdatePhoneRequest updatePhoneRequest =
+        UpdatePhoneRequest.builder()
+            .phone(phone)
+            .redirectUrl(uri)
+            .loginId(loginId)
+            .addToLoginIds(updateOptions.isAddToLoginIds())
+            .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
+            .templateOptions(templateOptions)
+            .providerId(providerId)
+            .templateId(templateId)
+            .locale(locale)
+            .failOnConflict(failOnConflict)
+            .build();
+    return updateUserPhone(deliveryMethod, updatePhoneRequest, refreshToken);
+  }
+
+  private String updateUserPhone(DeliveryMethod deliveryMethod, UpdatePhoneRequest updatePhoneRequest,
+      String refreshToken) {
+    if (StringUtils.isBlank(updatePhoneRequest.getLoginId())) {
+      throw ServerCommonException.invalidArgument("Login ID");
+    }
+    String phone = updatePhoneRequest.getPhone();
+    if (StringUtils.isBlank(phone) || !PHONE_PATTERN.matcher(phone).matches()) {
+      throw ServerCommonException.invalidArgument("Phone");
+    }
+    if (deliveryMethod != DeliveryMethod.WHATSAPP && deliveryMethod != DeliveryMethod.SMS) {
+      throw ServerCommonException.invalidArgument("Method");
+    }
+    if (StringUtils.isBlank(refreshToken)) {
+      throw ServerCommonException.invalidArgument("Refresh Token");
+    }
+    Class<? extends Masked> maskedClass = getMaskedValue(SMS);
+    URI magicLinkUpdateUserPhone = composeUpdateUserPhoneMagiclink(deliveryMethod);
     ApiProxy apiProxy = getApiProxy(refreshToken);
     Masked masked = apiProxy.post(magicLinkUpdateUserPhone, updatePhoneRequest, maskedClass);
     return masked.getMasked();
-  }
-
-  private URI composeMagicLinkSignInURI(DeliveryMethod deliveryMethod) {
-    return composeURI(SIGN_IN_MAGIC_LINK, deliveryMethod.getValue());
   }
 
   private URI composeMagicLinkSignUpURI(DeliveryMethod deliveryMethod) {
@@ -216,10 +318,6 @@ class MagicLinkServiceImpl extends AuthenticationServiceImpl implements MagicLin
 
   private URI composeVerifyMagicLinkURL() {
     return getUri(VERIFY_MAGIC_LINK);
-  }
-
-  private URI composeMagicLinkSignUpOrInURI(DeliveryMethod deliveryMethod) {
-    return composeURI(SIGN_UP_OR_IN_MAGIC_LINK, deliveryMethod.getValue());
   }
 
   private URI composeUpdateUserEmailMagiclink() {

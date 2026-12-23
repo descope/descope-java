@@ -17,6 +17,7 @@ public class User {
   private String middleName;
   private String familyName;
   private String loginId;
+  // Both recovery fields are ignored by WebAuthn sign-up
   private String recoveryEmail;
   private String recoveryPhone;
 
