@@ -755,6 +755,23 @@ try {
 }
 ```
 
+You can also get the details of the tenants the user belongs to. Either set `dct` to `true` to get the currently
+selected tenant, or provide a list of tenant IDs
+
+```java
+try {
+    // The currently selected tenant
+    MyTenantsResponse selected = as.myTenants(refreshToken, true, null);
+    // Specific tenants
+    MyTenantsResponse res = as.myTenants(refreshToken, false, Arrays.asList("t1", "t2"));
+    for (MyTenant tenant : res.getTenants()) {
+        // Use tenant.getId(), tenant.getName() and tenant.getCustomAttributes()
+    }
+} catch (DescopeException de) {
+    // Handle the error
+}
+```
+
 ### Roles & Permission Validation
 
 When using Roles & Permission, it's important to validate the user has the required
