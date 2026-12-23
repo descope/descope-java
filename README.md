@@ -3058,6 +3058,7 @@ try {
         .limit(10)
         .build());
     // res.getIdentities(), res.getTotal(); each identity's getConsent().getId() is its consent ID
+    // getResourceIds() lists the Resources the user consented to, for clients registered through a project-issuer Resource
 } catch (DescopeException de) {
     // Handle the error
 }
