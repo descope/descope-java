@@ -44,7 +44,12 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
   @Override
   public NOTPResponse signIn(NOTPProvider provider, String loginId, LoginOptions loginOptions, String refreshToken)
       throws DescopeException {
-    URI signInURL = composeProviderURI(SIGN_IN_NOTP_LINK, provider);
+    return signIn(SIGN_IN_NOTP_LINK, provider, loginId, loginOptions, refreshToken);
+  }
+
+  private NOTPResponse signIn(String route, NOTPProvider provider, String loginId, LoginOptions loginOptions,
+      String refreshToken) {
+    URI signInURL = composeProviderURI(route, provider);
     NOTPSignInRequest signInRequest = new NOTPSignInRequest(loginId, toNOTPLoginOptions(loginOptions));
     ApiProxy apiProxy;
     if (JwtUtils.isJWTRequired(loginOptions)) {
@@ -97,11 +102,19 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
       loginOptions = NOTPLoginOptions.builder()
           .customClaims(signUpOptions.getCustomClaims())
           .templateOptions(signUpOptions.getTemplateOptions())
+          .locale(signUpOptions.getLocale())
+          .tenantId(signUpOptions.getTenantId())
           .build();
     }
     NOTPSignInRequest signInRequest = new NOTPSignInRequest(loginId, loginOptions);
     ApiProxy apiProxy = getApiProxy();
     return apiProxy.post(signUpOrInURL, signInRequest, NOTPResponse.class);
+  }
+
+  @Override
+  public NOTPResponse signUpOrIn(NOTPProvider provider, String loginId, LoginOptions loginOptions,
+      String refreshToken) throws DescopeException {
+    return signIn(SIGN_UP_OR_IN_NOTP_LINK, provider, loginId, loginOptions, refreshToken);
   }
 
   @Override
@@ -122,6 +135,13 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
   @Override
   public NOTPResponse updateUserPhone(NOTPProvider provider, String loginId, String phone, String refreshToken,
       UpdateOptions updateOptions, Map<String, String> templateOptions) throws DescopeException {
+    return updateUserPhone(provider, loginId, phone, refreshToken, updateOptions, templateOptions, null, null);
+  }
+
+  @Override
+  public NOTPResponse updateUserPhone(NOTPProvider provider, String loginId, String phone, String refreshToken,
+      UpdateOptions updateOptions, Map<String, String> templateOptions, String locale, Boolean failOnConflict)
+      throws DescopeException {
     if (StringUtils.isBlank(loginId)) {
       throw ServerCommonException.invalidArgument("Login ID");
     }
@@ -138,6 +158,8 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
         .addToLoginIds(updateOptions.isAddToLoginIds())
         .onMergeUseExisting(updateOptions.isOnMergeUseExisting())
         .templateOptions(templateOptions)
+        .locale(locale)
+        .failOnConflict(failOnConflict)
         .build();
     ApiProxy apiProxy = getApiProxy(refreshToken);
     return apiProxy.post(updateURL, updateRequest, NOTPResponse.class);
@@ -157,6 +179,8 @@ class NOTPServiceImpl extends AuthenticationServiceImpl implements NOTPService {
         .revokeOtherSessionsTypes(loginOptions.getRevokeOtherSessionsTypes())
         .locale(loginOptions.getLocale())
         .templateId(loginOptions.getTemplateId())
+        .tenantId(loginOptions.getTenantId())
+        .ssoAppId(loginOptions.getSsoAppId())
         .build();
   }
 

@@ -23,6 +23,7 @@ import com.descope.model.auth.AuthenticationInfo;
 import com.descope.model.auth.UpdateOptions;
 import com.descope.model.client.Client;
 import com.descope.model.client.SdkInfo;
+import com.descope.model.jwt.response.JWTResponse;
 import com.descope.model.jwt.response.SigningKeysResponse;
 import com.descope.model.magiclink.LoginOptions;
 import com.descope.model.magiclink.SignUpOptions;
@@ -247,6 +248,94 @@ public class NOTPServiceImplTest {
         .isInstanceOf(ServerCommonException.class).hasMessage("The Provider argument is invalid");
   }
 
+  private static LoginOptions allLoginOptions() {
+    return LoginOptions.builder().stepup(true).mfa(true).customClaims(map("k1", "v1"))
+        .templateOptions(Collections.singletonMap("t1", "v1")).revokeOtherSessions(true)
+        .revokeOtherSessionsTypes(new String[] {"web"}).locale("en").tenantId("someTenant").ssoAppId("someApp")
+        .build();
+  }
+
+  private static Map<String, Object> allLoginOptionsBody() {
+    return map("stepup", true, "mfa", true, "customClaims", map("k1", "v1"), "templateOptions", map("t1", "v1"),
+        "revokeOtherSessions", true, "revokeOtherSessionsTypes", Collections.singletonList("web"), "locale", "en",
+        "tenantId", "someTenant", "ssoAppId", "someApp");
+  }
+
+  @Test
+  void testSignInWithAllLoginOptions() {
+    Captured c = call(s -> s.signIn(NOTPProvider.WHATSAPP, MOCK_PHONE, allLoginOptions(), MOCK_REFRESH_TOKEN));
+    assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/signin");
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID + ":" + MOCK_REFRESH_TOKEN);
+    assertThat(c.body).isEqualTo(map("loginId", MOCK_PHONE, "loginOptions", allLoginOptionsBody()));
+  }
+
+  @Test
+  void testSignUpOrInWithLoginOptions() {
+    Captured c = call(AUTH_MANAGEMENT_KEY, MOCK_NOTP_RESPONSE,
+        s -> s.signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, allLoginOptions(), MOCK_REFRESH_TOKEN));
+    assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/signup-in");
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID + ":" + MOCK_REFRESH_TOKEN + ":" + AUTH_MANAGEMENT_KEY);
+    assertThat(c.body).isEqualTo(map("loginId", MOCK_PHONE, "loginOptions", allLoginOptionsBody()));
+    assertNOTPResponse(c.result);
+  }
+
+  @Test
+  void testSignUpOrInWithLoginOptionsWithoutStepUpSendsNoRefreshToken() {
+    LoginOptions loginOptions = LoginOptions.builder().tenantId("someTenant").build();
+    Captured c = call(s -> s.signUpOrIn(NOTPProvider.WHATSAPP, null, loginOptions, MOCK_REFRESH_TOKEN));
+    assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID);
+    assertThat(c.body).isEqualTo(map("loginOptions", map("tenantId", "someTenant")));
+  }
+
+  @Test
+  void testSignUpOrInWithLoginOptionsInvalidArguments() {
+    LoginOptions stepup = LoginOptions.builder().stepup(true).build();
+    LoginOptions mfa = LoginOptions.builder().mfa(true).build();
+    assertThatThrownBy(() -> service().signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, stepup, null))
+        .isInstanceOf(ServerCommonException.class).hasMessage("The refreshToken argument is invalid");
+    assertThatThrownBy(() -> service().signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, mfa, ""))
+        .isInstanceOf(ServerCommonException.class).hasMessage("The refreshToken argument is invalid");
+    assertThatThrownBy(() -> service().signUpOrIn(null, MOCK_PHONE, null, null))
+        .isInstanceOf(ServerCommonException.class).hasMessage("The Provider argument is invalid");
+  }
+
+  @Test
+  void testSignUpWithAllFields() {
+    User user = User.builder().name("n").email("a@b.com").phone(MOCK_PHONE).givenName("g").middleName("m")
+        .familyName("f").loginId("userLoginId").recoveryEmail("r@b.com").recoveryPhone("+15555555556").build();
+    SignUpOptions signUpOptions = SignUpOptions.builder().locale("en").tenantId("someTenant").build();
+    Captured c = call(s -> s.signUp(NOTPProvider.WHATSAPP, "someLoginId", user, signUpOptions));
+    assertThat(c.body).isEqualTo(map("loginId", "someLoginId", "phone", MOCK_PHONE,
+        "user", map("name", "n", "email", "a@b.com", "phone", MOCK_PHONE, "givenName", "g", "middleName", "m",
+            "familyName", "f", "loginId", "userLoginId", "recoveryEmail", "r@b.com",
+            "recoveryPhone", "+15555555556"),
+        "loginOptions", map("locale", "en", "tenantId", "someTenant")));
+  }
+
+  @Test
+  void testSignUpOrInSendsLocaleAndTenant() {
+    SignUpOptions signUpOptions = SignUpOptions.builder().locale("en").tenantId("someTenant").build();
+    Captured c = call(s -> s.signUpOrIn(NOTPProvider.WHATSAPP, MOCK_PHONE, signUpOptions));
+    assertThat(c.body).isEqualTo(
+        map("loginId", MOCK_PHONE, "loginOptions", map("locale", "en", "tenantId", "someTenant")));
+  }
+
+  @Test
+  @SneakyThrows
+  void testGetSessionReturnsClaimsAndTenantAttributes() {
+    ObjectMapper mapper = new ObjectMapper();
+    JWTResponse response = mapper.readValue("{\"sessionJwt\":\"s\",\"refreshJwt\":\"r\",\"sessionExpiration\":123,"
+        + "\"claims\":{\"k\":\"v\"},\"user\":{\"userId\":\"U1\",\"userTenants\":[{\"tenantId\":\"T1\","
+        + "\"customAttributes\":{\"plan\":\"gold\"}}]}}", JWTResponse.class);
+    Captured c = call(null, response, s -> s.getSession("somePendingRef"));
+    AuthenticationInfo info = (AuthenticationInfo) c.result;
+    assertThat(info.getSessionExpiration()).isEqualTo(123);
+    assertThat(info.getClaims()).isEqualTo(map("k", "v"));
+    assertThat(info.getUser().getUserTenants().get(0).getCustomAttributes()).isEqualTo(map("plan", "gold"));
+    // Read-only: not sent back when the tenant is reused in a request
+    assertThat(mapper.writeValueAsString(info.getUser().getUserTenants().get(0))).doesNotContain("customAttributes");
+  }
+
   @Test
   void testGetSession() {
     Captured c = call(AUTH_MANAGEMENT_KEY, MOCK_JWT_RESPONSE, s -> s.getSession("somePendingRef"));
@@ -273,6 +362,21 @@ public class NOTPServiceImplTest {
   }
 
   @Test
+  void testUpdateUserPhoneWithLocaleAndFailOnConflict() {
+    // An explicit false is sent, only null is left out
+    for (boolean failOnConflict : new boolean[] {true, false}) {
+      Captured c = call(s -> s.updateUserPhone(NOTPProvider.WHATSAPP, "someLoginId", MOCK_PHONE, MOCK_REFRESH_TOKEN,
+          new UpdateOptions(true, true), Collections.singletonMap("cc", "dd"), "en", failOnConflict));
+      assertThat(c.uri.toString()).isEqualTo(BASE_URL + "/v1/auth/notp/whatsapp/update");
+      assertThat(c.header).isEqualTo("Bearer " + PROJECT_ID + ":" + MOCK_REFRESH_TOKEN);
+      assertThat(c.body).isEqualTo(map("loginId", "someLoginId", "phone", MOCK_PHONE, "addToLoginIDs", true,
+          "onMergeUseExisting", true, "templateOptions", map("cc", "dd"), "locale", "en",
+          "failOnConflict", failOnConflict));
+      assertNOTPResponse(c.result);
+    }
+  }
+
+  @Test
   void testUpdateUserPhoneWithoutOptions() {
     Captured c = call(s -> s.updateUserPhone(NOTPProvider.WHATSAPP, "someLoginId", MOCK_PHONE,
         MOCK_REFRESH_TOKEN, null));
@@ -295,6 +399,12 @@ public class NOTPServiceImplTest {
       assertThatThrownBy(() -> service().updateUserPhone(null, "someLoginId", MOCK_PHONE,
           MOCK_REFRESH_TOKEN, null)).isInstanceOf(ServerCommonException.class)
           .hasMessage("The Provider argument is invalid");
+      assertThatThrownBy(() -> service().updateUserPhone(NOTPProvider.WHATSAPP, "", MOCK_PHONE,
+          MOCK_REFRESH_TOKEN, null, null, "en", true)).isInstanceOf(ServerCommonException.class)
+          .hasMessage("The Login ID argument is invalid");
+      assertThatThrownBy(() -> service().updateUserPhone(NOTPProvider.WHATSAPP, "someLoginId", MOCK_PHONE,
+          "", null, null, "en", true)).isInstanceOf(ServerCommonException.class)
+          .hasMessage("The Refresh Token argument is invalid");
     }
     verify(apiProxy, never()).post(any(), any(), any());
   }

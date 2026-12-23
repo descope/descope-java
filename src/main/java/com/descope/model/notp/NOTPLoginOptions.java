@@ -22,4 +22,13 @@ public class NOTPLoginOptions {
   private String[] revokeOtherSessionsTypes;
   private String locale;
   private String templateId;
+  private String tenantId;
+  private String ssoAppId;
+
+  public NOTPLoginOptions(boolean stepup, boolean mfa, Map<String, Object> customClaims,
+      Map<String, String> templateOptions, boolean revokeOtherSessions, String[] revokeOtherSessionsTypes,
+      String locale, String templateId) {
+    this(stepup, mfa, customClaims, templateOptions, revokeOtherSessions, revokeOtherSessionsTypes, locale,
+        templateId, null, null);
+  }
 }
