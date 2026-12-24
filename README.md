@@ -2861,6 +2861,7 @@ You can create, load, update, delete and list descopers, the console users of yo
 DescoperService ds = descopeClient.getManagementServices().getDescoperService();
 
 // Create descopers. Each needs a loginId (an email for now) and rbac.
+// Each rbac needs isCompanyAdmin true or at least one project, tag or custom role.
 // Tags are referred to by name, without the company ID prefix.
 try {
     DescopersResponse res = ds.createDescopers(Arrays.asList(
@@ -2882,6 +2883,17 @@ try {
                     .projectIds(Arrays.asList("project-id"))
                     .role(DescoperRole.ADMIN) // required
                     .build()))
+                // Custom roles are referred to by name, and can only be changed in the primary region
+                .customRoles(DescoperCustomRoles.builder()
+                    .projects(Arrays.asList(DescoperCustomProjectRole.builder()
+                        .role("It Support") // required
+                        .projectIds(Arrays.asList("project-id")) // required
+                        .build()))
+                    .tags(Arrays.asList(DescoperCustomTagRole.builder()
+                        .role("It Support") // required
+                        .tags(Arrays.asList("my-tag")) // required
+                        .build()))
+                    .build())
                 .build())
             .build()));
     // res.getDescopers(), res.getTotal()
@@ -2897,11 +2909,26 @@ try {
     // Handle the error
 }
 
-// Update a descoper. Every field that is set overrides the current value; pass null to leave attributes or rbac as is.
+// Update a descoper. Pass null to leave attributes or rbac as is.
+// attributes are replaced together: a displayName, email or phone left out is cleared.
+// In rbac, isCompanyAdmin, tags and projects are replaced together: one left out is cleared. Only an unset customRoles
+// is kept. So load the descoper, change what you need, and send the whole attributes or rbac back.
 try {
-    Descoper d = ds.updateDescoper("descoper-id",
-        DescoperAttributes.builder().displayName("New Name").build(),
-        DescoperRBAC.builder().isCompanyAdmin(true).build());
+    Descoper d = ds.loadDescoper("descoper-id");
+    d.getAttributes().setDisplayName("New Name");
+    d.getRbac().setIsCompanyAdmin(true);
+    d = ds.updateDescoper("descoper-id", d.getAttributes(), d.getRbac());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Remove all custom roles. Leave customRoles unset to keep the current ones, or set its lists to replace them.
+// The descoper must be a company admin or keep at least one project or tag role, so the custom roles of a descoper
+// who has nothing else can't all be removed this way.
+try {
+    Descoper d = ds.loadDescoper("descoper-id");
+    d.getRbac().setCustomRoles(new DescoperCustomRoles());
+    d = ds.updateDescoper("descoper-id", null, d.getRbac());
 } catch (DescopeException de) {
     // Handle the error
 }

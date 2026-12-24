@@ -19,6 +19,9 @@ import com.descope.model.client.SdkInfo;
 import com.descope.model.descoper.Descoper;
 import com.descope.model.descoper.DescoperAttributes;
 import com.descope.model.descoper.DescoperCreate;
+import com.descope.model.descoper.DescoperCustomProjectRole;
+import com.descope.model.descoper.DescoperCustomRoles;
+import com.descope.model.descoper.DescoperCustomTagRole;
 import com.descope.model.descoper.DescoperProjectRole;
 import com.descope.model.descoper.DescoperRBAC;
 import com.descope.model.descoper.DescoperTagRole;
@@ -53,7 +56,9 @@ class DescoperServiceImplTest {
   private static final String DESCOPER_JSON = "{\"id\":\"d1\",\"attributes\":{\"displayName\":\"n\","
       + "\"email\":\"e@example.com\",\"phone\":\"+1555\"},\"rbac\":{\"isCompanyAdmin\":true,"
       + "\"tags\":[{\"tags\":[\"t1\"],\"role\":\"admin\"}],"
-      + "\"projects\":[{\"projectIds\":[\"p1\"],\"role\":\"developer\"}]},"
+      + "\"projects\":[{\"projectIds\":[\"p1\"],\"role\":\"developer\"}],"
+      + "\"customRoles\":{\"projects\":[{\"role\":\"It Support\",\"projectIds\":[\"p2\"]}],"
+      + "\"tags\":[{\"role\":\"Billing\",\"tags\":[\"t2\"]}]}},"
       + "\"status\":\"invited\",\"loginIDs\":[\"e@example.com\"],\"unknownField\":1}";
 
   private static DescoperService service() {
@@ -110,6 +115,7 @@ class DescoperServiceImplTest {
     assertEquals(DescoperRole.ADMIN, d.getRbac().getTags().get(0).getRole());
     assertEquals(Arrays.asList("p1"), d.getRbac().getProjects().get(0).getProjectIds());
     assertEquals(DescoperRole.DEVELOPER, d.getRbac().getProjects().get(0).getRole());
+    assertEquals(customRoles(), d.getRbac().getCustomRoles());
     assertEquals(DescoperStatus.INVITED, d.getStatus());
     assertEquals(Arrays.asList("e@example.com"), d.getLoginIds());
   }
@@ -128,6 +134,95 @@ class DescoperServiceImplTest {
     return mapOf("isCompanyAdmin", false,
         "tags", Collections.singletonList(mapOf("tags", Arrays.asList("t1"), "role", "admin")),
         "projects", Collections.singletonList(mapOf("projectIds", Arrays.asList("p1"), "role", "support")));
+  }
+
+  private static DescoperCustomRoles customRoles() {
+    return DescoperCustomRoles.builder()
+        .projects(Collections.singletonList(
+            DescoperCustomProjectRole.builder().role("It Support").projectIds(Arrays.asList("p2")).build()))
+        .tags(Collections.singletonList(
+            DescoperCustomTagRole.builder().role("Billing").tags(Arrays.asList("t2")).build()))
+        .build();
+  }
+
+  private static Map<String, Object> customRolesJson() {
+    return mapOf(
+        "projects", Collections.singletonList(mapOf("role", "It Support", "projectIds", Arrays.asList("p2"))),
+        "tags", Collections.singletonList(mapOf("role", "Billing", "tags", Arrays.asList("t2"))));
+  }
+
+  private static void assertInvalidCustomRoles(String name, DescoperCustomRoles customRoles) {
+    DescoperService service = service();
+    DescoperRBAC rbac = DescoperRBAC.builder().customRoles(customRoles).build();
+    assertInvalid(name, () -> service.createDescopers(Collections.singletonList(
+        DescoperCreate.builder().loginId("e@example.com").rbac(rbac).build())));
+    assertInvalid(name, () -> service.updateDescoper("d1", null, rbac));
+  }
+
+  @Test
+  void testCustomRolesValidation() {
+    assertInvalidCustomRoles("role", DescoperCustomRoles.builder().projects(Collections.singletonList(
+        DescoperCustomProjectRole.builder().projectIds(Arrays.asList("p2")).build())).build());
+    assertInvalidCustomRoles("projectIds", DescoperCustomRoles.builder().projects(Collections.singletonList(
+        DescoperCustomProjectRole.builder().role("It Support").build())).build());
+    assertInvalidCustomRoles("role", DescoperCustomRoles.builder().tags(Collections.singletonList(
+        DescoperCustomTagRole.builder().tags(Arrays.asList("t2")).build())).build());
+    assertInvalidCustomRoles("tags", DescoperCustomRoles.builder().tags(Collections.singletonList(
+        DescoperCustomTagRole.builder().role("Billing").tags(Collections.emptyList()).build())).build());
+  }
+
+  @Test
+  void testCreateDescopersCustomRoles() throws Exception {
+    DescoperService service = service();
+    AtomicReference<DescopersResponse> res = new AtomicReference<>();
+    ClassicHttpRequest request = captureRequest("{\"descopers\":[" + DESCOPER_JSON + "],\"total\":1}",
+        () -> res.set(service.createDescopers(Collections.singletonList(DescoperCreate.builder()
+            .loginId("e@example.com")
+            .rbac(DescoperRBAC.builder().customRoles(customRoles()).build())
+            .build()))));
+    assertEquals(mapOf("descopers", Collections.singletonList(mapOf(
+        "loginId", "e@example.com", "rbac", mapOf("customRoles", customRolesJson())))), requestBody(request));
+    assertDescoper(res.get().getDescopers().get(0));
+  }
+
+  @Test
+  void testUpdateDescoperCustomRoles() throws Exception {
+    DescoperService service = service();
+    ClassicHttpRequest request = captureRequest("{\"descoper\":" + DESCOPER_JSON + "}",
+        () -> service.updateDescoper("d1", null, DescoperRBAC.builder().customRoles(customRoles()).build()));
+    assertEquals(mapOf("id", "d1", "rbac", mapOf("customRoles", customRolesJson())), requestBody(request));
+    // {} removes all assignments, so it must be sent
+    request = captureRequest("{\"descoper\":" + DESCOPER_JSON + "}",
+        () -> service.updateDescoper("d1", null,
+            DescoperRBAC.builder().customRoles(new DescoperCustomRoles()).build()));
+    assertEquals(mapOf("id", "d1", "rbac", mapOf("customRoles", Collections.emptyMap())), requestBody(request));
+  }
+
+  @Test
+  void testUpdateLoadedDescoper() throws Exception {
+    DescoperService service = service();
+    AtomicReference<Descoper> loaded = new AtomicReference<>();
+    captureRequest("{\"descoper\":" + DESCOPER_JSON + "}", () -> loaded.set(service.loadDescoper("d1")));
+    Descoper d = loaded.get();
+    d.getAttributes().setDisplayName("New Name");
+    d.getRbac().setCustomRoles(new DescoperCustomRoles());
+    ClassicHttpRequest request = captureRequest("{\"descoper\":" + DESCOPER_JSON + "}",
+        () -> service.updateDescoper("d1", d.getAttributes(), d.getRbac()));
+    // the loaded values are sent back, since the server clears the ones left out
+    assertEquals(mapOf("id", "d1",
+        "attributes", mapOf("displayName", "New Name", "email", "e@example.com", "phone", "+1555"),
+        "rbac", mapOf("isCompanyAdmin", true,
+            "tags", Collections.singletonList(mapOf("tags", Arrays.asList("t1"), "role", "admin")),
+            "projects", Collections.singletonList(mapOf("projectIds", Arrays.asList("p1"), "role", "developer")),
+            "customRoles", Collections.emptyMap())), requestBody(request));
+  }
+
+  @Test
+  void testNullCustomRolesInResponse() throws Exception {
+    AtomicReference<Descoper> res = new AtomicReference<>();
+    captureRequest("{\"descoper\":{\"rbac\":{\"customRoles\":null}}}",
+        () -> res.set(service().loadDescoper("d1")));
+    assertNull(res.get().getRbac().getCustomRoles());
   }
 
   @Test
