@@ -24,7 +24,7 @@ public interface DescoperService {
   DescopersResponse createDescopers(List<DescoperCreate> descopers) throws DescopeException;
 
   /**
-   * Load a descoper by ID. Custom role assignments are only returned in the primary region.
+   * Load a descoper by ID.
    *
    * @param id The descoper ID
    * @return The descoper
@@ -59,7 +59,7 @@ public interface DescoperService {
   void deleteDescoper(String id) throws DescopeException;
 
   /**
-   * List all descopers. Custom role assignments are only returned in the primary region.
+   * List all descopers.
    *
    * @return The descopers and their total
    * @throws DescopeException in case of errors
