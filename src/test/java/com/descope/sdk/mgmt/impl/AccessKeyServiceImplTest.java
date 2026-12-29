@@ -215,7 +215,8 @@ class AccessKeyServiceImplTest {
   private static final String MGMT_PROJECT_ID = "P123456789012345678901234567";
   private static final String MGMT_KEY = "some-management-key";
   private static final String KEY_JSON = "{\"id\":\"k1\",\"name\":\"n\",\"boundUserId\":\"u1\","
-      + "\"customClaims\":{\"c1\":\"v1\"},\"customAttributes\":{\"a1\":\"v1\"},\"lastUsedTime\":1798452611,\"unknownField\":1}";
+      + "\"customClaims\":{\"c1\":\"v1\"},\"customAttributes\":{\"a1\":\"v1\"},"
+      + "\"lastUsedTime\":1798452611,\"unknownField\":1}";
 
   private static AccessKeyService httpService() {
     Client client = Client.builder()

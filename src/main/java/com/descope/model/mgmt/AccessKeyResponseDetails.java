@@ -28,7 +28,7 @@ public class AccessKeyResponseDetails {
   private String boundUserId;
   private Map<String, Object> customClaims;
   private Map<String, Object> customAttributes;
-  /** When the key was last used, in epoch seconds. It can be behind by about 15 minutes. 0 means no use was recorded. */
+  /** When the key was last used, in epoch seconds, behind by up to about 15 minutes. 0 when no use was recorded. */
   private long lastUsedTime;
 
   // Keep the previous all-args constructors for binary compatibility
