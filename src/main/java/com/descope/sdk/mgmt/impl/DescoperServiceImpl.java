@@ -10,6 +10,9 @@ import com.descope.model.client.Client;
 import com.descope.model.descoper.Descoper;
 import com.descope.model.descoper.DescoperAttributes;
 import com.descope.model.descoper.DescoperCreate;
+import com.descope.model.descoper.DescoperCustomProjectRole;
+import com.descope.model.descoper.DescoperCustomRoles;
+import com.descope.model.descoper.DescoperCustomTagRole;
 import com.descope.model.descoper.DescoperProjectRole;
 import com.descope.model.descoper.DescoperRBAC;
 import com.descope.model.descoper.DescoperResponse;
@@ -110,6 +113,32 @@ public class DescoperServiceImpl extends ManagementsBase implements DescoperServ
       for (DescoperProjectRole projectRole : rbac.getProjects()) {
         if (projectRole == null || projectRole.getRole() == null) {
           throw ServerCommonException.invalidArgument("role");
+        }
+      }
+    }
+    if (rbac.getCustomRoles() != null) {
+      validateCustomRoles(rbac.getCustomRoles());
+    }
+  }
+
+  private static void validateCustomRoles(DescoperCustomRoles customRoles) {
+    if (customRoles.getProjects() != null) {
+      for (DescoperCustomProjectRole projectRole : customRoles.getProjects()) {
+        if (projectRole == null || StringUtils.isBlank(projectRole.getRole())) {
+          throw ServerCommonException.invalidArgument("role");
+        }
+        if (projectRole.getProjectIds() == null || projectRole.getProjectIds().isEmpty()) {
+          throw ServerCommonException.invalidArgument("projectIds");
+        }
+      }
+    }
+    if (customRoles.getTags() != null) {
+      for (DescoperCustomTagRole tagRole : customRoles.getTags()) {
+        if (tagRole == null || StringUtils.isBlank(tagRole.getRole())) {
+          throw ServerCommonException.invalidArgument("role");
+        }
+        if (tagRole.getTags() == null || tagRole.getTags().isEmpty()) {
+          throw ServerCommonException.invalidArgument("tags");
         }
       }
     }
