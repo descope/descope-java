@@ -95,24 +95,25 @@ These sections show how to use the SDK to perform API management functions. Befo
 5. [Manage Permissions](#manage-permissions)
 6. [Manage Roles](#manage-roles)
 7. [Query SSO Groups](#query-sso-groups)
-8. [Manage Flows](#manage-flows)
-9. [Manage JWTs](#manage-jwts)
-10. [Audit](#audit)
-11. [FGA (Fine-Grained Authorization)](#fga-fine-grained-authorization)
-12. [Manage Outbound Applications](#manage-outbound-applications)
-13. [Manage Inbound Applications](#manage-inbound-applications)
-14. [Manage Engines](#manage-engines)
-15. [Manage Project](#manage-project)
-16. [Manage Descopers](#manage-descopers)
-17. [Manage Auth Access Policy](#manage-auth-access-policy)
-18. [Manage Project Secrets](#manage-project-secrets)
-19. [Manage Families](#manage-families)
-20. [Analytics](#analytics)
-21. [Manage Agentic Identities and Governance](#manage-agentic-identities-and-governance)
-22. [Manage Dynamic Registration Templates](#manage-dynamic-registration-templates)
-23. [Manage SCIM Keys](#manage-scim-keys)
-24. [Manage Scope Claim Mapping](#manage-scope-claim-mapping)
-25. [Manage Session Classifications](#manage-session-classifications)
+8. [Manage Custom Groups](#manage-custom-groups)
+9. [Manage Flows](#manage-flows)
+10. [Manage JWTs](#manage-jwts)
+11. [Audit](#audit)
+12. [FGA (Fine-Grained Authorization)](#fga-fine-grained-authorization)
+13. [Manage Outbound Applications](#manage-outbound-applications)
+14. [Manage Inbound Applications](#manage-inbound-applications)
+15. [Manage Engines](#manage-engines)
+16. [Manage Project](#manage-project)
+17. [Manage Descopers](#manage-descopers)
+18. [Manage Auth Access Policy](#manage-auth-access-policy)
+19. [Manage Project Secrets](#manage-project-secrets)
+20. [Manage Families](#manage-families)
+21. [Analytics](#analytics)
+22. [Manage Agentic Identities and Governance](#manage-agentic-identities-and-governance)
+23. [Manage Dynamic Registration Templates](#manage-dynamic-registration-templates)
+24. [Manage SCIM Keys](#manage-scim-keys)
+25. [Manage Scope Claim Mapping](#manage-scope-claim-mapping)
+26. [Manage Session Classifications](#manage-session-classifications)
 
 If you wish to run any of our code samples and play with them, check out our [Code Examples](#code-examples) section.
 
@@ -1816,6 +1817,111 @@ try {
     for (Group g : groups) {
         String ssoId = g.getSsoId(); // The SSO configuration the group came from
     }
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+```
+
+### Manage Custom Groups
+
+Custom groups are tenant groups that you manage through Descope, unlike SSO groups, which come from the tenant's IdP. The members of a custom group get the group's roles in the group's tenant. The functions under [Query SSO Groups](#query-sso-groups) also return custom groups, with `"custom"` as their source.
+
+```java
+GroupService gs = descopeClient.getManagementServices().getGroupService();
+
+// Create a custom group. Only the name is required, and it must be unique among the tenant's custom groups.
+// The roles are project roles or roles of the tenant, and the members must already be members of the tenant.
+// This and the other functions that return a group return it without its members.
+try {
+    Group group = gs.create("tenant-id", GroupRequest.builder()
+            .name("Engineering")
+            .description("All engineers")
+            .roleNames(Arrays.asList("Editor"))
+            .userIds(Arrays.asList("user-id-1"))
+            .loginIds(Arrays.asList("login-id-2"))
+            .fgaRelations(Arrays.asList(new GroupFGARelation("doc1", "viewer", "doc")))
+            .build());
+    String groupId = group.getId();
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Update will override the name, description, roles and FGA relations as is. Use carefully.
+// It does not change the members, and fails if the request has user IDs or login IDs.
+try {
+    Group group = gs.update("tenant-id", "group-id", GroupRequest.builder()
+            .name("Engineering")
+            .description("A revised description")
+            .roleNames(Arrays.asList("Editor", "Viewer"))
+            .build());
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add members by their user IDs, login IDs or both. Adding a member the group already has is not an error.
+// A call takes up to 1,000 members, so fill a bigger group with several calls.
+try {
+    Group group = gs.addMembers("tenant-id", "group-id",
+            Arrays.asList("user-id-3"),
+            Arrays.asList("login-id-4"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Remove members by their user IDs, login IDs or both. Removing a user that is not a member is not an error.
+try {
+    Group group = gs.removeMembers("tenant-id", "group-id",
+            Arrays.asList("user-id-1"),
+            Arrays.asList("login-id-2"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Add roles to the roles the group gives its members, keeping the ones it has
+try {
+    Group group = gs.addRoles("tenant-id", "group-id", Arrays.asList("Viewer"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Remove roles from the roles the group gives its members
+try {
+    Group group = gs.removeRoles("tenant-id", "group-id", Arrays.asList("Editor"));
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Import up to 100 custom groups. A group whose tenant already has a custom group with the same name is
+// updated: its roles and members are added, and its description is replaced if you pass one. Any other
+// group is created. So importing the same groups again does not create duplicates.
+try {
+    List<GroupImportResult> results = gs.importGroups(Arrays.asList(
+            GroupImportRequest.builder()
+                    .tenantId("tenant-id")
+                    .name("Sales")
+                    .description("The sales team")
+                    .roleNames(Arrays.asList("Viewer"))
+                    .userIds(Arrays.asList("user-id-1"))
+                    .loginIds(Arrays.asList("login-id-2"))
+                    .build()));
+    // There is one result per group, in the same order. A group that fails does not fail the others.
+    for (GroupImportResult r : results) {
+        if (StringUtils.isNotBlank(r.getFailure())) {
+            // Handle the failure of this group
+        } else {
+            String groupId = r.getGroupId();
+            boolean created = r.isCreated(); // false if an existing group was updated
+        }
+    }
+} catch (DescopeException de) {
+    // Handle the error
+}
+
+// Group deletion cannot be undone. Use carefully.
+// The members lose the roles they only had through the group.
+try {
+    gs.delete("tenant-id", "group-id");
 } catch (DescopeException de) {
     // Handle the error
 }

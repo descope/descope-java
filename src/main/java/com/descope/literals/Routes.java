@@ -182,6 +182,14 @@ public class Routes {
     public static final String GROUP_LOAD_ALL_LINK = "/v1/mgmt/group/all";
     public static final String LOAD_ALL_FOR_GROUP_MEMBERS_LINK = "/v1/mgmt/group/member/all";
     public static final String LOAD_ALL_GROUP_MEMBERS_LINK = "/v1/mgmt/group/members";
+    public static final String GROUP_CREATE_LINK = "/v1/mgmt/group/create";
+    public static final String GROUP_UPDATE_LINK = "/v1/mgmt/group/update";
+    public static final String GROUP_DELETE_LINK = "/v1/mgmt/group/delete";
+    public static final String GROUP_ADD_MEMBERS_LINK = "/v1/mgmt/group/update/member/add";
+    public static final String GROUP_REMOVE_MEMBERS_LINK = "/v1/mgmt/group/update/member/remove";
+    public static final String GROUP_ADD_ROLES_LINK = "/v1/mgmt/group/update/role/add";
+    public static final String GROUP_REMOVE_ROLES_LINK = "/v1/mgmt/group/update/role/remove";
+    public static final String GROUP_IMPORT_LINK = "/v1/mgmt/group/import";
 
     // FLOW
     public static final String FLOW_LIST_LINK = "/v1/mgmt/flow/list";
